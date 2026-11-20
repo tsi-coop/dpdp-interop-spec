@@ -1,0 +1,94 @@
+# Prep Notes — dpdp-interop-spec
+
+Last updated: 2026-11-20. Read this first when resuming.
+
+## What this repo is
+Vendor-neutral, open wire-level spec for DPDP Act 2023 / DPDP Rules 2025 consent
+interoperability: handle routing, signed Portable Consent Artefact (PCA), and
+erasure + statutory legal-hold protocol. `tsi-dpdp-cms`
+(https://github.com/tsi-coop/tsi-dpdp-cms) is the first implementation, not the
+only one. Licences: spec CC-BY-4.0; schemas and code Apache-2.0.
+
+## State of play
+- `DPDP-Reference-Implementation-draft.md` (this folder) is the original draft,
+  copied unchanged from `/home/tsi/work/DPDP Reference Implentation.md`
+  (filename typo fixed).
+- **The draft is truncated**: it ends at section 3.1 (the four-corner diagram).
+  The TOC lists sections 1-10, so sections 3.2-10 do not exist yet: PCA schema,
+  flows, erasure protocol, security, enums/errors, implementation mapping,
+  references.
+- The `tsi-dpdp-cms` code has NOT been read. Nothing in the draft has been
+  verified against it.
+- Repo has no commits yet. Nothing has been pushed.
+
+## Review findings to fix in the draft
+1. **Handle format**: `rohan@nidhicm` is not a domain but the spec says
+   `cm_domain`. DECISION NEEDED: real DNS (`rohan@nidhicm.in` + 
+   `/.well-known/dpdp-cm` discovery) vs. a registry-key namespace like UPI PSP
+   handles. Drives directory lookup design.
+2. **"Zero-PII" overstated**: the CM holds principal identity and alias mapping.
+   Reword to "CM has no access to personal data content held by fiduciaries";
+   artefacts carry only opaque IDs and hashes.
+3. **PCA "immutable" vs "lifecycle state"** contradict. Make the PCA immutable;
+   model grant/update/withdraw/expire as separate signed, hash-chained events
+   referencing `artefact_id`.
+4. **Crypto unspecified**: mandate alg (EdDSA or ES256), `kid` + JWKS discovery,
+   key rotation/revocation, RFC 8785 JCS canonicalisation, notice hash =
+   SHA-256 over a specific notice version, `jti`/nonce/`iat`/`exp`, clock skew.
+5. **Four-corner topology** (principal CM + fiduciary CM) is our extension; the
+   Act/Rules only describe principal -> CM -> fiduciary. Say so, and state who
+   is accountable to the principal.
+6. **Verify against primary legal text** (needs legal review before publishing):
+   Rule 4 and s.2(i)/(j)/(k) citations; "seven-year retention" figure; erasure
+   notice period and one-year log retention (Rule 8 / Third Schedule); the claim
+   that CM registrations were live on dpbi.gov.in on 13 Nov 2026; the 13 May 2027
+   enforcement date.
+7. Don't claim "validated against" the reference engine until a conformance
+   suite exists.
+
+## Plan (spec-first)
+1. Resolve handle/discovery decision (finding 1).
+2. Write JSON Schemas (source of truth): handle, PCA, event, erasure request,
+   erasure receipt; state machines; closed error-code table.
+3. Finish spec sections 3.2-10, referencing the schemas. CI validates every
+   example in the spec against the schemas.
+4. Give every MUST an ID (e.g. `PCA-007`) and keep a traceability table mapping
+   it to a schema rule / test / `tsi-dpdp-cms` endpoint. List gaps honestly.
+5. Conformance suite: test vectors (valid and invalid PCAs, known signatures)
+   + standalone `verify` CLI that checks signatures and the hash chain without
+   trusting any server.
+6. Demo (`docker compose up`): two CMs (Nidhi, Kaveri), fiduciary (Deccan
+   Hotels), two stub processors, directory. Reuse `tsi-dpdp-cms` as a pinned
+   container image; write only missing pieces (second CM, stubs) in `/demo`.
+7. Publish: README, CONTRIBUTING, CHANGELOG, GitHub Pages render, tag
+   `v1.0-draft`. Legal check first.
+
+## Demo scenario (verifier CLI checks each step)
+1. rohan@nidhicm consents at Deccan Hotels via Kaveri CM; PCA signed; directory
+   lookup resolves.
+2. Fiduciary's CM validates consent; CM logs show no personal data.
+3. Withdrawal propagates to fiduciary and fans out to both processors.
+4. Erasure with legal hold on invoice records; signed receipt lists purged vs
+   held, with statutory basis.
+5. Negative cases: tampered PCA, replayed event, PII in payload, unreachable
+   processor (retry then escalate), each with the right error code.
+6. Verifier replays the full audit chain: pass/fail.
+
+## Target repo layout
+```
+/spec          markdown spec, split per section, versioned
+/schemas       JSON Schemas
+/conformance   test vectors + verify CLI + runner
+/demo          docker compose scenario
+/impl          thin services or pin to tsi-dpdp-cms
+/prep          this folder; delete once content is migrated
+```
+
+## Open questions
+- Handle/discovery model (DNS vs registry)? Blocks schemas.
+- Final repo-level name/branding is settled: `dpdp-interop-spec`.
+- Who does the legal review of statutory citations?
+
+## Suggested next step when resuming
+Read `tsi-dpdp-cms` to build the MUST -> endpoint traceability table, then make
+the handle decision and start on `/schemas`.

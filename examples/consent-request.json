@@ -13,12 +13,28 @@
   "purposes": [
     {
       "purpose_code": "HOSPITALITY_CHECKIN_KYC",
+      "description": "Guest identity verification and room allocation",
+      "data_categories": [
+        "GOVERNMENT_ID_REF",
+        "CONTACT_NUMBER"
+      ],
       "required": true
     },
     {
       "purpose_code": "LOYALTY_MARKETING",
+      "description": "Promotional offers and loyalty program updates",
+      "data_categories": [
+        "EMAIL",
+        "CONTACT_NUMBER"
+      ],
       "required": false
     }
   ],
+  "retention": {
+    "max_retention_days_after_purpose_end": 30,
+    "statutory_hold_categories": [
+      "TAX_GST_INVOICE"
+    ]
+  },
   "callback_url": "https://api.kavericm.example.in/dpdp/v1/consent/artefact"
 }

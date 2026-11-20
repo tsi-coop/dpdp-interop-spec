@@ -17,7 +17,9 @@ tags:
   - name: Directory
   - name: Consent
   - name: Erasure
+  - name: Processor
 paths:
+  # CM registry (not part of this API): GET /registry returns {snapshot_jws} per spec DIR-006.
   /.well-known/dpdp-cm:
     get:
       tags: [Directory]
@@ -58,7 +60,7 @@ paths:
     post:
       tags: [Consent]
       operationId: deliverArtefact
-      summary: Deliver signed PCA + event (CM-A -> CM-B callback)
+      summary: "Deliver a decision (CM-A -> CM-B callback): signed PCA + event, or a signed denial notice"
       parameters:
         - $ref: "#/components/parameters/RequestId"
         - $ref: "#/components/parameters/Timestamp"
@@ -90,6 +92,34 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+  /erasure:
+    post:
+      tags: [Processor]
+      operationId: processorErase
+      summary: Fiduciary -> processor erasure directive (spec 6.3, FAN-004/005)
+      description: Served by a Data Processor at its own base URL, established by contract. Not part of any CM's API.
+      servers:
+        - url: https://crm.deccanhotels.example.in
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: ../schemas/processor-erasure-request.schema.json }
+      responses:
+        "200":
+          description: Deleted. The ack payload conforms to processor-ack.schema.json.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [ack_jws]
+                properties:
+                  ack_jws: { type: string, pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$", description: "Compact JWS, typ dpdp-ack+jwt" }
+        "503": { $ref: "#/components/responses/Error" }
   /erasure/receipt:
     post:
       tags: [Erasure]

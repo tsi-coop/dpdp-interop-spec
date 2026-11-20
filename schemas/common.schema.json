@@ -79,11 +79,46 @@
     "fiduciary": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["fiduciary_id", "name"],
+      "required": [
+        "fiduciary_id",
+        "name"
+      ],
       "properties": {
-        "fiduciary_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9][A-Z0-9-]*$" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
-        "intermediary_cm_id": { "$ref": "#/$defs/cmId" }
+        "fiduciary_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "intermediary_cm_id": {
+          "$ref": "#/$defs/cmId"
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_retention_days_after_purpose_end",
+        "statutory_hold_categories"
+      ],
+      "properties": {
+        "max_retention_days_after_purpose_end": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "statutory_hold_categories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/code"
+          }
+        }
       }
     }
   }

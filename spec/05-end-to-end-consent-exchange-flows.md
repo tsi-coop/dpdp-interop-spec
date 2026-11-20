@@ -1,7 +1,7 @@
 ## 5. End-to-End Consent Exchange Flows
 
 ### 5.1 Consent Initiation (`POST /dpdp/v1/consent/request`)
-1. Data Fiduciary dispatches a consent request to `CM-B` containing the Data Principal's `handle`, itemized `purposes[]`, and `notice_id` + `notice_sha256`.
+1. Data Fiduciary dispatches a consent request to `CM-B` containing the Data Principal's `handle`, the purposes it declares (each with `purpose_code`, `description`, `data_categories` and whether `required`), its `retention` terms, and `notice_id` + `notice_sha256`. The fiduciary, not the CM, is the source of these terms.
 2. `CM-B` resolves `<cm_domain>` via the public directory and forwards the request to `CM-A`:
    ```json
    {
@@ -19,17 +19,27 @@
      "purposes": [
        {
          "purpose_code": "HOSPITALITY_CHECKIN_KYC",
+         "description": "Guest identity verification and room allocation",
+         "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"],
          "required": true
        },
        {
          "purpose_code": "LOYALTY_MARKETING",
+         "description": "Promotional offers and loyalty program updates",
+         "data_categories": ["EMAIL", "CONTACT_NUMBER"],
          "required": false
        }
      ],
+     "retention": {
+       "max_retention_days_after_purpose_end": 30,
+       "statutory_hold_categories": ["TAX_GST_INVOICE"]
+     },
      "callback_url": "https://api.kavericm.example.in/dpdp/v1/consent/artefact"
    }
    ```
 3. `CM-A` validates `notice_sha256` and presents the itemized privacy notice to the Data Principal in English or an Eighth Schedule language of their choice.
+4. **[FLO-002]** `CM-A` MUST copy each purpose's `purpose_code`, `description` and `data_categories`, and the `retention` terms, from the request verbatim into the PCA, and MUST NOT add, alter or drop any of them. The only per-purpose value `CM-A` sets is `granted`.
+5. **[FLO-003]** `CM-A` MUST resolve `data_fiduciary.intermediary_cm_id` (DIR-007) and MUST reject the request (`ERR_INVALID_REQUEST`) if the host of `callback_url` is not that CM's `domain` or a subdomain of it. `CM-A` MUST send erasure directives (Section 6.1) to the `api_base_url` of the resolved CM, never to a URL taken from a request. If `intermediary_cm_id` is absent, the fiduciary is speaking directly to `CM-A`: `callback_url` is then on the fiduciary's own domain, and the fiduciary MUST serve the Section 6 endpoints under `https://<that host>/dpdp/v1`.
 
 ### 5.2 Consent Grant or Granular Update (`POST /dpdp/v1/consent/artefact`)
 1. Upon Data Principal approval, `CM-A` issues a signed PCA and a `GRANTED` Consent Event. On a purpose-level modification it issues a new PCA (with `supersedes`) and an `UPDATED` event. It pushes them to `CM-B`'s `callback_url`:
@@ -41,7 +51,8 @@
    }
    ```
 2. `CM-B` verifies the JWS signature and delivers the PCA to the Data Fiduciary.
-3. **[FLO-001]** The Data Fiduciary MUST store `artefact_id` and `opaque_subject_token` bound to its internal customer record to enable deterministic updates and erasure.
+3. **[FLO-004]** If the Data Principal denies the request, or declines a purpose marked `required`, `CM-A` MUST NOT issue a PCA or a Consent Event. It MUST instead send `{"request_id": "...", "denial_jws": "..."}` where `denial_jws` is a compact JWS (`typ` `dpdp-denial+jwt`) signed per Section 4.3 with a payload conforming to `consent-denial.schema.json`. `CM-B` and the fiduciary MUST verify it like a PCA. The notice reveals no reason.
+4. **[FLO-001]** The Data Fiduciary MUST store `artefact_id` and `opaque_subject_token` bound to its internal customer record to enable deterministic updates and erasure.
 
 ---
 

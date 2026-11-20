@@ -8,38 +8,257 @@
     "N/A": "Not testable as code (editorial or deployment-level)"
   },
   "map": {
-    "PRI-001": {"schema": "", "test": "", "impl": "PARTIAL", "evidence": "Per-fiduciary record/withdraw/history in service/v1/Consent.java, Wallet.java; no cross-fiduciary handle."},
-    "PRI-002": {"schema": "common#/$defs/handle, opaqueSubjectToken; additionalProperties:false on all schemas", "test": "examples/invalid/pca-payload__pii-extra-field.json", "impl": "PARTIAL", "evidence": "Docs advise opaque principal IDs; gaps.md notes principal IDs are stored as plain text."},
-    "PRI-003": {"schema": "pca-payload, consent-event, erasure-receipt", "test": "tools/validate.py (signatures + chain)", "impl": "PARTIAL", "evidence": "Hash-chained audit ledger (util/AuditChain.java, db/18) is internal; no signed portable artefacts."},
-    "PRI-004": {"schema": "erasure-receipt (status/hold rules)", "test": "examples/invalid/erasure-receipt__full-but-holds-present.json", "impl": "PARTIAL", "evidence": "Time-bound legal holds with reason (util/LegalHoldRules.java, Compliance place_legal_hold); holds are per principal/purpose, not per data category with a statutory code."},
-    "DIR-001": {"schema": "common#/$defs/handle", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "No handle or directory lookup found."},
-    "DIR-002": {"schema": "", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "No registry snapshot logic found."},
-    "DIR-003": {"schema": "cm-directory-entry", "test": "examples/cm-directory-entry.json", "impl": "NOT_IMPLEMENTED", "evidence": "No /.well-known/dpdp-cm endpoint found (framework/DnsVerifier.java mentions well-known for another purpose; not checked)."},
-    "DIR-004": {"schema": "cm-directory-entry (status enum, date-time)", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "As DIR-003."},
-    "DIR-005": {"schema": "error (ERR_CM_NOT_REGISTERED)", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "No CM-to-CM routing found."},
-    "BLD-001": {"schema": "all schemas (closed object shapes)", "test": "examples/invalid/pca-payload__pii-extra-field.json", "impl": "UNVERIFIED", "evidence": ""},
-    "BLD-002": {"schema": "", "test": "", "impl": "UNVERIFIED", "evidence": "Docs/LOG_RETENTION.md not yet reviewed."},
-    "BLD-003": {"schema": "", "test": "", "impl": "N/A", "evidence": "Deployment/architecture rule."},
-    "STA-001": {"schema": "consent-event (type, seq, chain rules)", "test": "examples/consent-event__*.json", "impl": "PARTIAL", "evidence": "Consent records record the earlier record they replace (db/21, Consent.java); state is not derived from signed events."},
-    "PCA-001": {"schema": "pca-payload", "test": "examples/pca-payload.json; tools/validate.py", "impl": "NOT_IMPLEMENTED", "evidence": "No signed PCA JWS found."},
-    "SIG-001": {"schema": "", "test": "tools/validate.py (EdDSA only)", "impl": "NOT_IMPLEMENTED", "evidence": "JWTUtil.java uses HS256 for operator tokens; webhooks use HMAC-SHA256 (framework/WebhookDispatcher.java)."},
-    "SIG-002": {"schema": "", "test": "tools/validate.py (kid lookup)", "impl": "NOT_IMPLEMENTED", "evidence": "No JWKS found."},
-    "SIG-003": {"schema": "", "test": "tools/gen_examples.py (JCS subset)", "impl": "NOT_IMPLEMENTED", "evidence": "No RFC 8785 canonicalisation found."},
-    "SIG-004": {"schema": "pca-payload (iat/nbf/exp)", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": ""},
-    "SIG-005": {"schema": "", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "No JWKS publication found."},
-    "SIG-006": {"schema": "", "test": "", "impl": "PARTIAL", "evidence": "Append-only hash-chained audit ledger exists (db/18, AuditChain.java); stores its own records, not signed PCAs/events."},
-    "EVT-001": {"schema": "consent-event", "test": "examples/invalid/consent-event__*.json; tools/validate.py (chain)", "impl": "NOT_IMPLEMENTED", "evidence": ""},
-    "FLO-001": {"schema": "artefact-delivery", "test": "examples/artefact-delivery.json", "impl": "UNVERIFIED", "evidence": ""},
-    "ERQ-001": {"schema": "erasure-request", "test": "examples/erasure-request.json", "impl": "PARTIAL", "evidence": "Withdrawal triggers background purge (ces/, Wallet.java comment); not checked for immediacy."},
-    "HLD-001": {"schema": "erasure-receipt (purged_categories)", "test": "", "impl": "PARTIAL", "evidence": "Purge workflows exist (Compliance.java); category-level split not verified."},
-    "HLD-002": {"schema": "erasure-receipt (retained_under_legal_hold)", "test": "examples/erasure-receipt.json", "impl": "PARTIAL", "evidence": "Time-bound holds with written reason; no statutory code or retain_until-by-category found."},
-    "FAN-001": {"schema": "", "test": "", "impl": "PARTIAL", "evidence": "Purge webhook dispatch (framework/WebhookDispatcher.java)."},
-    "FAN-002": {"schema": "erasure-receipt (processor_acks)", "test": "examples/invalid/erasure-receipt__confirmed-without-ack.json", "impl": "PARTIAL", "evidence": "Processors confirm via update_purge_status with a claimed record count (Compliance.java); acknowledgements are not signed."},
-    "FAN-003": {"schema": "erasure-receipt (INCOMPLETE_PROCESSOR_UNCONFIRMED)", "test": "", "impl": "PARTIAL", "evidence": "Webhook retries with backoff then FAILED and audited (WebhookDispatcher.java); no incomplete-receipt state."},
-    "RCP-001": {"schema": "erasure-receipt", "test": "examples/erasure-receipt.json", "impl": "NOT_IMPLEMENTED", "evidence": "No signed receipt found."},
-    "SEC-001": {"schema": "", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "No mTLS found."},
-    "SEC-002": {"schema": "openapi (X-Request-ID, X-Timestamp)", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "Headers not found."},
-    "SEC-003": {"schema": "", "test": "", "impl": "NOT_IMPLEMENTED", "evidence": "No handle endpoints."},
-    "ENU-001": {"schema": "", "test": "", "impl": "N/A", "evidence": "Editorial: legal hold codes need legal review."}
+    "PRI-001": {
+      "schema": "",
+      "test": "",
+      "impl": "PARTIAL",
+      "evidence": "Per-fiduciary record/withdraw/history in service/v1/Consent.java, Wallet.java; no cross-fiduciary handle."
+    },
+    "PRI-002": {
+      "schema": "common#/$defs/handle, opaqueSubjectToken; additionalProperties:false on all schemas",
+      "test": "examples/invalid/pca-payload__pii-extra-field.json",
+      "impl": "PARTIAL",
+      "evidence": "Docs advise opaque principal IDs; gaps.md notes principal IDs are stored as plain text."
+    },
+    "PRI-003": {
+      "schema": "pca-payload, consent-event, erasure-receipt",
+      "test": "tools/validate.py (signatures + chain)",
+      "impl": "PARTIAL",
+      "evidence": "Hash-chained audit ledger (util/AuditChain.java, db/18) is internal; no signed portable artefacts."
+    },
+    "PRI-004": {
+      "schema": "erasure-receipt (status/hold rules)",
+      "test": "examples/invalid/erasure-receipt__full-but-holds-present.json",
+      "impl": "PARTIAL",
+      "evidence": "Time-bound legal holds with reason (util/LegalHoldRules.java, Compliance place_legal_hold); holds are per principal/purpose, not per data category with a statutory code."
+    },
+    "DIR-001": {
+      "schema": "common#/$defs/handle",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No handle or directory lookup found."
+    },
+    "DIR-002": {
+      "schema": "",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No registry snapshot logic found."
+    },
+    "DIR-003": {
+      "schema": "cm-directory-entry",
+      "test": "examples/cm-directory-entry.json",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No /.well-known/dpdp-cm endpoint found (framework/DnsVerifier.java mentions well-known for another purpose; not checked)."
+    },
+    "DIR-004": {
+      "schema": "cm-directory-entry (status enum, date-time)",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "As DIR-003."
+    },
+    "DIR-005": {
+      "schema": "error (ERR_CM_NOT_REGISTERED)",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No CM-to-CM routing found."
+    },
+    "BLD-001": {
+      "schema": "all schemas (closed object shapes)",
+      "test": "examples/invalid/pca-payload__pii-extra-field.json",
+      "impl": "UNVERIFIED",
+      "evidence": ""
+    },
+    "BLD-002": {
+      "schema": "",
+      "test": "",
+      "impl": "UNVERIFIED",
+      "evidence": "Docs/LOG_RETENTION.md not yet reviewed."
+    },
+    "BLD-003": {
+      "schema": "",
+      "test": "",
+      "impl": "N/A",
+      "evidence": "Deployment/architecture rule."
+    },
+    "STA-001": {
+      "schema": "consent-event (type, seq, chain rules)",
+      "test": "examples/consent-event__*.json",
+      "impl": "PARTIAL",
+      "evidence": "Consent records record the earlier record they replace (db/21, Consent.java); state is not derived from signed events."
+    },
+    "PCA-001": {
+      "schema": "pca-payload",
+      "test": "examples/pca-payload.json; tools/validate.py",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No signed PCA JWS found."
+    },
+    "SIG-001": {
+      "schema": "",
+      "test": "tools/validate.py (EdDSA only)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "JWTUtil.java uses HS256 for operator tokens; webhooks use HMAC-SHA256 (framework/WebhookDispatcher.java)."
+    },
+    "SIG-002": {
+      "schema": "",
+      "test": "tools/validate.py (kid lookup)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No JWKS found."
+    },
+    "SIG-003": {
+      "schema": "",
+      "test": "tools/gen_examples.py (JCS subset)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No RFC 8785 canonicalisation found."
+    },
+    "SIG-004": {
+      "schema": "pca-payload (iat/nbf/exp)",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": ""
+    },
+    "SIG-005": {
+      "schema": "",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No JWKS publication found."
+    },
+    "SIG-006": {
+      "schema": "",
+      "test": "",
+      "impl": "PARTIAL",
+      "evidence": "Append-only hash-chained audit ledger exists (db/18, AuditChain.java); stores its own records, not signed PCAs/events."
+    },
+    "EVT-001": {
+      "schema": "consent-event",
+      "test": "examples/invalid/consent-event__*.json; tools/validate.py (chain)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": ""
+    },
+    "FLO-001": {
+      "schema": "artefact-delivery",
+      "test": "examples/artefact-delivery.json",
+      "impl": "UNVERIFIED",
+      "evidence": ""
+    },
+    "ERQ-001": {
+      "schema": "erasure-request",
+      "test": "examples/erasure-request.json",
+      "impl": "PARTIAL",
+      "evidence": "Withdrawal triggers background purge (ces/, Wallet.java comment); not checked for immediacy."
+    },
+    "HLD-001": {
+      "schema": "erasure-receipt (purged_categories)",
+      "test": "",
+      "impl": "PARTIAL",
+      "evidence": "Purge workflows exist (Compliance.java); category-level split not verified."
+    },
+    "HLD-002": {
+      "schema": "erasure-receipt (retained_under_legal_hold)",
+      "test": "examples/erasure-receipt.json",
+      "impl": "PARTIAL",
+      "evidence": "Time-bound holds with written reason; no statutory code or retain_until-by-category found."
+    },
+    "FAN-001": {
+      "schema": "",
+      "test": "",
+      "impl": "PARTIAL",
+      "evidence": "Purge webhook dispatch (framework/WebhookDispatcher.java)."
+    },
+    "FAN-002": {
+      "schema": "erasure-receipt (processor_acks)",
+      "test": "examples/invalid/erasure-receipt__confirmed-without-ack.json",
+      "impl": "PARTIAL",
+      "evidence": "Processors confirm via update_purge_status with a claimed record count (Compliance.java); acknowledgements are not signed."
+    },
+    "FAN-003": {
+      "schema": "erasure-receipt (INCOMPLETE_PROCESSOR_UNCONFIRMED)",
+      "test": "",
+      "impl": "PARTIAL",
+      "evidence": "Webhook retries with backoff then FAILED and audited (WebhookDispatcher.java); no incomplete-receipt state."
+    },
+    "RCP-001": {
+      "schema": "erasure-receipt",
+      "test": "examples/erasure-receipt.json",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No signed receipt found."
+    },
+    "SEC-001": {
+      "schema": "",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No mTLS found."
+    },
+    "SEC-002": {
+      "schema": "openapi (X-Request-ID, X-Timestamp)",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "Headers not found."
+    },
+    "SEC-003": {
+      "schema": "",
+      "test": "",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No handle endpoints."
+    },
+    "ENU-001": {
+      "schema": "",
+      "test": "",
+      "impl": "N/A",
+      "evidence": "Editorial: legal hold codes need legal review."
+    },
+    "RCP-002": {
+      "schema": "erasure-receipt (iss)",
+      "test": "tools/validate.py; conformance/verify.py (ack iss)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No signed receipts or JWKS found."
+    },
+    "DIR-006": {
+      "schema": "registry-snapshot",
+      "test": "demo (registry + resolve_cm)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    },
+    "DIR-007": {
+      "schema": "",
+      "test": "demo (CM-A resolves intermediary_cm_id)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    },
+    "FLO-002": {
+      "schema": "consent-request (purposes, retention)",
+      "test": "demo",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    },
+    "FLO-003": {
+      "schema": "consent-request",
+      "test": "demo",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    },
+    "FLO-004": {
+      "schema": "consent-denial; artefact-delivery",
+      "test": "demo (denial step)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    },
+    "FAN-004": {
+      "schema": "processor-erasure-request",
+      "test": "demo (processor stubs)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "Purge webhooks exist (WebhookDispatcher.java) but with a different body and HMAC signing."
+    },
+    "FAN-005": {
+      "schema": "processor-ack",
+      "test": "conformance/verify.py (acks)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    },
+    "RCP-003": {
+      "schema": "erasure-receipt (receipt_seq, prev_receipt_sha256)",
+      "test": "conformance vectors (receipt chain)",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    }
   }
 }

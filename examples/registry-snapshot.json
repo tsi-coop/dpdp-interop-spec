@@ -1,0 +1,16 @@
+{
+  "iss": "https://registry.dpdp.example",
+  "iat": 1795165200,
+  "entries": [
+    {
+      "cm_id": "IN-DPB-CM-0014",
+      "domain": "nidhicm.example.in",
+      "status": "ACTIVE"
+    },
+    {
+      "cm_id": "IN-DPB-CM-0029",
+      "domain": "kavericm.example.in",
+      "status": "ACTIVE"
+    }
+  ]
+}

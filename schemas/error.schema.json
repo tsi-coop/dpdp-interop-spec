@@ -4,7 +4,10 @@
   "title": "Protocol error response (spec 8). Closed code set.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["error", "message"],
+  "required": [
+    "error",
+    "message"
+  ],
   "properties": {
     "error": {
       "enum": [
@@ -16,10 +19,18 @@
         "ERR_INVALID_HANDLE_FORMAT",
         "ERR_EVENT_CHAIN_BROKEN",
         "ERR_PROCESSOR_UNREACHABLE",
-        "ERR_PII_IN_PAYLOAD"
+        "ERR_PII_IN_PAYLOAD",
+        "ERR_INVALID_REQUEST"
       ]
     },
-    "message": { "type": "string", "maxLength": 500, "description": "Human-readable. MUST NOT echo personal data." },
-    "request_id": { "type": "string", "maxLength": 128 }
+    "message": {
+      "type": "string",
+      "maxLength": 500,
+      "description": "Human-readable. MUST NOT echo personal data."
+    },
+    "request_id": {
+      "type": "string",
+      "maxLength": 128
+    }
   }
 }

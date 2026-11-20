@@ -14,3 +14,9 @@ jobs:
         run: python3 tools/validate.py
       - name: Every requirement is mapped in the traceability table
         run: python3 tools/gen_traceability.py && git diff --exit-code spec/TRACEABILITY.md
+      - name: Conformance verifier passes all vectors
+        run: python3 conformance/run.py
+      - name: Vectors are reproducible
+        run: python3 tools/gen_examples.py && python3 conformance/make_vectors.py && git diff --exit-code examples conformance
+      - name: Demo scenario passes end to end
+        run: python3 demo/run_demo.py

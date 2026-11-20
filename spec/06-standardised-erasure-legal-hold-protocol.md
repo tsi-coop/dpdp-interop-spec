@@ -25,6 +25,8 @@ Where statutory law mandates retaining specific records (e.g., GST invoices, fin
 1. **[FAN-001]** The Data Fiduciary MUST propagate the erasure directive to all downstream Data Processors (`CRM`, `Messaging Gateways`, `Analytics`) that processed data under `artefact_id`.
 2. **[FAN-002]** Data Processors MUST return signed deletion acknowledgements before the Data Fiduciary marks the erasure lifecycle complete. Each acknowledgement MUST be listed in the receipt's `processor_acks`.
 3. **[FAN-003]** If a processor is unreachable, the Data Fiduciary MUST retry with backoff and, after exhausting retries, MUST NOT report `COMPLETED_FULL`; it MUST report the processor as `UNCONFIRMED` in the receipt and escalate (`ERR_PROCESSOR_UNREACHABLE`). Retry limits are implementation-defined.
+4. **[FAN-004]** The fiduciary MUST send each processor `POST <processor_base>/erasure` with a body conforming to `processor-erasure-request.schema.json`, carrying the Section 7 replay-protection headers. `<processor_base>` and the processor's identity are established by the contract between fiduciary and processor, outside this protocol. On success the processor MUST respond `200` with `{"ack_jws": "<compact JWS>"}`; a temporary failure is a `5xx` and is retried per item 3.
+5. **[FAN-005]** The acknowledgement payload MUST conform to `processor-ack.schema.json` and be signed per Section 4.3 (`typ` `dpdp-ack+jwt`). The processor MUST publish its JWKS per RCP-002.
 
 ### 6.4 Signed Erasure Receipt (`POST /dpdp/v1/erasure/receipt`)
 Upon completing local deletion and processor fan-out, the Data Fiduciary signs and returns an **Erasure Receipt** via `CM-B` to `CM-A`:
@@ -32,6 +34,9 @@ Upon completing local deletion and processor fan-out, the Data Fiduciary signs a
 ```json
 {
   "receipt_id": "ers_4410b9e2-119c-4a88-9012-3f8d71c00291",
+  "iss": "https://deccanhotels.example.in",
+  "receipt_seq": 1,
+  "prev_receipt_sha256": null,
   "erasure_request_id": "ers_req_88201a4b-331c-4d90-a112-9f0e1c2b3a4d",
   "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
   "erasure_status": "PARTIAL_WITH_LEGAL_HOLD",
@@ -55,3 +60,6 @@ Upon completing local deletion and processor fan-out, the Data Fiduciary signs a
 
 ---
 
+**[RCP-002]** The receipt and every processor acknowledgement MUST carry an `iss` (an `https` URL) naming the signer. Verifiers MUST obtain the signing key from `<iss>/.well-known/jwks.json`, never from the token, and MUST check that `kid` resolves there. A Data Fiduciary and each Data Processor therefore MUST publish a JWKS at that path.
+
+**[RCP-003]** **Receipt sequence.** Receipts for one `erasure_request_id` form a hash-chained sequence: `receipt_seq` starts at 1 and increases by 1, and `prev_receipt_sha256` is the SHA-256 of the previous receipt's compact JWS (`null` for 1). A receipt with `erasure_status` `INCOMPLETE_PROCESSOR_UNCONFIRMED` is non-final, and the fiduciary MAY issue a later receipt once processors are confirmed. Any other status is final, and a receipt MUST NOT follow a final one. The latest receipt in a verified chain states the current erasure status. Receivers MUST reject receipts that are out of order, leave a gap, or follow a final receipt (`ERR_EVENT_CHAIN_BROKEN`).

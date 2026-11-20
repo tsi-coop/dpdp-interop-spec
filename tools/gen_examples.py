@@ -79,7 +79,9 @@ REQ = "req_1129a8f0-7c3e-4b11-9012-4e8a1b2c3d4e"
 w(os.path.join(EX, "consent-request.json"), {
   "request_id": REQ, "handle": "rohan@nidhicm.example.in", "data_fiduciary": FID,
   "notice": {"notice_id": "ntc_checkin_v2_en", "notice_sha256": NOTICE_SHA},
-  "purposes": [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "required": True}, {"purpose_code": "LOYALTY_MARKETING", "required": False}],
+  "purposes": [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation", "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "required": True},
+               {"purpose_code": "LOYALTY_MARKETING", "description": "Promotional offers and loyalty program updates", "data_categories": ["EMAIL", "CONTACT_NUMBER"], "required": False}],
+  "retention": {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": ["TAX_GST_INVOICE"]},
   "callback_url": "https://api.kavericm.example.in/dpdp/v1/consent/artefact"})
 w(os.path.join(EX, "artefact-delivery.json"), {"request_id": REQ, "pca_jws": pca_jws, "event_jws": ev1_jws})
 
@@ -91,14 +93,21 @@ w(os.path.join(EX, "erasure-request.json"), {
 
 def ack(pid, k, kid):
     return {"processor_id": pid, "status": "CONFIRMED",
-            "ack_jws": sign({"processor_id": pid, "erasure_request_id": ERQ, "artefact_id": ART, "deleted": True, "iat": 1795304400}, k, kid, "dpdp-ack+jwt")}
+            "ack_jws": sign({"processor_id": pid, "erasure_request_id": ERQ, "artefact_id": ART, "deleted": True, "iat": 1795304400, "iss": f"https://{pid[5:].replace('_','-')}.deccanhotels.example.in"}, k, kid, "dpdp-ack+jwt")}
 receipt = {
-  "receipt_id": "ers_4410b9e2-119c-4a88-9012-3f8d71c00291", "erasure_request_id": ERQ, "artefact_id": ART,
+  "receipt_id": "ers_4410b9e2-119c-4a88-9012-3f8d71c00291", "iss": "https://deccanhotels.example.in", "receipt_seq": 1, "prev_receipt_sha256": None, "erasure_request_id": ERQ, "artefact_id": ART,
   "erasure_status": "PARTIAL_WITH_LEGAL_HOLD", "completed_at": "2026-11-21T09:15:00+05:30",
   "purged_categories": ["CONTACT_NUMBER", "EMAIL", "LOYALTY_PROFILE"],
   "processor_acks": [ack("proc_crm_01", CRM, KID_C), ack("proc_sms_01", SMS, KID_S)],
   "retained_under_legal_hold": [{"data_category": "TAX_GST_INVOICE", "legal_basis_code": "IN_CGST_ACT_2017_SEC_36", "retain_until": "2033-03-31"}]}
 w(os.path.join(EX, "erasure-receipt.json"), receipt)
+
+w(os.path.join(EX, "consent-denial.json"), {"request_id": REQ, "decision": "DENIED", "iss": ISS, "iat": 1795165300})
+w(os.path.join(EX, "artefact-delivery__denial.json"), {"request_id": REQ, "denial_jws": sign({"request_id": REQ, "decision": "DENIED", "iss": ISS, "iat": 1795165300}, NIDHI, KID_N, "dpdp-denial+jwt")})
+w(os.path.join(EX, "processor-erasure-request.json"), {"erasure_request_id": ERQ, "artefact_id": ART, "opaque_subject_token": "sub_7a91d4e2f801"})
+w(os.path.join(EX, "processor-ack.json"), {"processor_id": "proc_crm_01", "iss": "https://crm-01.deccanhotels.example.in", "erasure_request_id": ERQ, "artefact_id": ART, "deleted": True, "iat": 1795304400})
+w(os.path.join(EX, "registry-snapshot.json"), {"iss": "https://registry.dpdp.example", "iat": 1795165200, "entries": [
+  {"cm_id": "IN-DPB-CM-0014", "domain": "nidhicm.example.in", "status": "ACTIVE"}, {"cm_id": "IN-DPB-CM-0029", "domain": "kavericm.example.in", "status": "ACTIVE"}]})
 
 # ---- negative examples (must FAIL schema validation) ----
 bad = dict(pca); bad["status"] = "GRANTED"
@@ -116,4 +125,14 @@ w(os.path.join(EX, "invalid", "erasure-receipt__full-but-holds-present.json"), b
 bad = json.loads(json.dumps(receipt)); bad["processor_acks"][0] = {"processor_id": "proc_crm_01", "status": "CONFIRMED"}
 w(os.path.join(EX, "invalid", "erasure-receipt__confirmed-without-ack.json"), bad)
 w(os.path.join(EX, "invalid", "error__unknown-code.json"), {"error": "ERR_SOMETHING_ELSE", "message": "x"})
+req = load_json = json.load(open(os.path.join(EX, "consent-request.json")))
+bad = dict(req); del bad["retention"]
+w(os.path.join(EX, "invalid", "consent-request__no-retention.json"), bad)
+bad = json.loads(json.dumps(req)); del bad["purposes"][0]["description"]
+w(os.path.join(EX, "invalid", "consent-request__purpose-without-description.json"), bad)
+w(os.path.join(EX, "invalid", "artefact-delivery__both-grant-and-denial.json"), {"request_id": REQ, "pca_jws": pca_jws, "event_jws": ev1_jws, "denial_jws": pca_jws})
+bad = dict(ev1); bad["type"] = "DENIED"
+w(os.path.join(EX, "invalid", "consent-event__denied-is-not-an-event.json"), bad)
+bad = dict(receipt); bad["receipt_seq"] = 2
+w(os.path.join(EX, "invalid", "erasure-receipt__seq2-null-prev.json"), bad)
 print("examples written")

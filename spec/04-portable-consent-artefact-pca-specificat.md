@@ -10,7 +10,7 @@
 ```
 
 * `REQUESTED`: Request dispatched to `CM-A`; no PCA exists yet.
-* `DENIED`: Data Principal rejected the request; no PCA is issued.
+* `DENIED`: Data Principal rejected the request. No PCA and no Consent Event exist; the decision is conveyed by a signed denial notice (Section 5.2).
 * `GRANTED`: `CM-A` issued a PCA after affirmative, granular consent.
 * `UPDATED`: The principal changed purpose-level grants. `CM-A` issues a **new** PCA whose `supersedes` names the prior `artefact_id`; the prior PCA is no longer current.
 * `WITHDRAWN`: The principal withdrew via `CM-A`, triggering processing cessation and erasure workflows.
@@ -99,7 +99,7 @@ Every lifecycle change is a signed Consent Event, JWS-signed under the rules of 
 }
 ```
 
-**[EVT-001]** `type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`, `DENIED`. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event.
+**[EVT-001]** `type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event.
 
 ---
 

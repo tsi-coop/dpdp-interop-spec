@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/processor-erasure-request.schema.json",
+  "title": "Fiduciary -> processor erasure directive, POST <processor_base>/erasure (spec 6.3)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "erasure_request_id",
+    "artefact_id",
+    "opaque_subject_token"
+  ],
+  "properties": {
+    "erasure_request_id": {
+      "$ref": "common.schema.json#/$defs/erasureRequestId"
+    },
+    "artefact_id": {
+      "$ref": "common.schema.json#/$defs/artefactId"
+    },
+    "opaque_subject_token": {
+      "$ref": "common.schema.json#/$defs/opaqueSubjectToken"
+    }
+  }
+}

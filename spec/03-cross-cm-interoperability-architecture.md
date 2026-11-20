@@ -24,7 +24,7 @@ Cross-platform consent exchange follows a four-corner routing topology:
    1. split the handle at the last `@` and validate `<alias>` and `<cm_domain>` against Section 2.2 (`ERR_INVALID_HANDLE_FORMAT`);
    2. fetch `https://<cm_domain>/.well-known/dpdp-cm` (a directory entry, below) over TLS;
    3. confirm the entry's `domain` equals `<cm_domain>` and that `api_base_url` and `jwks_uri` are `https` URLs on that domain or a subdomain of it;
-   4. **[DIR-002]** confirm the CM's `status` in a registry source trusted by `CM-B`. Until the DPBI publishes a machine-readable registry, the trusted source is an out-of-band, signed registry snapshot (format and signer to be defined in a later revision). Cached snapshots MUST NOT be older than 24 hours and MUST be re-checked at consent-request time for `status`.
+   4. **[DIR-002]** confirm the CM's `status` in a registry source trusted by `CM-B`. Until the DPBI publishes a machine-readable registry, the trusted source is an out-of-band, signed registry snapshot (format and signer defined in DIR-006). Cached snapshots MUST NOT be older than 24 hours and MUST be re-checked at consent-request time for `status`.
 3. **[DIR-003]** **Directory Entry Schema (Normative):** A conforming directory record MUST expose the following metadata:
    ```json
    {
@@ -41,6 +41,9 @@ Cross-platform consent exchange follows a four-corner routing topology:
    ```
 **[DIR-004]**    `status` MUST be one of `ACTIVE`, `SUSPENDED`, `REVOKED`. `cm_id` values shown are illustrative. Timestamps are RFC 3339. `supported_spec_versions` lists spec versions, and the `/v1` path segment is the wire-API major version.
 4. **[DIR-005]** **Status Enforcement:** `CM-B` MUST reject routing requests targeting any Consent Manager whose `status` is `SUSPENDED`, `REVOKED`, or absent from the trusted registry source (`ERR_CM_NOT_REGISTERED`).
+
+6. **[DIR-006]** **Registry snapshot.** A registry snapshot is a compact JWS (`typ` `dpdp-registry+jwt`) whose payload conforms to `registry-snapshot.schema.json` (`iss`, `iat`, `entries[]` of `cm_id`, `domain`, `status`), served as `{"snapshot_jws": "..."}` by the registry's `GET /registry`. The signer is the registry operator (the DPBI, or a body it delegates to **[LEGAL-REVIEW]**). Verifiers MUST pin the operator's JWKS out of band, MUST verify the snapshot under Section 4.3, and MUST reject a snapshot whose `iat` is older than 24 hours.
+7. **[DIR-007]** **Resolution by `cm_id`.** A CM that must reach another CM known only by `cm_id` (for example `CM-A` resolving `data_fiduciary.intermediary_cm_id`) MUST look the `cm_id` up in a verified registry snapshot, then perform steps 2-4 of DIR-001 for the `domain` found and confirm the entry's `cm_id` matches.
 
 ### 3.3 Data-Blind Control Plane Rule
 This section reflects the data-blind platform expectation for Consent Managers; the exact Rules provision is **[LEGAL-REVIEW]**:

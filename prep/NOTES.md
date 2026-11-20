@@ -34,6 +34,21 @@ only one. Licences: spec CC-BY-4.0; schemas and code Apache-2.0.
   CLI, demo. Schema `$id` host is a placeholder. `format` checks (date-time, uri)
   are not enforced unless extra format libs are installed.
 
+- 2026-11-20: conformance/verify.py (offline; EdDSA/ES256, JCS, chain, state path,
+  receipt + processor acks) + 14 vectors + run.py. Not covered: jti replay store,
+  directory status (DIR-*), transport (SEC-*), key-rotation overlap (SIG-005),
+  fiduciary/processor key discovery (spec gap: receipts/acks have no iss).
+
+- 2026-11-20: demo/ built (registry, 2 CMs, fiduciary, 2 processors, run_demo.py, compose).
+  Passes 6/6 local runs and under docker compose. Spec changes made for it: receipt/ack `iss`
+  (RCP-002), ERR_INVALID_REQUEST. Gaps found: see demo/README.md (6 items) - to fix in spec.
+  Next: fix those gaps, legal review, commit/tag v1.0-draft, then tsi-dpdp-cms adapter.
+
+- 2026-11-20: the 6 demo-found spec gaps are fixed (new reqs DIR-006/007, FLO-002/3/4, FAN-004/5,
+  RCP-003; schemas processor-*, consent-denial, registry-snapshot; receipt chain). 42 requirements.
+  Remaining: legal review (finding 6), mTLS entity binding, UPDATED/EXPIRED flows untested in demo,
+  notice distribution (CM-A cannot verify notice_sha256), tsi-dpdp-cms adapter.
+
 ## Review findings to fix in the draft
 1. **Handle format**: `rohan@nidhicm` is not a domain but the spec says
    `cm_domain`. DECISION NEEDED: real DNS (`rohan@nidhicm.in` + 

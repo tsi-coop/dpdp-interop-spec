@@ -1,5 +1,8 @@
 {
   "receipt_id": "ers_4410b9e2-119c-4a88-9012-3f8d71c00291",
+  "iss": "https://deccanhotels.example.in",
+  "receipt_seq": 1,
+  "prev_receipt_sha256": null,
   "erasure_request_id": "ers_req_88201a4b-331c-4d90-a112-9f0e1c2b3a4d",
   "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
   "erasure_status": "PARTIAL_WITH_LEGAL_HOLD",
@@ -13,12 +16,12 @@
     {
       "processor_id": "proc_crm_01",
       "status": "CONFIRMED",
-      "ack_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImNybS0yMDI2LTExIiwidHlwIjoiZHBkcC1hY2srand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZWxldGVkIjp0cnVlLCJlcmFzdXJlX3JlcXVlc3RfaWQiOiJlcnNfcmVxXzg4MjAxYTRiLTMzMWMtNGQ5MC1hMTEyLTlmMGUxYzJiM2E0ZCIsImlhdCI6MTc5NTMwNDQwMCwicHJvY2Vzc29yX2lkIjoicHJvY19jcm1fMDEifQ.5CyJMY6dwhbSXzfx0b4hpqGDw-qsPPIOA5VmOvz8Rfbh8BTC1_GB4Cg8kgnnQJnoVzog1W8W3nLkONoiamo2BA"
+      "ack_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImNybS0yMDI2LTExIiwidHlwIjoiZHBkcC1hY2srand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZWxldGVkIjp0cnVlLCJlcmFzdXJlX3JlcXVlc3RfaWQiOiJlcnNfcmVxXzg4MjAxYTRiLTMzMWMtNGQ5MC1hMTEyLTlmMGUxYzJiM2E0ZCIsImlhdCI6MTc5NTMwNDQwMCwiaXNzIjoiaHR0cHM6Ly9jcm0tMDEuZGVjY2FuaG90ZWxzLmV4YW1wbGUuaW4iLCJwcm9jZXNzb3JfaWQiOiJwcm9jX2NybV8wMSJ9.VzkBWL7XzSlioEo9Jh4m5vKGyhvJSPmKtQtB76EHBoEogo5Wr0Wkdr9FGAyXY47XkbDGf5XaKWjUS2j46ruDDw"
     },
     {
       "processor_id": "proc_sms_01",
       "status": "CONFIRMED",
-      "ack_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InNtcy0yMDI2LTExIiwidHlwIjoiZHBkcC1hY2srand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZWxldGVkIjp0cnVlLCJlcmFzdXJlX3JlcXVlc3RfaWQiOiJlcnNfcmVxXzg4MjAxYTRiLTMzMWMtNGQ5MC1hMTEyLTlmMGUxYzJiM2E0ZCIsImlhdCI6MTc5NTMwNDQwMCwicHJvY2Vzc29yX2lkIjoicHJvY19zbXNfMDEifQ.3bXzSHU0vmDbtsWIRKqufakcQSqjlfkDyPc2vUJ8lVq98323IBckNwVP5Hi1c1T2f3KmFlsgSqB8-cn75ic-BQ"
+      "ack_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InNtcy0yMDI2LTExIiwidHlwIjoiZHBkcC1hY2srand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZWxldGVkIjp0cnVlLCJlcmFzdXJlX3JlcXVlc3RfaWQiOiJlcnNfcmVxXzg4MjAxYTRiLTMzMWMtNGQ5MC1hMTEyLTlmMGUxYzJiM2E0ZCIsImlhdCI6MTc5NTMwNDQwMCwiaXNzIjoiaHR0cHM6Ly9zbXMtMDEuZGVjY2FuaG90ZWxzLmV4YW1wbGUuaW4iLCJwcm9jZXNzb3JfaWQiOiJwcm9jX3Ntc18wMSJ9.e7-Ol2AzDS5882szW4HClosm3IUnDTWE5PFTDUwyqooU3ZernpElbRU13UuQAjxQNOpEmoVfAAhuxwss2ozFDA"
     }
   ],
   "retained_under_legal_hold": [

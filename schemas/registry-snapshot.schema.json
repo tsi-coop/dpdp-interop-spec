@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/registry-snapshot.schema.json",
+  "title": "Signed registry snapshot payload (spec 3.2), typ dpdp-registry+jwt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "iat",
+    "entries"
+  ],
+  "properties": {
+    "iss": {
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "iat": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "cm_id",
+          "domain",
+          "status"
+        ],
+        "properties": {
+          "cm_id": {
+            "$ref": "common.schema.json#/$defs/cmId"
+          },
+          "domain": {
+            "$ref": "common.schema.json#/$defs/dnsName"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "REVOKED"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

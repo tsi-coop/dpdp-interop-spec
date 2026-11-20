@@ -30,7 +30,7 @@ Without a shared wire protocol, every hospital, bank, and hotel integrating with
 
 ## Repository Layout
 
-Items marked *(planned)* do not exist yet. Run `python3 tools/validate.py` to check examples against schemas (needs `jsonschema` and `cryptography`). Example signatures use a public demo key and are for testing only.
+Run `python3 conformance/run.py` for the verifier test vectors, `python3 conformance/verify.py <bundle.json>` to verify your own artefacts offline, and `python3 tools/validate.py` to check examples against schemas (needs `jsonschema` and `cryptography`). Example signatures use a public demo key and are for testing only.
 
 ```text
 dpdp-interop-spec/
@@ -40,8 +40,9 @@ dpdp-interop-spec/
 ├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)
 ├── openapi/                    # OpenAPI 3.1 draft contract; bodies $ref the schemas
 ├── tools/                      # gen_examples.py (regenerate vectors), validate.py (schemas + signatures + hash chain)
-├── conformance/     (planned)  # Test vectors and a standalone verifier CLI
-└── demo/            (planned)  # docker compose scenario with two Consent Managers
+├── conformance/                # verify.py (offline verifier), vectors/{valid,invalid}, run.py
+├── demo/                       # Illustrative reference implementation + scenario runner (docker compose or local)
+└── (impl/ not planned: the demo is the reference; tsi-dpdp-cms adapter is a separate effort)
 ```
 
 ---
@@ -53,8 +54,9 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 | Implementation | Role | License | Link | Conformance |
 | :--- | :--- | :--- | :--- | :--- |
 | `tsi-dpdp-cms` | Data Fiduciary CMS and multi-tenant Consent Manager | Apache 2.0 | [github.com/tsi-coop/tsi-dpdp-cms](https://github.com/tsi-coop/tsi-dpdp-cms) | Partial; see [TRACEABILITY](spec/TRACEABILITY.md) |
+| Illustrative reference (`demo/`) | All four corners + processors, in-memory | Apache 2.0 | [demo/](demo/) | Passes `conformance/`; no TLS/mTLS; not production code |
 
-*Building something aligned with `DPDP-REF-001`? Open a Pull Request to add it. Entries are listed as "Not yet assessed" until a conformance suite exists.*
+*Building something aligned with `DPDP-REF-001`? Open a Pull Request to add it. New entries start as "Not yet assessed" until they are run against `conformance/`.*
 
 ---
 

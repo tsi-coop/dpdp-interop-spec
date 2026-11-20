@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/consent-denial.schema.json",
+  "title": "Signed denial notice payload (spec 5.2), typ dpdp-denial+jwt. A denial issues no PCA.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "decision",
+    "iss",
+    "iat"
+  ],
+  "properties": {
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/requestId"
+    },
+    "decision": {
+      "const": "DENIED"
+    },
+    "iss": {
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "iat": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    }
+  }
+}

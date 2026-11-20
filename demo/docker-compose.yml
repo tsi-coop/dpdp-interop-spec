@@ -1,0 +1,39 @@
+# ILLUSTRATIVE reference implementation, not production code. Ports are published on localhost so
+# `python3 demo/run_demo.py --external` can drive the scenario.
+x-common: &common
+  build: { context: .., dockerfile: demo/Dockerfile }
+  environment:
+    DPDP_HOSTS: "registry.dpdp.example=registry:9100,nidhicm.example.in=nidhi:9101,kavericm.example.in=kaveri:9102,deccanhotels.example.in=deccan:9103,crm.deccanhotels.example.in=crm:9104,sms.deccanhotels.example.in=sms:9105"
+  volumes: ["run:/run/dpdp"]
+services:
+  registry:
+    <<: *common
+    command: python demo/ref/registry.py --port 9100 --entry IN-DPB-CM-0014:nidhicm.example.in:ACTIVE --entry IN-DPB-CM-0029:kavericm.example.in:ACTIVE
+    ports: ["127.0.0.1:9100:9100"]
+  nidhi:
+    <<: *common
+    command: python demo/ref/cm.py --port 9101 --domain nidhicm.example.in --cm-id IN-DPB-CM-0014 --principal rohan --principal asha
+    ports: ["127.0.0.1:9101:9101"]
+    depends_on: [registry]
+  kaveri:
+    <<: *common
+    command: python demo/ref/cm.py --port 9102 --domain kavericm.example.in --cm-id IN-DPB-CM-0029
+    ports: ["127.0.0.1:9102:9102"]
+    depends_on: [registry]
+  crm:
+    <<: *common
+    command: python demo/ref/processor.py --port 9104 --id proc_crm_01 --domain crm.deccanhotels.example.in
+    ports: ["127.0.0.1:9104:9104"]
+    depends_on: [registry]
+  sms:
+    <<: *common
+    command: python demo/ref/processor.py --port 9105 --id proc_sms_01 --domain sms.deccanhotels.example.in
+    ports: ["127.0.0.1:9105:9105"]
+    depends_on: [registry]
+  deccan:
+    <<: *common
+    command: python demo/ref/fiduciary.py --port 9103 --domain deccanhotels.example.in --fid IN-DF-DECCAN-8821 --name 'Deccan Grand Hotels Pvt Ltd' --cm-domain kavericm.example.in --cm-id IN-DPB-CM-0029 --processor proc_crm_01=https://crm.deccanhotels.example.in --processor proc_sms_01=https://sms.deccanhotels.example.in
+    ports: ["127.0.0.1:9103:9103"]
+    depends_on: [registry]
+volumes:
+  run: {}

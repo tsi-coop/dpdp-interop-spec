@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/consent-request.schema.json",
+  "title": "Consent request forwarded CM-B -> CM-A (spec 5.1)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "handle", "data_fiduciary", "notice", "purposes", "callback_url"],
+  "properties": {
+    "request_id": { "$ref": "common.schema.json#/$defs/requestId" },
+    "handle": { "$ref": "common.schema.json#/$defs/handle" },
+    "data_fiduciary": { "$ref": "common.schema.json#/$defs/fiduciary" },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["notice_id", "notice_sha256"],
+      "properties": {
+        "notice_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "notice_sha256": { "$ref": "common.schema.json#/$defs/sha256Hex" }
+      }
+    },
+    "purposes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["purpose_code", "required"],
+        "properties": {
+          "purpose_code": { "$ref": "common.schema.json#/$defs/code" },
+          "required": { "type": "boolean" }
+        }
+      }
+    },
+    "callback_url": { "$ref": "common.schema.json#/$defs/httpsUrl" }
+  }
+}

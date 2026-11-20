@@ -1,0 +1,233 @@
+[
+ {
+  "id": "PRI-001",
+  "section": "1.2",
+  "file": "01-purpose-architectural-positioning.md",
+  "line": 14,
+  "text": "Single Control Plane for Data Principals:** Any individual MUST be able to view, update, and withdraw consent across all connected Data Fiduciaries using a single Consent Handle (`<alias>@<cm_domain>`)"
+ },
+ {
+  "id": "PRI-002",
+  "section": "1.2",
+  "file": "01-purpose-architectural-positioning.md",
+  "line": 15,
+  "text": "Data-Blind Control Plane:** A Consent Manager necessarily holds principal identity and the mapping from a handle to its opaque subject tokens. It MUST have no access to the personal data content held by Data Fiduciaries, and protocol messages MUST carry only opaque identifiers, purpose codes and hashes"
+ },
+ {
+  "id": "PRI-003",
+  "section": "1.2",
+  "file": "01-purpose-architectural-positioning.md",
+  "line": 16,
+  "text": "Cryptographic Verifiability:** Every consent notice, grant, update, and erasure completion MUST produce a tamper-evident, signed record suitable for independent audit and retention for the period required by the Rules (seven years is assumed in this draft **[LEGAL-REVIEW]**)"
+ },
+ {
+  "id": "PRI-004",
+  "section": "1.2",
+  "file": "01-purpose-architectural-positioning.md",
+  "line": 17,
+  "text": "Statutory Hold Isolation:** Erasure workflows MUST cleanly separate deletable profile data from records retained under statutory mandates (e.g., tax or financial audit laws)"
+ },
+ {
+  "id": "DIR-001",
+  "section": "3.2",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 23,
+  "text": "Resolution Flow:** When a Data Fiduciary initiates a consent request using a Data Principal's Consent Handle, the Fiduciary's Consent Manager (`CM-B`) MUST:"
+ },
+ {
+  "id": "DIR-002",
+  "section": "3.2",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 27,
+  "text": "confirm the CM's `status` in a registry source trusted by `CM-B`. Until the DPBI publishes a machine-readable registry, the trusted source is an out-of-band, signed registry snapshot (format and signer to be defined in a later revision). Cached snapshots MUST NOT be older than 24 hours and MUST be re-checked at consent-request time for `status`"
+ },
+ {
+  "id": "DIR-003",
+  "section": "3.2",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 28,
+  "text": "Directory Entry Schema (Normative):** A conforming directory record MUST expose the following metadata:"
+ },
+ {
+  "id": "DIR-004",
+  "section": "3.2",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 42,
+  "text": "`status` MUST be one of `ACTIVE`, `SUSPENDED`, `REVOKED`. `cm_id` values shown are illustrative. Timestamps are RFC 3339. `supported_spec_versions` lists spec versions, and the `/v1` path segment is the wire-API major version"
+ },
+ {
+  "id": "DIR-005",
+  "section": "3.2",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 43,
+  "text": "Status Enforcement:** `CM-B` MUST reject routing requests targeting any Consent Manager whose `status` is `SUSPENDED`, `REVOKED`, or absent from the trusted registry source (`ERR_CM_NOT_REGISTERED`)"
+ },
+ {
+  "id": "BLD-001",
+  "section": "3.3",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 47,
+  "text": "No Personal Data in Transit:** Cross-CM payloads MUST carry only opaque correlation tokens (`opaque_subject_token`), purpose codes, notice SHA-256 hashes, and artefact identifiers"
+ },
+ {
+  "id": "BLD-002",
+  "section": "3.3",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 48,
+  "text": "Prohibition on Inspection:** Consent Managers MUST NOT inspect, parse, store, or log raw Personally Identifiable Information (PII) in transit"
+ },
+ {
+  "id": "BLD-003",
+  "section": "3.3",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 49,
+  "text": "Out-of-Band Data Exchange:** Where service delivery requires transferring actual personal data (e.g., KYC attributes or booking records), that transfer MUST occur out-of-band directly between the Data Principal (or verified data source) and the Data Fiduciary over end-to-end encrypted channels"
+ },
+ {
+  "id": "STA-001",
+  "section": "4.1",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 4,
+  "text": "A PCA is immutable. The *state of a consent* is derived by replaying its Consent Events (Section 4.4). State transitions MUST follow:"
+ },
+ {
+  "id": "PCA-001",
+  "section": "4.2",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 21,
+  "text": "A Portable Consent Artefact MUST be serialized as a compact JSON Web Signature (`JWS`, RFC 7515) whose decoded JSON payload conforms to the following structure:"
+ },
+ {
+  "id": "SIG-001",
+  "section": "4.3",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 77,
+  "text": "Algorithms.** `CM-A` MUST sign every PCA and Consent Event as a compact JWS using `EdDSA` (Ed25519) or `ES256`. `RS256`, `none` and symmetric algorithms MUST be rejected (`ERR_INVALID_JWS_SIGNATURE`)"
+ },
+ {
+  "id": "SIG-002",
+  "section": "4.3",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 78,
+  "text": "Key identification.** The JWS protected header MUST contain `alg`, `kid` and `typ` (`dpdp-pca+jwt` or `dpdp-event+jwt`). Verifiers MUST fetch the key from the `jwks_uri` of the directory entry for the `iss` domain, never from a URL in the token, and MUST check that `iss` equals the `consent_manager.domain` claim"
+ },
+ {
+  "id": "SIG-003",
+  "section": "4.3",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 79,
+  "text": "Canonicalisation.** The payload MUST be serialised with JSON Canonicalization Scheme (RFC 8785) before signing, so hashes over payloads are reproducible"
+ },
+ {
+  "id": "SIG-004",
+  "section": "4.3",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 81,
+  "text": "Freshness.** Verifiers MUST enforce `nbf`, `exp` and `iat`, allowing clock skew of at most 300 seconds, and MUST reject a `jti` already seen for that `iss` (`ERR_REPLAY_DETECTED`)"
+ },
+ {
+  "id": "SIG-005",
+  "section": "4.3",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 82,
+  "text": "Key lifecycle.** Keys MUST be published at `jwks_uri` and a retiring key MUST remain published for at least 24 hours after its replacement is in use, so in-flight tokens verify. A compromised key MUST be removed immediately and the CM MUST re-issue affected artefacts. Verifiers SHOULD NOT cache a JWKS for more than 1 hour and MUST refetch once on unknown `kid`"
+ },
+ {
+  "id": "SIG-006",
+  "section": "4.3",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 83,
+  "text": "Audit persistence.** `CM-A` and the Data Fiduciary MUST persist each signed PCA and Consent Event, and the referenced notice text, in a tamper-evident log for the period required by the Rules or the Board **[LEGAL-REVIEW]** (seven years assumed)"
+ },
+ {
+  "id": "EVT-001",
+  "section": "4.4",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 102,
+  "text": "`type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`, `DENIED`. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event"
+ },
+ {
+  "id": "FLO-001",
+  "section": "5.2",
+  "file": "05-end-to-end-consent-exchange-flows.md",
+  "line": 44,
+  "text": "The Data Fiduciary MUST store `artefact_id` and `opaque_subject_token` bound to its internal customer record to enable deterministic updates and erasure"
+ },
+ {
+  "id": "ERQ-001",
+  "section": "6.1",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 17,
+  "text": "The Data Fiduciary MUST immediately cease processing personal data tied to all withdrawn purposes"
+ },
+ {
+  "id": "HLD-001",
+  "section": "6.2",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 21,
+  "text": "The Data Fiduciary MUST purge all non-exempt personal data attributes (e.g., marketing preferences, secondary contact details, loyalty profiles) within the statutory SLA"
+ },
+ {
+  "id": "HLD-002",
+  "section": "6.2",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 22,
+  "text": "Exempt records MUST be isolated under an explicit `LEGAL_HOLD` tag citing the statutory provision and retention expiry date, and MUST NOT be accessed for operational or secondary processing"
+ },
+ {
+  "id": "FAN-001",
+  "section": "6.3",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 25,
+  "text": "The Data Fiduciary MUST propagate the erasure directive to all downstream Data Processors (`CRM`, `Messaging Gateways`, `Analytics`) that processed data under `artefact_id`"
+ },
+ {
+  "id": "FAN-002",
+  "section": "6.3",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 26,
+  "text": "Data Processors MUST return signed deletion acknowledgements before the Data Fiduciary marks the erasure lifecycle complete. Each acknowledgement MUST be listed in the receipt's `processor_acks`"
+ },
+ {
+  "id": "FAN-003",
+  "section": "6.3",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 27,
+  "text": "If a processor is unreachable, the Data Fiduciary MUST retry with backoff and, after exhausting retries, MUST NOT report `COMPLETED_FULL`; it MUST report the processor as `UNCONFIRMED` in the receipt and escalate (`ERR_PROCESSOR_UNREACHABLE`). Retry limits are implementation-defined"
+ },
+ {
+  "id": "RCP-001",
+  "section": "6.4",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 54,
+  "text": "The receipt MUST itself be a JWS signed by the Data Fiduciary under Section 4.3 rules. Legal-hold codes and retention dates are illustrative and **[LEGAL-REVIEW]"
+ },
+ {
+  "id": "SEC-001",
+  "section": "7",
+  "file": "07-security-privacy-audit-controls.md",
+  "line": 3,
+  "text": "Transport authentication:** All CM-to-CM and CM-to-Fiduciary API calls MUST use TLS 1.2+ with mutual authentication (mTLS). The binding of a client certificate to a registered entity (e.g. a `cm_id` in a SAN) is not yet specified and is to be defined in a later revision. RFC 8705 covers OAuth certificate-bound tokens and is relevant only if OAuth is adopted"
+ },
+ {
+  "id": "SEC-002",
+  "section": "7",
+  "file": "07-security-privacy-audit-controls.md",
+  "line": 4,
+  "text": "Replay Protection:** Every request MUST include `X-Request-ID` (UUIDv4) and `X-Timestamp` (ISO 8601) headers. Receivers MUST reject duplicate request IDs within a 15-minute window (`ERR_REPLAY_DETECTED`)"
+ },
+ {
+  "id": "SEC-003",
+  "section": "7",
+  "file": "07-security-privacy-audit-controls.md",
+  "line": 5,
+  "text": "Handle Anti-Enumeration:** Directory and consent initiation endpoints MUST NOT leak whether a specific `handle` exists prior to authenticated Data Principal consent challenge"
+ },
+ {
+  "id": "ENU-001",
+  "section": "8",
+  "file": "08-standardised-enumerations-error-codes.md",
+  "line": 8,
+  "text": "Common Statutory Legal Hold Codes (Informative, illustrative, all [LEGAL-REVIEW]; `IN_SARFAIS_HOSPITALITY_REG` has no known basis and MUST be verified or removed):"
+ }
+]

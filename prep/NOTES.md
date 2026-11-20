@@ -13,13 +13,26 @@ only one. Licences: spec CC-BY-4.0; schemas and code Apache-2.0.
 - `DPDP-Reference-Implementation-draft.md` (this folder) is the original draft,
   copied unchanged from `/home/tsi/work/DPDP Reference Implentation.md`
   (filename typo fixed).
-- **The draft is truncated**: it ends at section 3.1 (the four-corner diagram).
-  The TOC lists sections 1-10, so sections 3.2-10 do not exist yet: PCA schema,
-  flows, erasure protocol, security, enums/errors, implementation mapping,
-  references.
-- The `tsi-dpdp-cms` code has NOT been read. Nothing in the draft has been
-  verified against it.
+- The draft is now complete (sections 1-10) and was revised 2026-11-20 for
+  findings 1-5 and 7. Handle decision made: DNS domain + `/.well-known/dpdp-cm`.
+  PCA is immutable; lifecycle = hash-chained signed Consent Events (4.4).
+  Remaining `[LEGAL-REVIEW]` / `[UNVERIFIED]` markers in the draft are finding 6
+  and the tsi-dpdp-cms mapping. Open spec gaps: signed registry snapshot format,
+  mTLS entity binding, JSON Schemas not yet written.
+- `tsi-dpdp-cms` was keyword-searched 2026-11-20 (commit 959eb54): it does NOT
+  implement the protocol (no handle/directory/JWKS/signed PCA/mTLS/replay
+  headers/signed receipts); only related capabilities (audit hash chain, legal
+  holds, purge + webhooks). See spec/TRACEABILITY.md. Demo plan must therefore
+  write a protocol adapter or a second CM, not just pin the image.
+- Spec split into /spec with 33 permanent requirement IDs; the draft file in
+  prep/ was removed (content migrated). CI workflow added (.github/workflows).
 - Repo has no commits yet. Nothing has been pushed.
+
+- 2026-11-20: `/schemas`, `/examples` (signed demo vectors + invalid cases),
+  `/openapi/dpdp-interop-v1.yaml`, `/tools/{gen_examples,validate}.py` written;
+  validate.py passes. Not yet: spec split + MUST IDs, CI, traceability, conformance
+  CLI, demo. Schema `$id` host is a placeholder. `format` checks (date-time, uri)
+  are not enforced unless extra format libs are installed.
 
 ## Review findings to fix in the draft
 1. **Handle format**: `rohan@nidhicm` is not a domain but the spec says

@@ -1,0 +1,17 @@
+## 2. Conventions & Statutory Terminology
+
+### 2.1 Requirements Language
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here.
+
+### 2.2 Definitions
+* **Data Principal:** The individual to whom the personal data relates (Section 2(j), DPDP Act, 2023).
+* **Data Fiduciary:** Any person who alone or in conjunction with other persons determines the purpose and means of processing of personal data (Section 2(i), DPDP Act, 2023).
+* **Data Processor:** Any person who processes personal data on behalf of a Data Fiduciary (Section 2(k), DPDP Act, 2023).
+* **Consent Manager (CM):** A company registered with the Data Protection Board of India (DPBI) under Rule 4 **[LEGAL-REVIEW]** that acts as a single point of contact to enable a Data Principal to give, manage, review, and withdraw consent through an accessible, transparent, and interoperable platform.
+* **Consent Handle:** A routable identifier formatted as `<alias>@<cm_domain>`, where `<cm_domain>` is a fully qualified DNS name controlled by the issuing Consent Manager (e.g., `rohan@nidhicm.example.in`) and `<alias>` is a principal-chosen or CM-assigned label of 1-64 characters from `[a-z0-9._-]`. The handle is an address, not a personal-data field; CMs SHOULD allow aliases that do not reveal the principal's legal name.
+* **Portable Consent Artefact (PCA):** An immutable signed JSON Web Signature (JWS) payload recording the terms, scope and notice hash of a consent grant. A PCA never changes after issue. Its lifecycle (update, withdrawal, expiry) is recorded as separate signed Consent Events (Section 4.4) that reference its `artefact_id`.
+* **Consent Event:** A signed, hash-chained record of a lifecycle change to a PCA (Section 4.4).
+* **Erasure Receipt:** A cryptographically signed confirmation issued by a Data Fiduciary certifying local purge, downstream processor fan-out, and any statutory legal holds.
+
+---
+

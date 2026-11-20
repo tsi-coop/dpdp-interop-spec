@@ -1,0 +1,137 @@
+openapi: 3.1.0
+info:
+  title: DPDP Interoperability API
+  version: 1.0.0-draft
+  summary: Draft wire contract for Consent Manager / Data Fiduciary interoperability (DPDP-REF-001).
+  description: |
+    Draft; not legal advice and not endorsed by any government body. Message bodies are
+    defined by the JSON Schemas in `../schemas`. Transport requires TLS 1.2+ with mutual
+    authentication (spec section 7). Every request carries `X-Request-ID` and `X-Timestamp`.
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://api.nidhicm.example.in/dpdp/v1
+    description: Example CM API base (value of `api_base_url` in the directory entry)
+tags:
+  - name: Directory
+  - name: Consent
+  - name: Erasure
+paths:
+  /.well-known/dpdp-cm:
+    get:
+      tags: [Directory]
+      operationId: getDirectoryEntry
+      summary: Consent Manager directory entry
+      description: |
+        Served at the ROOT of the CM domain (`https://<cm_domain>/.well-known/dpdp-cm`),
+        NOT under the API base path. Handle anti-enumeration (spec 7) applies: this endpoint
+        never reveals whether a given handle exists.
+      servers:
+        - url: https://nidhicm.example.in
+      responses:
+        "200":
+          description: Directory entry
+          content:
+            application/json:
+              schema: { $ref: ../schemas/cm-directory-entry.schema.json }
+  /consent/request:
+    post:
+      tags: [Consent]
+      operationId: createConsentRequest
+      summary: Initiate consent (fiduciary -> CM-B, and CM-B -> CM-A)
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: ../schemas/consent-request.schema.json }
+      responses:
+        "202":
+          description: Accepted. The outcome arrives asynchronously at `callback_url`. The response MUST NOT reveal whether the handle exists.
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /consent/artefact:
+    post:
+      tags: [Consent]
+      operationId: deliverArtefact
+      summary: Deliver signed PCA + event (CM-A -> CM-B callback)
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: ../schemas/artefact-delivery.schema.json }
+      responses:
+        "204": { description: Verified and stored }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /erasure/request:
+    post:
+      tags: [Erasure]
+      operationId: createErasureRequest
+      summary: Withdrawal and erasure directive (CM-A -> CM-B -> fiduciary)
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: ../schemas/erasure-request.schema.json }
+      responses:
+        "202": { description: Accepted for asynchronous processing }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /erasure/receipt:
+    post:
+      tags: [Erasure]
+      operationId: submitErasureReceipt
+      summary: Signed Erasure Receipt (fiduciary -> CM-B -> CM-A)
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [receipt_jws]
+              properties:
+                receipt_jws:
+                  description: Compact JWS (typ `dpdp-receipt+jwt`) whose payload conforms to erasure-receipt.schema.json.
+                  type: string
+                  pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+      responses:
+        "204": { description: Receipt verified and recorded }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+components:
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: true
+      description: UUIDv4. Duplicates within 15 minutes are rejected (ERR_REPLAY_DETECTED).
+      schema: { type: string, format: uuid }
+    Timestamp:
+      name: X-Timestamp
+      in: header
+      required: true
+      description: RFC 3339 / ISO 8601 time of sending.
+      schema: { type: string, format: date-time }
+  responses:
+    Error:
+      description: Protocol error (closed code set)
+      content:
+        application/json:
+          schema: { $ref: ../schemas/error.schema.json }

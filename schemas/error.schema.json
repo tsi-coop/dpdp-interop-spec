@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/error.schema.json",
+  "title": "Protocol error response (spec 8). Closed code set.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["error", "message"],
+  "properties": {
+    "error": {
+      "enum": [
+        "ERR_CM_NOT_REGISTERED",
+        "ERR_INVALID_JWS_SIGNATURE",
+        "ERR_NOTICE_HASH_MISMATCH",
+        "ERR_ARTEFACT_EXPIRED",
+        "ERR_REPLAY_DETECTED",
+        "ERR_INVALID_HANDLE_FORMAT",
+        "ERR_EVENT_CHAIN_BROKEN",
+        "ERR_PROCESSOR_UNREACHABLE",
+        "ERR_PII_IN_PAYLOAD"
+      ]
+    },
+    "message": { "type": "string", "maxLength": 500, "description": "Human-readable. MUST NOT echo personal data." },
+    "request_id": { "type": "string", "maxLength": 128 }
+  }
+}

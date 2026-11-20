@@ -1,0 +1,13 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/artefact-delivery.schema.json",
+  "title": "Artefact delivery CM-A -> CM-B callback (spec 5.2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "pca_jws", "event_jws"],
+  "properties": {
+    "request_id": { "$ref": "common.schema.json#/$defs/requestId" },
+    "pca_jws": { "$ref": "common.schema.json#/$defs/jwsCompact" },
+    "event_jws": { "$ref": "common.schema.json#/$defs/jwsCompact" }
+  }
+}

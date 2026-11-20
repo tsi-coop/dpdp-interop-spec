@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/pca-payload.schema.json",
+  "title": "Portable Consent Artefact payload (spec 4.2). Immutable; carries no lifecycle status.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pca_version", "artefact_id", "supersedes", "iss", "jti", "iat", "nbf", "exp", "principal", "consent_manager", "data_fiduciary", "notice", "purposes", "retention"],
+  "properties": {
+    "pca_version": { "const": "1.0" },
+    "artefact_id": { "$ref": "common.schema.json#/$defs/artefactId" },
+    "supersedes": {
+      "oneOf": [{ "$ref": "common.schema.json#/$defs/artefactId" }, { "type": "null" }]
+    },
+    "iss": { "$ref": "common.schema.json#/$defs/httpsUrl" },
+    "jti": { "type": "string", "minLength": 8, "maxLength": 128 },
+    "iat": { "$ref": "common.schema.json#/$defs/numericDate" },
+    "nbf": { "$ref": "common.schema.json#/$defs/numericDate" },
+    "exp": { "$ref": "common.schema.json#/$defs/numericDate" },
+    "principal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["handle", "opaque_subject_token"],
+      "properties": {
+        "handle": { "$ref": "common.schema.json#/$defs/handle" },
+        "opaque_subject_token": { "$ref": "common.schema.json#/$defs/opaqueSubjectToken" }
+      }
+    },
+    "consent_manager": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cm_id", "domain"],
+      "properties": {
+        "cm_id": { "$ref": "common.schema.json#/$defs/cmId" },
+        "domain": { "$ref": "common.schema.json#/$defs/dnsName" }
+      }
+    },
+    "data_fiduciary": { "$ref": "common.schema.json#/$defs/fiduciary" },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["notice_id", "language", "notice_sha256"],
+      "properties": {
+        "notice_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "language": { "type": "string", "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$" },
+        "notice_sha256": { "$ref": "common.schema.json#/$defs/sha256Hex" }
+      }
+    },
+    "purposes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["purpose_code", "description", "data_categories", "lawful_basis", "granted"],
+        "properties": {
+          "purpose_code": { "$ref": "common.schema.json#/$defs/code" },
+          "description": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "data_categories": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "$ref": "common.schema.json#/$defs/code" }
+          },
+          "lawful_basis": { "const": "CONSENT" },
+          "granted": { "type": "boolean" }
+        }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["max_retention_days_after_purpose_end", "statutory_hold_categories"],
+      "properties": {
+        "max_retention_days_after_purpose_end": { "type": "integer", "minimum": 0 },
+        "statutory_hold_categories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/code" }
+        }
+      }
+    }
+  },
+  "$comment": "Cross-field rules enforced by verifiers, not by this schema: nbf <= exp; iss host equals consent_manager.domain; purpose_code values unique; notice_sha256 matches the notice text."
+}

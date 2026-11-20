@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/erasure-receipt.schema.json",
+  "title": "Erasure Receipt payload (spec 6.4). Signed by the Data Fiduciary.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["receipt_id", "erasure_request_id", "artefact_id", "erasure_status", "completed_at", "purged_categories", "processor_acks", "retained_under_legal_hold"],
+  "properties": {
+    "receipt_id": { "$ref": "common.schema.json#/$defs/receiptId" },
+    "erasure_request_id": { "$ref": "common.schema.json#/$defs/erasureRequestId" },
+    "artefact_id": { "$ref": "common.schema.json#/$defs/artefactId" },
+    "erasure_status": {
+      "enum": ["COMPLETED_FULL", "PARTIAL_WITH_LEGAL_HOLD", "INCOMPLETE_PROCESSOR_UNCONFIRMED", "REJECTED_INVALID_ARTEFACT"]
+    },
+    "completed_at": { "$ref": "common.schema.json#/$defs/timestamp" },
+    "purged_categories": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/code" }
+    },
+    "processor_acks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["processor_id", "status"],
+        "properties": {
+          "processor_id": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "status": { "enum": ["CONFIRMED", "UNCONFIRMED"] },
+          "ack_jws": { "$ref": "common.schema.json#/$defs/jwsCompact" }
+        },
+        "if": { "properties": { "status": { "const": "CONFIRMED" } }, "required": ["status"] },
+        "then": { "required": ["ack_jws"] }
+      }
+    },
+    "retained_under_legal_hold": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["data_category", "legal_basis_code", "retain_until"],
+        "properties": {
+          "data_category": { "$ref": "common.schema.json#/$defs/code" },
+          "legal_basis_code": { "$ref": "common.schema.json#/$defs/code" },
+          "retain_until": { "type": "string", "format": "date" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "erasure_status": { "const": "COMPLETED_FULL" } }, "required": ["erasure_status"] },
+      "then": {
+        "properties": {
+          "retained_under_legal_hold": { "maxItems": 0 },
+          "processor_acks": { "items": { "properties": { "status": { "const": "CONFIRMED" } } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "erasure_status": { "const": "PARTIAL_WITH_LEGAL_HOLD" } }, "required": ["erasure_status"] },
+      "then": {
+        "properties": {
+          "retained_under_legal_hold": { "minItems": 1 },
+          "processor_acks": { "items": { "properties": { "status": { "const": "CONFIRMED" } } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "erasure_status": { "const": "INCOMPLETE_PROCESSOR_UNCONFIRMED" } }, "required": ["erasure_status"] },
+      "then": { "properties": { "processor_acks": { "contains": { "properties": { "status": { "const": "UNCONFIRMED" } }, "required": ["status"] } } } }
+    }
+  ]
+}

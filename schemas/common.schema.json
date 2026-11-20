@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/common.schema.json",
+  "title": "Common definitions",
+  "description": "Shared definitions. The $id host is a placeholder until a permanent spec URL exists.",
+  "$defs": {
+    "handle": {
+      "description": "Consent Handle <alias>@<cm_domain> (spec 2.2). Domain is a DNS name; alias is 1-64 chars of [a-z0-9._-].",
+      "type": "string",
+      "maxLength": 318,
+      "pattern": "^[a-z0-9._-]{1,64}@([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    },
+    "dnsName": {
+      "type": "string",
+      "maxLength": 253,
+      "pattern": "^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$"
+    },
+    "httpsUrl": {
+      "type": "string",
+      "format": "uri",
+      "maxLength": 2048,
+      "pattern": "^https://[^\\s]+$"
+    },
+    "sha256Hex": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "timestamp": {
+      "description": "RFC 3339 date-time.",
+      "type": "string",
+      "format": "date-time"
+    },
+    "numericDate": {
+      "description": "RFC 7519 NumericDate (seconds since epoch).",
+      "type": "integer",
+      "minimum": 0
+    },
+    "jwsCompact": {
+      "description": "Compact JWS (RFC 7515).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+    },
+    "artefactId": {
+      "type": "string",
+      "pattern": "^pca_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "eventId": {
+      "type": "string",
+      "pattern": "^evt_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "requestId": {
+      "type": "string",
+      "pattern": "^req_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "erasureRequestId": {
+      "type": "string",
+      "pattern": "^ers_req_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "receiptId": {
+      "type": "string",
+      "pattern": "^ers_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "opaqueSubjectToken": {
+      "description": "Opaque, non-derivable token. MUST NOT encode personal data.",
+      "type": "string",
+      "pattern": "^sub_[0-9a-f]{12,64}$"
+    },
+    "code": {
+      "description": "Upper snake-case code (purpose, data category, legal basis...).",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]{2,63}$"
+    },
+    "cmId": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+    },
+    "fiduciary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["fiduciary_id", "name"],
+      "properties": {
+        "fiduciary_id": { "type": "string", "minLength": 3, "maxLength": 64, "pattern": "^[A-Z0-9][A-Z0-9-]*$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "intermediary_cm_id": { "$ref": "#/$defs/cmId" }
+      }
+    }
+  }
+}

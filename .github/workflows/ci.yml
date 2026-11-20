@@ -1,0 +1,16 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install jsonschema==4.23.0 cryptography rfc3339-validator rfc3987 pyyaml
+      - name: Requirement IDs are unique and every MUST has one
+        run: python3 tools/extract_requirements.py
+      - name: Examples validate against schemas; signatures and hash chain verify
+        run: python3 tools/validate.py
+      - name: Every requirement is mapped in the traceability table
+        run: python3 tools/gen_traceability.py && git diff --exit-code spec/TRACEABILITY.md

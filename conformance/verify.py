@@ -146,6 +146,19 @@ def verify_bundle(b, now=None):
                 good = p is not None and not sub.failed_ids() and p.get("processor_id") == a["processor_id"] and (not er or p.get("erasure_request_id") == er["erasure_request_id"])
                 res.add("FAN-002", good, f"receipt[{i}] ack {a['processor_id']} signed and bound to the request")
                 res.add("FAN-005", p is not None and not schema_errors("processor-ack", p), f"receipt[{i}] ack {a['processor_id']} payload schema")
+    for i, aj in enumerate(b.get("relay_attestations") or [], 1):
+        at = check_jws(res, f"relay[{i}]", aj, jwks, "dpdp-relay+jwt")
+        if at is None: continue
+        errs = schema_errors("relay-attestation", at)
+        res.add("RLY-002", not errs, f"relay[{i}] schema" + (f": {errs[0]}" if errs else " ok"))
+        if errs: continue
+        wev = next((e for e in reversed(evs) if e and e.get("type") == "WITHDRAWN"), None)
+        wj = er.get("withdrawn_event_jws") if er else None
+        bound = bool(er) and at["erasure_request_id"] == er["erasure_request_id"] and at["artefact_id"] == er["artefact_id"] and wj is not None and at["withdrawn_event_sha256"] == sha(wj)
+        res.add("RLY-002", bound, f"relay[{i}] binds to the erasure directive and its WITHDRAWN event")
+        rcv, dsp = ts(at["received_from_origin_at"]), ts(at["dispatched_to_fiduciary_at"])
+        res.add("RLY-002", rcv <= dsp, f"relay[{i}] received_from_origin_at <= dispatched_to_fiduciary_at")
+        if wev: res.add("RLY-003", rcv >= wev["iat"] - SKEW, f"relay[{i}] received no earlier than the WITHDRAWN event (skew {SKEW}s)")
     return res
 
 def main():

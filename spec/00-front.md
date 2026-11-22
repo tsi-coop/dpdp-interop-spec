@@ -1,4 +1,4 @@
-# DPDP Interoperability Reference Blueprint & Open Protocol Specification (v1.0)
+# DPDP Interoperability Reference Blueprint & Open Protocol Specification (v0.1, Early Draft)
 
 * **Document ID:** DPDP-REF-001
 * **Version:** 1.0 (Draft)
@@ -7,7 +7,7 @@
 * **License:** CC-BY-4.0 (Specification) / Apache License 2.0 (Schemas & Reference Code)
 * **First Known Implementation:** `tsi-dpdp-cms` (`https://github.com/tsi-coop/tsi-dpdp-cms`)
 
-> **Drafting status.** Statutory citations, dates and retention periods marked **[LEGAL-REVIEW]** have not been verified against primary legal text and MUST be reviewed before publication. Claims about `tsi-dpdp-cms` marked **[UNVERIFIED]** have not been checked against its source. No conformance suite exists yet, so no implementation is claimed to conform.
+> **Drafting status.** Statutory citations, dates and retention periods marked **[LEGAL-REVIEW]** have not been verified against primary legal text and MUST be reviewed before publication. Claims about `tsi-dpdp-cms` marked **[UNVERIFIED]** have not been checked against its source. A conformance verifier and vectors exist in `conformance/`, but no implementation has been run against them and none is claimed to conform.
 
 ---
 

@@ -1,0 +1,140 @@
+1
+00:00:00,000 --> 00:00:06,700
+This is a short introduction to an open, early-draft specification for
+consent under India's DPDP law.
+
+2
+00:00:07,400 --> 00:00:16,100
+Three parties are involved: the person, the enterprise that holds their
+data, and a Consent Manager that records consent for them.
+
+3
+00:00:16,200 --> 00:00:23,700
+This specification defines the shared rules of the conversation between
+them, openly, so anyone can build to it.
+
+4
+00:00:24,400 --> 00:00:31,900
+Enforcement of the DPDP Rules is reported for May 2027, and people will
+manage consent through Consent Managers.
+
+5
+00:00:32,000 --> 00:00:41,100
+We found no public specification for how they work together, so every
+enterprise would integrate with each one separately, and the work
+
+6
+00:00:41,200 --> 00:00:43,000
+multiplies.
+
+7
+00:00:43,600 --> 00:00:50,700
+How it works: four corners. This shape is our proposal, not something the
+Act or Rules require.
+
+8
+00:00:50,800 --> 00:00:59,100
+The person's Consent Manager and the enterprise's find each other
+through a public directory and pass messages in one hop.
+
+9
+00:00:59,200 --> 00:01:01,100
+The enterprise integrates once.
+
+10
+00:01:01,800 --> 00:01:06,900
+Consent Managers see no personal data, only opaque IDs, purposes and
+fingerprints.
+
+11
+00:01:07,000 --> 00:01:14,900
+Each consent is a signed, tamper-evident record, and every change joins
+a signed chain that anyone can check offline.
+
+12
+00:01:15,600 --> 00:01:21,900
+When a person withdraws, the request reaches the enterprise and its
+vendors, the Data Processors.
+
+13
+00:01:22,000 --> 00:01:32,300
+The signed receipt separates what was deleted from what the law
+requires be kept, like a GST invoice, and never claims full deletion if a
+
+14
+00:01:32,400 --> 00:01:34,300
+vendor did not confirm.
+
+15
+00:01:35,000 --> 00:01:38,500
+The benefits: people manage consent in one place.
+
+16
+00:01:38,600 --> 00:01:44,100
+Enterprises integrate once. Consent Manager builders get a public
+contract and test vectors.
+
+17
+00:01:44,200 --> 00:01:49,300
+And auditors get signed evidence of who did what, in what order.
+
+18
+00:01:49,400 --> 00:01:52,100
+The spec gives evidence, not deadlines.
+
+19
+00:01:52,600 --> 00:01:55,700
+And don't take our word for it.
+
+20
+00:01:55,600 --> 00:02:03,100
+The repository ships a runnable demo: three Consent Managers, one
+enterprise connected to only one, and two vendors.
+
+21
+00:02:03,200 --> 00:02:08,700
+It runs consent and deletion, and an offline checker replays the audit trail.
+
+22
+00:02:08,800 --> 00:02:10,600
+Tampering is caught.
+
+23
+00:02:11,200 --> 00:02:13,900
+We learnt from two earlier journeys.
+
+24
+00:02:13,800 --> 00:02:19,700
+UPI showed that one simple shared handle can work across many apps
+and banks.
+
+25
+00:02:19,600 --> 00:02:27,900
+Account Aggregators shared schemas, yet onboarding to many of them
+stayed hard, and in October 2026 the RBI announced interoperability
+
+26
+00:02:28,000 --> 00:02:32,700
+among them. We are building those lessons in from the start.
+
+27
+00:02:33,400 --> 00:02:37,700
+First, where we honestly are. This is an early draft.
+
+28
+00:02:37,800 --> 00:02:46,100
+The demo runs without encryption in transit, legal citations await review,
+and the first implementation does not yet cover the
+
+29
+00:02:46,200 --> 00:02:50,500
+cross-Consent-Manager parts. Who runs the registry is an open question.
+
+30
+00:02:51,200 --> 00:03:02,300
+What we need from you: run the demo, read the spec, try to break the
+test vectors, and tell us where this does not fit your reality.
+
+31
+00:03:02,400 --> 00:03:05,100
+Everyone with a stake is welcome.

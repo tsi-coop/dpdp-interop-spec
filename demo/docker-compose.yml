@@ -3,17 +3,22 @@
 x-common: &common
   build: { context: .., dockerfile: demo/Dockerfile }
   environment:
-    DPDP_HOSTS: "registry.dpdp.example=registry:9100,nidhicm.example.in=nidhi:9101,kavericm.example.in=kaveri:9102,deccanhotels.example.in=deccan:9103,crm.deccanhotels.example.in=crm:9104,sms.deccanhotels.example.in=sms:9105"
+    DPDP_HOSTS: "registry.dpdp.example=registry:9100,nidhicm.example.in=nidhi:9101,kavericm.example.in=kaveri:9102,tapticm.example.in=tapti:9106,deccanhotels.example.in=deccan:9103,crm.deccanhotels.example.in=crm:9104,sms.deccanhotels.example.in=sms:9105"
   volumes: ["run:/run/dpdp"]
 services:
   registry:
     <<: *common
-    command: python demo/ref/registry.py --port 9100 --entry IN-DPB-CM-0014:nidhicm.example.in:ACTIVE --entry IN-DPB-CM-0029:kavericm.example.in:ACTIVE
+    command: python demo/ref/registry.py --port 9100 --entry IN-DPB-CM-0014:nidhicm.example.in:ACTIVE --entry IN-DPB-CM-0029:kavericm.example.in:ACTIVE --entry IN-DPB-CM-0031:tapticm.example.in:ACTIVE
     ports: ["127.0.0.1:9100:9100"]
   nidhi:
     <<: *common
     command: python demo/ref/cm.py --port 9101 --domain nidhicm.example.in --cm-id IN-DPB-CM-0014 --principal rohan --principal asha
     ports: ["127.0.0.1:9101:9101"]
+    depends_on: [registry]
+  tapti:
+    <<: *common
+    command: python demo/ref/cm.py --port 9106 --domain tapticm.example.in --cm-id IN-DPB-CM-0031 --principal meera
+    ports: ["127.0.0.1:9106:9106"]
     depends_on: [registry]
   kaveri:
     <<: *common

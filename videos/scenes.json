@@ -1,0 +1,246 @@
+{
+  "title": "DPDP Open Interop Spec: a 3-minute introduction",
+  "version": "v0.1 (Early Draft)",
+  "audience": "Everyone with a stake, in plain language: people whose data is held (Data Principals), enterprises that hold it (Data Fiduciaries), teams building Consent Managers, compliance and legal practitioners, and open-source and standards reviewers. Technical terms are explained on screen the first time they appear.",
+  "goal": "In about 3 minutes, in this order: what it is, why it is needed, how it works, key benefits (with proof), lessons from UPI and Account Aggregators, and what we need from the viewer. Invite review, not adoption.",
+  "scenes": [
+    {
+      "id": "title",
+      "part": "1. What is this",
+      "title": "DPDP Open Interoperability Spec",
+      "visual": "title",
+      "data": {
+        "sub": "What it is, why it is needed, how it works, and what we need from you",
+        "tag": "v0.1 Early Draft  |  open, vendor-neutral  |  not legal advice"
+      },
+      "narration": "This is a short introduction to an open, early-draft specification for consent under India's DPDP law.",
+      "evidence": "README.md"
+    },
+    {
+      "id": "what",
+      "part": "1. What is this",
+      "title": "What is this?",
+      "visual": "cards",
+      "data": {
+        "cols": 3,
+        "footer": "The spec defines the shared rules of the conversation between them: a public, open wire protocol",
+        "cards": [
+          [
+            "The person",
+            "Data Principal",
+            "Gives, reviews and withdraws consent"
+          ],
+          [
+            "The enterprise",
+            "Data Fiduciary",
+            "Holds the data: a hospital, bank or hotel"
+          ],
+          [
+            "Consent Manager",
+            "registered intermediary",
+            "Records and routes consent for the person"
+          ]
+        ]
+      },
+      "narration": "Three parties are involved: the person, the enterprise that holds their data, and a Consent Manager that records consent for them. This specification defines the shared rules of the conversation between them, openly, so anyone can build to it.",
+      "evidence": "README.md; spec/02 terminology (Data Principal, Data Fiduciary, Consent Manager)"
+    },
+    {
+      "id": "why",
+      "part": "2. Why it is needed",
+      "title": "Why it is needed",
+      "visual": "nxn",
+      "data": {
+        "left": "Without a shared protocol",
+        "right": "With one",
+        "lnote": "3 enterprises x 3 CMs = 9 separate integrations",
+        "rnote": "1 integration per enterprise; CMs talk to each other",
+        "foot": "Illustration only. Enforcement of the DPDP Rules is reported for 13 May 2027 [legal review pending]. We found no public spec for how CMs interoperate."
+      },
+      "narration": "Enforcement of the DPDP Rules is reported for May 2027, and people will manage consent through Consent Managers. We found no public specification for how they work together, so every enterprise would integrate with each one separately, and the work multiplies.",
+      "evidence": "README.md 'Why This Exists'; AA-lessons.md lesson 1; dates marked [legal review pending]"
+    },
+    {
+      "id": "corners",
+      "part": "3. How it works",
+      "title": "How it works: four corners",
+      "visual": "corners",
+      "data": {
+        "note": "Four-corner topology is this spec's proposal (an extension), not mandated by the Act or Rules"
+      },
+      "narration": "How it works: four corners. This shape is our proposal, not something the Act or Rules require. The person's Consent Manager and the enterprise's find each other through a public directory and pass messages in one hop. The enterprise integrates once.",
+      "evidence": "spec/03 (DIR-001..007, FLO-003); demo step 9"
+    },
+    {
+      "id": "artefact",
+      "part": "3. How it works",
+      "title": "How it works: private, signed, checkable",
+      "visual": "bullets",
+      "data": {
+        "items": [
+          "Consent Managers pass only opaque IDs, purposes and fingerprints (hashes). Never personal data",
+          "Each consent is a signed, tamper-evident record",
+          "Every grant or withdrawal joins a signed chain of events",
+          "Anyone can check the history offline, trusting no server"
+        ]
+      },
+      "narration": "Consent Managers see no personal data, only opaque IDs, purposes and fingerprints. Each consent is a signed, tamper-evident record, and every change joins a signed chain that anyone can check offline.",
+      "evidence": "spec/03 BLD-001..003; spec/04 STA-001, EVT-001, SIG-001..005; conformance/verify.py"
+    },
+    {
+      "id": "erasure",
+      "part": "3. How it works",
+      "title": "How it works: withdrawal and deletion",
+      "visual": "receipt",
+      "data": {
+        "purged": [
+          "EMAIL",
+          "CONTACT_NUMBER",
+          "LOYALTY_PROFILE",
+          "GOVERNMENT_ID_REF"
+        ],
+        "retained": [
+          "TAX_GST_INVOICE",
+          "basis: IN_CGST_ACT_2017_SEC_36",
+          "(illustrative, legal review pending)",
+          "retain until 2033-03-31"
+        ],
+        "status": "PARTIAL_WITH_LEGAL_HOLD",
+        "note": "A processor that never confirms yields INCOMPLETE_PROCESSOR_UNCONFIRMED, never COMPLETED_FULL"
+      },
+      "narration": "When a person withdraws, the request reaches the enterprise and its vendors, the Data Processors. The signed receipt separates what was deleted from what the law requires be kept, like a GST invoice, and never claims full deletion if a vendor did not confirm.",
+      "evidence": "spec/06 HLD-*, FAN-*, RCP-*; demo steps 4 and 7. Codes are illustrative [LEGAL-REVIEW]"
+    },
+    {
+      "id": "benefits",
+      "part": "4. Key benefits",
+      "title": "Key benefits",
+      "visual": "cards",
+      "data": {
+        "cols": 2,
+        "footer": "",
+        "cards": [
+          [
+            "For people",
+            "one place",
+            "See every consent and withdraw once; it reaches everyone"
+          ],
+          [
+            "For enterprises",
+            "one integration",
+            "Connect to your own CM; reach people on any other"
+          ],
+          [
+            "For CM builders",
+            "a public contract",
+            "OpenAPI, JSON schemas and test vectors to build against"
+          ],
+          [
+            "For auditors and regulators",
+            "signed evidence",
+            "Who did what, in what order, checkable offline"
+          ]
+        ]
+      },
+      "narration": "The benefits: people manage consent in one place. Enterprises integrate once. Consent Manager builders get a public contract and test vectors. And auditors get signed evidence of who did what, in what order. The spec gives evidence, not deadlines.",
+      "evidence": "spec/06 §6.5 RLY-001..003 (evidence, not SLAs); openapi/; schemas/; conformance/"
+    },
+    {
+      "id": "demo",
+      "part": "4. Key benefits",
+      "title": "Proof, not promises: run it",
+      "visual": "terminal",
+      "data": {
+        "lines": [
+          "$ python3 demo/run_demo.py",
+          "✓ fiduciary is configured with exactly one CM: ['kavericm.example.in']",
+          "✓ yet it obtained verified PCAs issued by two other CMs",
+          "✓ the fiduciary's CM (Kaveri) holds no artefact, event or receipt",
+          "✓ tampered PCA rejected: ERR_INVALID_JWS_SIGNATURE",
+          "✓ replayed request rejected: ERR_REPLAY_DETECTED",
+          "✓ receipt honestly reports INCOMPLETE_PROCESSOR_UNCONFIRMED",
+          "✓ a tampered chain is detected by the same verifier",
+          "ALL STEPS PASSED"
+        ],
+        "caption": "Excerpt of real output. Entities are fictional. 3 Consent Managers + 1 enterprise + 2 processors"
+      },
+      "narration": "And don't take our word for it. The repository ships a runnable demo: three Consent Managers, one enterprise connected to only one, and two vendors. It runs consent and deletion, and an offline checker replays the audit trail. Tampering is caught.",
+      "evidence": "demo/run_demo.py (11 steps, all asserted); conformance/run.py (24 vectors)"
+    },
+    {
+      "id": "lessons",
+      "part": "5. Lessons from UPI and AA",
+      "title": "Lessons from UPI and Account Aggregators",
+      "visual": "bullets",
+      "data": {
+        "items": [
+          "UPI: a simple shared handle works across many apps and banks. We borrow the idea: one consent handle",
+          "Account Aggregators: shared schemas still left onboarding to many aggregators hard",
+          "7 Oct 2026: RBI announced interoperability among NBFC Account Aggregators",
+          "We are building these lessons in at the very start of the Consent Manager story"
+        ]
+      },
+      "narration": "We learnt from two earlier journeys. UPI showed that one simple shared handle can work across many apps and banks. Account Aggregators shared schemas, yet onboarding to many of them stayed hard, and in October 2026 the RBI announced interoperability among them. We are building those lessons in from the start.",
+      "evidence": "README (UPI-style handle); AA-lessons.md Provenance. No AA statistics used: numbers in the original brief are not source-verified. UPI statement is general, not a measured claim."
+    },
+    {
+      "id": "limits",
+      "part": "6. What we need from you",
+      "title": "Where we honestly are",
+      "visual": "bullets",
+      "data": {
+        "items": [
+          "Early draft v0.1. Statutory citations await legal review",
+          "Demo runs over plain HTTP: no TLS or mTLS yet",
+          "First implementation (tsi-dpdp-cms) does not cover the cross-CM parts yet",
+          "Open: who runs the registry, a central point of trust (DIR-006)",
+          "Open: some hops are not yet covered by signed evidence"
+        ]
+      },
+      "narration": "First, where we honestly are. This is an early draft. The demo runs without encryption in transit, legal citations await review, and the first implementation does not yet cover the cross-Consent-Manager parts. Who runs the registry is an open question.",
+      "evidence": "README status; AA-lessons.md 'Open gaps'; spec/TRACEABILITY.md; spec/03 DIR-006"
+    },
+    {
+      "id": "cta",
+      "part": "6. What we need from you",
+      "title": "What we need from you",
+      "visual": "bullets",
+      "data": {
+        "items": [
+          "Run the demo and the test vectors",
+          "Read the spec and challenge it",
+          "Tell us where it does not fit your reality",
+          "Everyone with a stake is welcome: people, enterprises, CM builders, lawyers, standards folks"
+        ]
+      },
+      "narration": "What we need from you: run the demo, read the spec, try to break the test vectors, and tell us where this does not fit your reality. Everyone with a stake is welcome.",
+      "evidence": "README 'Contributing'"
+    }
+  ],
+  "review_questions": [
+    "Four-corner disclosure (undecided): keep 'our proposal, not mandated by the Act or Rules' on screen and in the narration, move it to a footnote, or drop it?",
+    "The 9-vs-3 integrations diagram is an illustration, not a measured claim. Is it labelled enough, and does it help?",
+    "UPI is mentioned as a general lesson (one handle across many apps). Do we want a specific, sourced UPI fact there, or keep it general?",
+    "Eleven scenes. Is 'Where we honestly are' better placed before the lessons rather than in 'what we need from you'?",
+    "Demo scene: slide with real output, or a live terminal capture next cut?",
+    "Should the two removed items return: the person's dashboard mock-up and the registry-trust scene (now one line under open questions)?"
+  ],
+  "cut": 3,
+  "decisions": [
+    "All stakeholders should be able to follow it: plain language, statutory terms shown alongside (cut 3).",
+    "Narrative order fixed: what is this, why needed, how it works, key benefits, lessons from UPI and AA, what we need from you (cut 3).",
+    "A Data Principal view lives in the benefits scene (cut 3); the earlier dashboard mock-up was dropped.",
+    "Four-corner as 'our proposal, not mandated': kept for now. UNDECIDED: revisit after review.",
+    "Tone: ask for review only. No adoption or ownership ask in this video.",
+    "Subtitles are burned in. The .srt is NOT named after the video so players do not load it on top (this caused doubled subtitles in cut 2).",
+    "No voiceover yet; review the silent cut first."
+  ],
+  "narrative": [
+    "1. What is this",
+    "2. Why it is needed",
+    "3. How it works",
+    "4. Key benefits",
+    "5. Lessons from UPI and Account Aggregators",
+    "6. What we need from you"
+  ]
+}

@@ -34,9 +34,9 @@ def w(path, obj):
     with open(path, "w") as f:
         json.dump(obj, f, indent=2, ensure_ascii=False); f.write("\n")
 
-NIDHI = key("nidhi"); DECCAN = key("deccan"); CRM = key("crm"); SMS = key("sms")
-KID_N, KID_D, KID_C, KID_S = "nidhi-2026-11", "deccan-2026-11", "crm-2026-11", "sms-2026-11"
-w(os.path.join(EX, "demo-jwks.json"), {"keys": [jwk(NIDHI, KID_N), jwk(DECCAN, KID_D), jwk(CRM, KID_C), jwk(SMS, KID_S)]})
+NIDHI = key("nidhi"); KAVERI = key("kaveri"); DECCAN = key("deccan"); CRM = key("crm"); SMS = key("sms")
+KID_N, KID_D, KID_C, KID_S, KID_K = "nidhi-2026-11", "deccan-2026-11", "crm-2026-11", "sms-2026-11", "kaveri-2026-11"
+w(os.path.join(EX, "demo-jwks.json"), {"keys": [jwk(NIDHI, KID_N), jwk(DECCAN, KID_D), jwk(CRM, KID_C), jwk(SMS, KID_S), jwk(KAVERI, KID_K)]})
 
 ART = "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
 NOTICE_SHA = hashlib.sha256("Deccan Grand Hotels check-in privacy notice v2 (en)".encode()).hexdigest()
@@ -90,6 +90,13 @@ w(os.path.join(EX, "erasure-request.json"), {
   "erasure_request_id": ERQ, "artefact_id": ART, "opaque_subject_token": "sub_7a91d4e2f801",
   "trigger": "PRINCIPAL_WITHDRAWAL", "withdrawn_purposes": ["HOSPITALITY_CHECKIN_KYC", "LOYALTY_MARKETING"],
   "withdrawn_event_jws": ev2_jws})
+
+from datetime import datetime, timezone, timedelta
+IST = timezone(timedelta(hours=5, minutes=30))
+rfc = lambda t: datetime.fromtimestamp(t, IST).isoformat()
+w(os.path.join(EX, "relay-attestation.json"), {
+  "iss": "https://kavericm.example.in", "relay_cm_id": "IN-DPB-CM-0029", "erasure_request_id": ERQ, "artefact_id": ART,
+  "withdrawn_event_sha256": sha(ev2_jws), "received_from_origin_at": rfc(ev2["iat"] + 1), "dispatched_to_fiduciary_at": rfc(ev2["iat"] + 2)})
 
 def ack(pid, k, kid):
     return {"processor_id": pid, "status": "CONFIRMED",

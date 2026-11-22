@@ -259,6 +259,24 @@
       "test": "conformance vectors (receipt chain)",
       "impl": "NOT_IMPLEMENTED",
       "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+    },
+    "RLY-001": {
+      "schema": "openapi (POST /erasure/request 202 body)",
+      "test": "demo step 11",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No relay attestation found."
+    },
+    "RLY-002": {
+      "schema": "relay-attestation",
+      "test": "conformance/vectors/invalid/relay-*.json",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No relay attestation found."
+    },
+    "RLY-003": {
+      "schema": "relay-attestation",
+      "test": "conformance/vectors/invalid/relay-received-before-withdrawal.json; demo step 11",
+      "impl": "NOT_IMPLEMENTED",
+      "evidence": "No relay attestation found."
     }
   }
 }

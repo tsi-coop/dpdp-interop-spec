@@ -93,9 +93,12 @@ def erasure_request(b, q):
     r = V.Res(); V.check_jws(r, "event", b["withdrawn_event_jws"], jwks, "dpdp-event+jwt")
     if r.failed_ids(): raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "withdrawal event failed verification")
     erasure_relay[b["erasure_request_id"]] = dom
-    app.log.append({"t": rfc3339(), "note": "withdrawal logged", "artefact_id": b["artefact_id"]})
-    post(rel["fiduciary_base"] + "/erasure/request", b)
-    return 202, {"status": "ACCEPTED"}
+    received = rfc3339()
+    app.log.append({"t": received, "note": "withdrawal logged", "artefact_id": b["artefact_id"]})
+    post(rel["fiduciary_base"] + "/erasure/request", b)  # a failure here propagates: no attestation (RLY-001)
+    att = {"iss": f"https://{DOMAIN}", "relay_cm_id": a.cm_id, "erasure_request_id": b["erasure_request_id"], "artefact_id": b["artefact_id"],
+           "withdrawn_event_sha256": sha(b["withdrawn_event_jws"]), "received_from_origin_at": received, "dispatched_to_fiduciary_at": rfc3339()}
+    return 202, {"status": "ACCEPTED", "relay_attestation_jws": sg.sign(att, "dpdp-relay+jwt")}
 
 # ---- 6.4 receipt: CM-B relays, CM-A verifies and records ------------------------------------
 @app.route("POST", "/dpdp/v1/erasure/receipt")
@@ -150,7 +153,7 @@ def admin_respond(b, q):
           "iss": f"https://{DOMAIN}", "iat": t, "details": {}}
     ej = sg.sign(ev, "dpdp-event+jwt")
     artefacts[aid] = {"artefact_id": aid, "pca_jws": pj, "events": [ej], "callback": req["callback_url"], "request_id": req["request_id"],
-                      "subject": p["subject"], "cm_b_base": p["cm_b_base"], "receipts": [], "erasure_request": None, "erasure_status": None}
+                      "subject": p["subject"], "cm_b_base": p["cm_b_base"], "receipts": [], "relay_attestations": [], "erasure_request": None, "erasure_status": None}
     post(req["callback_url"], {"request_id": req["request_id"], "pca_jws": pj, "event_jws": ej})
     return 200, {"artefact_id": aid}
 
@@ -167,7 +170,17 @@ def admin_withdraw(b, q):
     er = {"erasure_request_id": uid("ers_req"), "artefact_id": art["artefact_id"], "opaque_subject_token": art["subject"],
           "trigger": "PRINCIPAL_WITHDRAWAL", "withdrawn_purposes": purposes, "withdrawn_event_jws": ej}
     art["erasure_request"] = er; erasures[er["erasure_request_id"]] = art["artefact_id"]
-    post(art["cm_b_base"] + "/erasure/request", er)  # FLO-003: the resolved CM, never a request-supplied URL
+    out = post(art["cm_b_base"] + "/erasure/request", er)  # FLO-003: the resolved CM, never a request-supplied URL
+    aj = (out or {}).get("relay_attestation_jws")
+    if not aj: raise ApiError(502, "ERR_INVALID_REQUEST", "CM-B returned no relay attestation (RLY-001)")
+    at = peek(aj); r = V.Res()
+    V.check_jws(r, "relay", aj, jwks_for_iss(at.get("iss", "")), "dpdp-relay+jwt")
+    ts = lambda x: V.ts(x)
+    bad = r.failed_ids() or V.schema_errors("relay-attestation", at) or not host_on(art["cm_b_base"], urlparse(at["iss"]).hostname) \
+        or at["erasure_request_id"] != er["erasure_request_id"] or at["withdrawn_event_sha256"] != sha(ej) \
+        or not ts(at["received_from_origin_at"]) <= ts(at["dispatched_to_fiduciary_at"]) or ts(at["received_from_origin_at"]) < t - 300
+    if bad: raise ApiError(502, "ERR_INVALID_JWS_SIGNATURE", "relay attestation failed verification (RLY-003)")
+    art["relay_attestations"].append(aj)
     return 202, {"erasure_request_id": er["erasure_request_id"]}
 
 @app.route("GET", "/admin/bundle")
@@ -175,7 +188,7 @@ def _(b, q):
     art = artefacts.get(q.get("artefact_id", [""])[0])
     if not art: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
     return 200, {"pca_jws": art["pca_jws"], "events": art["events"], "erasure_request": art["erasure_request"],
-                 "receipts": art["receipts"], "erasure_status": art["erasure_status"]}
+                 "receipts": art["receipts"], "relay_attestations": art["relay_attestations"], "erasure_status": art["erasure_status"]}
 
 @app.route("GET", "/admin/log")
 def _(b, q): return 200, {"log": app.log, "state": json.dumps({"principals": principals, "pending": pending, "relay": relay_req})}

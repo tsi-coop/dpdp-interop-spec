@@ -88,7 +88,19 @@ paths:
           application/json:
             schema: { $ref: ../schemas/erasure-request.schema.json }
       responses:
-        "202": { description: Accepted for asynchronous processing }
+        "202":
+          description: Accepted for asynchronous processing. The CM-B response carries its signed relay attestation (spec 6.5, RLY-001..003).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, relay_attestation_jws]
+                properties:
+                  status: { const: ACCEPTED }
+                  relay_attestation_jws:
+                    description: Compact JWS, typ dpdp-relay+jwt, payload per relay-attestation.schema.json
+                    type: string
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }

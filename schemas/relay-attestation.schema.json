@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/relay-attestation.schema.json",
+  "title": "CM-B relay attestation payload (spec 6.5), typ dpdp-relay+jwt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "iss",
+    "relay_cm_id",
+    "erasure_request_id",
+    "artefact_id",
+    "withdrawn_event_sha256",
+    "received_from_origin_at",
+    "dispatched_to_fiduciary_at"
+  ],
+  "properties": {
+    "iss": { "$ref": "common.schema.json#/$defs/httpsUrl" },
+    "relay_cm_id": { "$ref": "common.schema.json#/$defs/cmId" },
+    "erasure_request_id": { "$ref": "common.schema.json#/$defs/erasureRequestId" },
+    "artefact_id": { "$ref": "common.schema.json#/$defs/artefactId" },
+    "withdrawn_event_sha256": {
+      "description": "SHA-256 of the compact JWS in the directive's withdrawn_event_jws, binding the attestation to exactly the directive that was relayed.",
+      "$ref": "common.schema.json#/$defs/sha256Hex"
+    },
+    "received_from_origin_at": {
+      "description": "When CM-B received the directive from CM-A, by CM-B's clock.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "dispatched_to_fiduciary_at": {
+      "description": "When CM-B completed delivery, i.e. received the fiduciary's 2xx acceptance, by CM-B's clock.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    }
+  }
+}

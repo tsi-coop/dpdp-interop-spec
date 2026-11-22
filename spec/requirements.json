@@ -266,6 +266,27 @@
   "text": "Receipt sequence.** Receipts for one `erasure_request_id` form a hash-chained sequence: `receipt_seq` starts at 1 and increases by 1, and `prev_receipt_sha256` is the SHA-256 of the previous receipt's compact JWS (`null` for 1). A receipt with `erasure_status` `INCOMPLETE_PROCESSOR_UNCONFIRMED` is non-final, and the fiduciary MAY issue a later receipt once processors are confirmed. Any other status is final, and a receipt MUST NOT follow a final one. The latest receipt in a verified chain states the current erasure status. Receivers MUST reject receipts that are out of order, leave a gap, or follow a final receipt (`ERR_EVENT_CHAIN_BROKEN`)"
  },
  {
+  "id": "RLY-001",
+  "section": "6.5",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 70,
+  "text": "For every erasure directive (Section 6.1) that `CM-B` relays to a Data Fiduciary, `CM-B` MUST, once the fiduciary has accepted it with a 2xx response, answer `CM-A`'s `POST /dpdp/v1/erasure/request` with `202` and the body `{\"status\": \"ACCEPTED\", \"relay_attestation_jws\": \"<compact JWS>\"}`. If delivery to the fiduciary fails, `CM-B` MUST return an error and MUST NOT issue an attestation"
+ },
+ {
+  "id": "RLY-002",
+  "section": "6.5",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 71,
+  "text": "The attestation payload MUST conform to `relay-attestation.schema.json` and be signed by `CM-B` under Section 4.3 (`typ` `dpdp-relay+jwt`; key from the JWKS of the `iss` domain, which MUST be `CM-B`'s domain). It MUST bind to the directive through `erasure_request_id`, `artefact_id` and `withdrawn_event_sha256` (the SHA-256 of the directive's `withdrawn_event_jws`), and `received_from_origin_at` MUST NOT be later than `dispatched_to_fiduciary_at`"
+ },
+ {
+  "id": "RLY-003",
+  "section": "6.5",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 72,
+  "text": "`CM-A` MUST verify the attestation (RLY-002, and that `received_from_origin_at` is not earlier than the `WITHDRAWN` event's `iat` by more than the Section 4.3 clock skew) before treating the directive as delivered, and MUST retain it with the artefact's audit trail for the same period as its Consent Events. An attestation MUST NOT modify or supersede any PCA or event"
+ },
+ {
   "id": "SEC-001",
   "section": "7",
   "file": "07-security-privacy-audit-controls.md",

@@ -123,6 +123,9 @@ def retry(b, q):
     if b["erasure_request_id"] not in erasures: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown")
     return 200, {"erasure_status": issue_receipt(b["erasure_request_id"])}
 
+@app.route("GET", "/ops/config")
+def _(b, q): return 200, {"cm_domains": [a.cm_domain], "processors": sorted(PROCS)}
+
 @app.route("GET", "/ops/state")
 def _(b, q): return 200, {"customers": customers, "escalations": escalations,
                           "receipts": {k: v["chain"] for k, v in erasures.items()}}

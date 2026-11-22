@@ -13,7 +13,7 @@ When a Data Principal withdraws consent or exercises their right to erasure via 
      "withdrawn_event_jws": "eyJhbGciOiJFUzI1NiIsImtpZCI6Im5pZGhpLTIwMjYtMTEifQ..."
    }
    ```
-2. `CM-B` logs the withdrawal timestamp and routes the directive to the Data Fiduciary.
+2. `CM-B` routes the directive to the Data Fiduciary and returns a signed relay attestation to `CM-A` (Section 6.5).
 3. **[ERQ-001]** The Data Fiduciary MUST immediately cease processing personal data tied to all withdrawn purposes.
 
 ### 6.2 Statutory Retention & Legal Hold Isolation
@@ -63,3 +63,13 @@ Upon completing local deletion and processor fan-out, the Data Fiduciary signs a
 **[RCP-002]** The receipt and every processor acknowledgement MUST carry an `iss` (an `https` URL) naming the signer. Verifiers MUST obtain the signing key from `<iss>/.well-known/jwks.json`, never from the token, and MUST check that `kid` resolves there. A Data Fiduciary and each Data Processor therefore MUST publish a JWKS at that path.
 
 **[RCP-003]** **Receipt sequence.** Receipts for one `erasure_request_id` form a hash-chained sequence: `receipt_seq` starts at 1 and increases by 1, and `prev_receipt_sha256` is the SHA-256 of the previous receipt's compact JWS (`null` for 1). A receipt with `erasure_status` `INCOMPLETE_PROCESSOR_UNCONFIRMED` is non-final, and the fiduciary MAY issue a later receipt once processors are confirmed. Any other status is final, and a receipt MUST NOT follow a final one. The latest receipt in a verified chain states the current erasure status. Receivers MUST reject receipts that are out of order, leave a gap, or follow a final receipt (`ERR_EVENT_CHAIN_BROKEN`).
+
+### 6.5 CM-B Relay Attestation
+`CM-B` does not alter or re-sign any artefact issued by `CM-A`. To leave objective evidence of *when* it handled an erasure directive, it signs a separate, detached attestation.
+
+1. **[RLY-001]** For every erasure directive (Section 6.1) that `CM-B` relays to a Data Fiduciary, `CM-B` MUST, once the fiduciary has accepted it with a 2xx response, answer `CM-A`'s `POST /dpdp/v1/erasure/request` with `202` and the body `{"status": "ACCEPTED", "relay_attestation_jws": "<compact JWS>"}`. If delivery to the fiduciary fails, `CM-B` MUST return an error and MUST NOT issue an attestation.
+2. **[RLY-002]** The attestation payload MUST conform to `relay-attestation.schema.json` and be signed by `CM-B` under Section 4.3 (`typ` `dpdp-relay+jwt`; key from the JWKS of the `iss` domain, which MUST be `CM-B`'s domain). It MUST bind to the directive through `erasure_request_id`, `artefact_id` and `withdrawn_event_sha256` (the SHA-256 of the directive's `withdrawn_event_jws`), and `received_from_origin_at` MUST NOT be later than `dispatched_to_fiduciary_at`.
+3. **[RLY-003]** `CM-A` MUST verify the attestation (RLY-002, and that `received_from_origin_at` is not earlier than the `WITHDRAWN` event's `iat` by more than the Section 4.3 clock skew) before treating the directive as delivered, and MUST retain it with the artefact's audit trail for the same period as its Consent Events. An attestation MUST NOT modify or supersede any PCA or event.
+
+The attestation proves ordering and CM-B's own account of timing. It is not a statutory deadline or service level: those are policy matters outside this wire protocol, and the legal weight and retention of the attestation are **[LEGAL-REVIEW]**. Timestamps come from each party's own clock. This section covers the erasure-directive hop only; the receipt's return path and the consent-delivery path are not attested yet.
+

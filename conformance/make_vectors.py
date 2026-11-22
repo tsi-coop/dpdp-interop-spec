@@ -12,7 +12,7 @@ jcs = lambda o: json.dumps(o, sort_keys=True, separators=(",", ":"), ensure_asci
 sha = lambda s: hashlib.sha256(s.encode()).hexdigest()
 load = lambda n: json.load(open(os.path.join(EX, n)))
 key = lambda l: Ed25519PrivateKey.from_private_bytes(hashlib.sha256(b"dpdp-interop-demo:" + l.encode()).digest())
-K = {"nidhi": (key("nidhi"), "nidhi-2026-11"), "deccan": (key("deccan"), "deccan-2026-11"), "crm": (key("crm"), "crm-2026-11")}
+K = {"nidhi": (key("nidhi"), "nidhi-2026-11"), "deccan": (key("deccan"), "deccan-2026-11"), "crm": (key("crm"), "crm-2026-11"), "kaveri": (key("kaveri"), "kaveri-2026-11")}
 
 def sign(payload, who, typ, canonical=True, alg="EdDSA", kid=None):
     k, kid0 = K[who]
@@ -29,18 +29,22 @@ def write(name, bundle, expect=None, desc=""):
     json.dump(bundle, open(os.path.join(OUT, sub, name + ".json"), "w"), indent=1); open(os.path.join(OUT, sub, name + ".json"), "a").write("\n")
 
 pca = load("pca-payload.json"); ev1 = load("consent-event__granted.json"); ev2 = load("consent-event__withdrawn.json")
-er = load("erasure-request.json"); rc = load("erasure-receipt.json"); jwks = load("demo-jwks.json")
+er = load("erasure-request.json"); rc = load("erasure-receipt.json"); ra = load("relay-attestation.json"); jwks = load("demo-jwks.json")
 VERIFY_AT = "2026-11-21T10:00:00Z"
 
-def build(pca=pca, ev1=ev1, ev2=ev2, er=er, rc=rc, **kw):
+def build(pca=pca, ev1=ev1, ev2=ev2, er=er, rc=rc, relay=None, **kw):
     pj = kw.get("pca_jws") or sign(pca, "nidhi", "dpdp-pca+jwt")
     e1 = dict(ev1); e1["pca_sha256"] = sha(pj); e1j = sign(e1, "nidhi", "dpdp-event+jwt")
     e2 = dict(ev2); e2["pca_sha256"] = sha(pj); e2["prev_event_sha256"] = sha(e1j); e2j = sign(e2, "nidhi", "dpdp-event+jwt")
     req = dict(er); req["withdrawn_event_jws"] = e2j
     rj = sign(rc, "deccan", "dpdp-receipt+jwt")
-    return {"jwks": jwks, "verify_at": VERIFY_AT, "pca_jws": pj, "events": [e1j, e2j], "erasure_request": req, "receipt_jws": rj}
+    out = {"jwks": jwks, "verify_at": VERIFY_AT, "pca_jws": pj, "events": [e1j, e2j], "erasure_request": req, "receipt_jws": rj}
+    if relay is not None:
+        a = dict(ra, withdrawn_event_sha256=sha(e2j)); a.update(relay.get("override", {}))
+        out["relay_attestations"] = [sign(a, relay.get("who", "kaveri"), "dpdp-relay+jwt", kid=relay.get("kid"))]
+    return out
 
-good = build()
+good = build(relay={})
 write("withdrawal-partial-hold", good, desc="Grant, withdraw, erasure with GST legal hold; every artefact validly signed.")
 
 def mut(fn):
@@ -87,4 +91,11 @@ gap = copy.deepcopy(fin); gap["receipt_seq"] = 3
 write("receipt-seq-gap", chain([r1, sign(gap, "deccan", "dpdp-receipt+jwt")]), ["RCP-003"], "Second receipt claims seq 3.")
 bad = copy.deepcopy(fin); bad["prev_receipt_sha256"] = "0" * 64
 write("receipt-prev-hash-mismatch", chain([r1, sign(bad, "deccan", "dpdp-receipt+jwt")]), ["RCP-003"], "prev_receipt_sha256 does not match receipt 1.")
+# ---- relay attestation (RLY-002/003) ----
+write("relay-wrong-directive", build(relay={"override": {"erasure_request_id": "ers_req_00000000-0000-4000-8000-000000000000"}}), ["RLY-002"], "Attestation names a different erasure request.")
+write("relay-event-hash-mismatch", build(relay={"override": {"withdrawn_event_sha256": "0" * 64}}), ["RLY-002"], "Attestation does not bind to the relayed WITHDRAWN event.")
+write("relay-dispatched-before-received", build(relay={"override": {"dispatched_to_fiduciary_at": "2026-11-20T00:00:00+05:30"}}), ["RLY-002"], "dispatched_to_fiduciary_at precedes received_from_origin_at.")
+write("relay-received-before-withdrawal", build(relay={"override": {"received_from_origin_at": "2026-11-19T00:00:00+05:30", "dispatched_to_fiduciary_at": "2026-11-19T00:00:01+05:30"}}), ["RLY-003"], "CM-B claims to have received the directive before the withdrawal was signed.")
+write("relay-unknown-signer", build(relay={"kid": "kaveri-unknown"}), ["SIG-002"], "Attestation kid is not in the supplied JWKS.")
+write("relay-signed-by-wrong-cm", build(relay={"who": "nidhi", "kid": "kaveri-2026-11"}), ["SIG-002"], "Attestation signed with a key other than CM-B's published key.")
 print("vectors written")

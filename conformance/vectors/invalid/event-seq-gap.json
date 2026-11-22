@@ -32,6 +32,14 @@
     "alg": "EdDSA",
     "use": "sig",
     "x": "gi7QA0_xnCeCSJOdrjzIN0CjdglmGaPJEd-ZBLVVczQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "kaveri-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "fW4B9cLNOITEX38Gmtgip_K6tG6sec9nhJNX3sG8kcQ"
    }
   ]
  },

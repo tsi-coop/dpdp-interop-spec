@@ -3,7 +3,7 @@
 > **Illustrative, not production code, and not a canonical or endorsed implementation of the spec.**
 > It exists to exercise the protocol end to end, find spec gaps, and give implementers a peer to test against.
 
-Roles: two Consent Managers (Nidhi `CM-A`, Kaveri `CM-B`), a fiduciary (Deccan Hotels), two processor stubs (CRM, SMS) and a registry that serves a signed status snapshot. Real Ed25519 signing, real JWKS and `.well-known` discovery, real hash-chained events; in-memory state; random keys per run.
+Roles: three Consent Managers (Nidhi and Tapti as principals' `CM-A`, Kaveri as the fiduciary's `CM-B`), a fiduciary (Deccan Hotels), two processor stubs (CRM, SMS) and a registry that serves a signed status snapshot. Real Ed25519 signing, real JWKS and `.well-known` discovery, real hash-chained events; in-memory state; random keys per run.
 
 ## Run
 
@@ -25,6 +25,9 @@ Needs `jsonschema` and `cryptography`. Audit bundles are written to `demo/out/` 
 5b. Denial of a required purpose yields a signed denial notice and no PCA.
 6. Unreachable processor: retry with backoff, `ERR_PROCESSOR_UNREACHABLE` escalation, receipt `INCOMPLETE_PROCESSOR_UNCONFIRMED`, then a chained final receipt after recovery (and a further receipt is refused).
 7. `conformance/verify.py` replays both audit chains offline; a tampered chain is detected.
+9. (AA lessons, see `../AA-lessons.md`) One fiduciary configured with a single CM obtains verified PCAs from two other CMs.
+10. CM-B holds no consent state; the principal's CM serves the full verifiable history; withdrawal on a second CM works.
+11. Offline timeline from signed artefacts is causally ordered; CM-B's signed relay attestation (RLY-001..003) is verified and a tampered one is detected; an erasure delay is attributed to the failing processor.
 
 ## Deliberate deviations from the spec
 * **No TLS or mTLS (SEC-001 not implemented).** Services speak HTTP on localhost. `DPDP_HOSTS` "dials" `https://<name>` URLs to local ports; names, schemes and host rules are still validated. Demo-only.

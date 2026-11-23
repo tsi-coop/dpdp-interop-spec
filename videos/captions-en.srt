@@ -1,140 +1,281 @@
 1
-00:00:00,000 --> 00:00:06,700
-This is a short introduction to an open, early-draft specification for
-consent under India's DPDP law.
+00:00:00,000 --> 00:00:08,700
+This is a short introduction to an open, early-draft proposal for how
+Consent Managers could work together under India's DPDP law.
 
 2
-00:00:07,400 --> 00:00:16,100
+00:00:08,800 --> 00:00:15,100
+It is a solution design approach, not legal advice, and no lawyer has
+reviewed it.
+
+3
+00:00:15,800 --> 00:00:19,300
+The DPDP Rules provide for registered Consent Managers.
+
+4
+00:00:19,400 --> 00:00:28,100
 Three parties are involved: the person, the enterprise that holds their
 data, and a Consent Manager that records consent for them.
 
-3
-00:00:16,200 --> 00:00:23,700
-This specification defines the shared rules of the conversation between
-them, openly, so anyone can build to it.
-
-4
-00:00:24,400 --> 00:00:31,900
-Enforcement of the DPDP Rules is reported for May 2027, and people will
-manage consent through Consent Managers.
-
 5
-00:00:32,000 --> 00:00:41,100
-We found no public specification for how they work together, so every
-enterprise would integrate with each one separately, and the work
+00:00:28,200 --> 00:00:36,500
+This draft proposes shared rules for the conversation between them,
+openly, so anyone can review it and build to it.
 
 6
-00:00:41,200 --> 00:00:43,000
-multiplies.
+00:00:37,200 --> 00:00:43,100
+The Rules provide for registered Consent Managers and expect their
+platforms to be interoperable.
 
 7
-00:00:43,600 --> 00:00:50,700
-How it works: four corners. This shape is our proposal, not something the
-Act or Rules require.
+00:00:43,000 --> 00:00:48,500
+Registration opened in November 2026, and wider obligations are
+scheduled from May 2027.
 
 8
-00:00:50,800 --> 00:00:59,100
-The person's Consent Manager and the enterprise's find each other
-through a public directory and pass messages in one hop.
+00:00:48,600 --> 00:00:57,700
+We found no public specification for how Consent Managers exchange
+consent with each other, so each enterprise could end up integrating with
 
 9
-00:00:59,200 --> 00:01:01,100
-The enterprise integrates once.
+00:00:57,800 --> 00:01:00,500
+every one, and the work multiplies.
 
 10
-00:01:01,800 --> 00:01:06,900
-Consent Managers see no personal data, only opaque IDs, purposes and
-fingerprints.
+00:01:01,000 --> 00:01:09,300
+Where does this fit? The Rules ask Consent Managers to run interoperable
+platforms, certified against standards the Board may publish.
 
 11
-00:01:07,000 --> 00:01:14,900
+00:01:09,400 --> 00:01:14,500
+This draft is a community proposal for one way to do that.
+
+12
+00:01:14,600 --> 00:01:20,900
+It is not the standard, and the Board has not issued, endorsed or reviewed
+it.
+
+13
+00:01:21,000 --> 00:01:27,300
+When official interoperability standards are released, this draft will be
+withdrawn in favour of them.
+
+14
+00:01:28,000 --> 00:01:31,500
+How it works: federated, not a central hub.
+
+15
+00:01:31,600 --> 00:01:37,100
+This shape is our proposal; the Act and Rules do not require it.
+
+16
+00:01:37,200 --> 00:01:40,700
+The person's Consent Manager holds their consent record.
+
+17
+00:01:40,800 --> 00:01:49,900
+The Consent Manager the enterprise connects to only passes messages
+along, in one hop, after finding the other through a shared public
+
+18
+00:01:50,000 --> 00:01:52,300
+directory. The enterprise integrates once.
+
+19
+00:01:53,000 --> 00:01:56,100
+Here is the flow, step by step.
+
+20
+00:01:56,000 --> 00:01:59,100
+It starts with the hotel's privacy notice.
+
+21
+00:01:59,000 --> 00:02:08,900
+At check-in the hotel tells Rohan which purposes it wants his data for,
+which kinds of data, and how long it will keep them.
+
+22
+00:02:09,000 --> 00:02:14,900
+If he wants to use a Consent Manager, he replies with just his handle.
+
+23
+00:02:15,400 --> 00:02:25,700
+Next, the hotel sends a consent request to its own Consent Manager,
+Kaveri CM: who is asking, which purposes, which kinds of data, how long
+
+24
+00:02:25,800 --> 00:02:30,900
+it will keep them, and a fingerprint of the notice Rohan saw.
+
+25
+00:02:31,600 --> 00:02:41,900
+Kaveri CM looks up Nidhi CM from the handle, checks the registry to
+confirm it is registered and active, and forwards the request unchanged in
+
+26
+00:02:42,000 --> 00:02:49,100
+one hop. The reply address must be on Kaveri CM's own domain, so
+nobody can redirect it.
+
+27
+00:02:49,800 --> 00:02:56,100
+Rohan reviews the privacy notice in the Nidhi CM app and chooses
+purpose by purpose.
+
+28
+00:02:56,200 --> 00:03:00,900
+Here he says yes to check-in verification and no to marketing.
+
+29
+00:03:01,000 --> 00:03:04,100
+This happens inside his own Consent Manager.
+
+30
+00:03:04,000 --> 00:03:10,700
+If he refuses a required purpose, a signed denial goes back and no
+artefact is issued.
+
+31
+00:03:11,400 --> 00:03:20,900
+Nidhi CM issues a signed consent artefact: an ID, an opaque token instead
+of Rohan's identity, which purposes were granted, and the notice
+
+32
+00:03:21,000 --> 00:03:30,100
+fingerprint. Kaveri CM verifies the signature and passes it to the hotel,
+which stores the artefact ID and token with its record.
+
+33
+00:03:30,800 --> 00:03:33,500
+Two weeks later Rohan taps withdraw.
+
+34
+00:03:33,400 --> 00:03:41,300
+Nidhi CM signs a withdrawal event and an erasure request, naming only
+the artefact, the token and the purposes.
+
+35
+00:03:41,400 --> 00:03:50,500
+Kaveri CM verifies it, adds a signed relay attestation showing when it
+passed the request on, and routes it to the hotel.
+
+36
+00:03:51,200 --> 00:03:53,900
+Inside the hotel, two things happen.
+
+37
+00:03:53,800 --> 00:03:59,300
+It checks what the law requires it to keep, like a GST invoice.
+
+38
+00:03:59,400 --> 00:04:06,900
+Then it tells its vendors, the Data Processors, to delete their copies, and
+each returns a signed acknowledgement.
+
+39
+00:04:07,000 --> 00:04:10,500
+None of this crosses to the Consent Managers.
+
+40
+00:04:11,200 --> 00:04:19,500
+Finally the hotel signs an erasure receipt: what was deleted, what is kept
+under legal hold, and each vendor's acknowledgement.
+
+41
+00:04:19,600 --> 00:04:25,500
+Kaveri CM relays it, Nidhi CM verifies and records it, and Rohan is told.
+
+42
+00:04:25,400 --> 00:04:31,300
+If a vendor never confirmed, the receipt says so instead of claiming full
+deletion.
+
+43
+00:04:31,800 --> 00:04:41,700
+The Rules say a Consent Manager must not be able to read the contents
+of shared data, and this design is built around that.
+
+44
+00:04:41,800 --> 00:04:45,700
+Consent Managers see only opaque IDs, purposes and fingerprints.
+
+45
+00:04:45,800 --> 00:04:53,700
 Each consent is a signed, tamper-evident record, and every change joins
 a signed chain that anyone can check offline.
 
-12
-00:01:15,600 --> 00:01:21,900
-When a person withdraws, the request reaches the enterprise and its
-vendors, the Data Processors.
-
-13
-00:01:22,000 --> 00:01:32,300
-The signed receipt separates what was deleted from what the law
-requires be kept, like a GST invoice, and never claims full deletion if a
-
-14
-00:01:32,400 --> 00:01:34,300
-vendor did not confirm.
-
-15
-00:01:35,000 --> 00:01:38,500
+46
+00:04:54,400 --> 00:04:57,900
 The benefits: people manage consent in one place.
 
-16
-00:01:38,600 --> 00:01:44,100
+47
+00:04:58,000 --> 00:05:03,500
 Enterprises integrate once. Consent Manager builders get a public
 contract and test vectors.
 
-17
-00:01:44,200 --> 00:01:49,300
+48
+00:05:03,600 --> 00:05:08,700
 And auditors get signed evidence of who did what, in what order.
 
-18
-00:01:49,400 --> 00:01:52,100
+49
+00:05:08,800 --> 00:05:11,500
 The spec gives evidence, not deadlines.
 
-19
-00:01:52,600 --> 00:01:55,700
+50
+00:05:12,000 --> 00:05:15,100
 And don't take our word for it.
 
-20
-00:01:55,600 --> 00:02:03,100
+51
+00:05:15,000 --> 00:05:22,500
 The repository ships a runnable demo: three Consent Managers, one
 enterprise connected to only one, and two vendors.
 
-21
-00:02:03,200 --> 00:02:08,700
+52
+00:05:22,600 --> 00:05:28,100
 It runs consent and deletion, and an offline checker replays the audit trail.
 
-22
-00:02:08,800 --> 00:02:10,600
+53
+00:05:28,200 --> 00:05:30,000
 Tampering is caught.
 
-23
-00:02:11,200 --> 00:02:13,900
+54
+00:05:30,600 --> 00:05:33,300
 We learnt from two earlier journeys.
 
-24
-00:02:13,800 --> 00:02:19,700
+55
+00:05:33,200 --> 00:05:39,100
 UPI showed that one simple shared handle can work across many apps
 and banks.
 
-25
-00:02:19,600 --> 00:02:27,900
+56
+00:05:39,000 --> 00:05:47,300
 Account Aggregators shared schemas, yet onboarding to many of them
 stayed hard, and in October 2026 the RBI announced interoperability
 
-26
-00:02:28,000 --> 00:02:32,700
+57
+00:05:47,400 --> 00:05:52,100
 among them. We are building those lessons in from the start.
 
-27
-00:02:33,400 --> 00:02:37,700
-First, where we honestly are. This is an early draft.
+58
+00:05:52,800 --> 00:06:04,300
+First, where we honestly are. This is an early draft of a solution design
+approach, with no legal review, so our reading of the Rules may be wrong.
 
-28
-00:02:37,800 --> 00:02:46,100
-The demo runs without encryption in transit, legal citations await review,
-and the first implementation does not yet cover the
+59
+00:06:04,400 --> 00:06:11,900
+The demo runs without encryption in transit, and the first implementation
+does not yet cover the cross-Consent-Manager parts.
 
-29
-00:02:46,200 --> 00:02:50,500
-cross-Consent-Manager parts. Who runs the registry is an open question.
+60
+00:06:12,000 --> 00:06:15,500
+Who runs the registry is an open question.
 
-30
-00:02:51,200 --> 00:03:02,300
+61
+00:06:16,200 --> 00:06:28,500
 What we need from you: run the demo, read the spec, try to break the
-test vectors, and tell us where this does not fit your reality.
+test vectors, and tell us where this does not fit your reality or where we
 
-31
-00:03:02,400 --> 00:03:05,100
-Everyone with a stake is welcome.
+62
+00:06:28,600 --> 00:06:34,500
+have misread the Rules. Corrections are welcome and we will revise in the
+open.

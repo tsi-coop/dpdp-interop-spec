@@ -277,6 +277,24 @@
       "test": "conformance/vectors/invalid/relay-received-before-withdrawal.json; demo step 11",
       "impl": "NOT_IMPLEMENTED",
       "evidence": "No relay attestation found."
+    },
+    "FAN-006": {
+      "schema": "processor-erasure-pending",
+      "test": "examples/processor-erasure-pending.json; examples/invalid/processor-erasure-pending__pii-user-id.json",
+      "impl": "PARTIAL",
+      "evidence": "Processors poll for purge requests with list_purge_requests (docs/api/openapi.yaml at 908e437); body, fields and paging differ from the spec."
+    },
+    "FAN-007": {
+      "schema": "processor-ack",
+      "test": "conformance/verify.py (acks)",
+      "impl": "PARTIAL",
+      "evidence": "Processors write the outcome back with update_purge_status (ownership checked, final states); the outcome is not a signed JWS."
+    },
+    "FAN-008": {
+      "schema": "processor-erasure-pending (closed item shape)",
+      "test": "examples/invalid/processor-erasure-pending__pii-user-id.json",
+      "impl": "PARTIAL",
+      "evidence": "Results are scoped to the calling App by API key; payload fields were not checked against the opaque-token rule; replay headers not found."
     }
   }
 }

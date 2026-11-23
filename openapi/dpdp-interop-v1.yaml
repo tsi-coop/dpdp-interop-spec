@@ -132,6 +132,50 @@ paths:
                 properties:
                   ack_jws: { type: string, pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$", description: "Compact JWS, typ dpdp-ack+jwt" }
         "503": { $ref: "#/components/responses/Error" }
+  /processor/erasure/pending:
+    get:
+      tags: [Processor]
+      operationId: processorPendingErasures
+      summary: Processor pulls pending erasure directives from the fiduciary (spec 6.3, FAN-006, FAN-008)
+      description: Pull mode, an alternative to push (`POST <processor_base>/erasure`). Served by the Data Fiduciary side (the fiduciary or a consent management platform it runs), never by a Consent Manager. Items stay until acknowledged.
+      servers:
+        - url: https://api.deccanhotels.example.in
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 100, default: 50 } }
+        - { name: cursor, in: query, required: false, schema: { type: string, maxLength: 256 } }
+      responses:
+        "200":
+          description: Pending directives for the authenticated processor only.
+          content:
+            application/json:
+              schema: { $ref: ../schemas/processor-erasure-pending.schema.json }
+        "401": { $ref: "#/components/responses/Error" }
+  /processor/erasure/ack:
+    post:
+      tags: [Processor]
+      operationId: processorAckErasure
+      summary: Processor acknowledges a pulled directive (spec 6.3, FAN-007)
+      servers:
+        - url: https://api.deccanhotels.example.in
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [ack_jws]
+              properties:
+                ack_jws: { type: string, pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$", description: "Compact JWS, typ dpdp-ack+jwt, payload per processor-ack.schema.json" }
+      responses:
+        "204": { description: Acknowledgement verified, matched to a queued item and recorded }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
   /erasure/receipt:
     post:
       tags: [Erasure]

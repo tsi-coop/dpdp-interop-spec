@@ -15,7 +15,7 @@ python3 -W ignore conformance/run.py      # offline verifier vectors
 
 | # | AA challenge | Spec answer | Verified by | Strength |
 |---|---|---|---|---|
-| 1 | Bilateral N×N onboarding | Four-corner routing: fiduciary integrates with one CM only (§3.1, DIR-001, FLO-003) | demo step 9 | Demonstrated |
+| 1 | Bilateral N×N onboarding | Federated routing: fiduciary integrates with one CM only (§3.1, DIR-001, FLO-003) | demo step 9 | Demonstrated |
 | 2 | No cross-aggregator discovery/routing | Handle `alias@cm_domain` + `/.well-known/dpdp-cm` + signed registry snapshot (DIR-001..007) | demo steps 1, 5 (unregistered, suspended, off-domain callback) | Demonstrated |
 | 3 | Consent fragmented across AAs | Immutable signed PCA + hash-chained events held by the principal's CM-A (STA-001, EVT-001, FLO-001) | demo step 10, `conformance/` | Demonstrated |
 | 4 | Unclear cross-party liability | Signed, timestamped artefacts; replay protection; CM-B relay attestation (SEC-002, SIG-004, RLY-001..003, RCP-001..003, FAN-002) | demo steps 5, 7, 11; `conformance/vectors/*/relay-*` | Demonstrated for the erasure-directive path; receipt return path and consent delivery not yet attested |
@@ -102,7 +102,7 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 
 **Spec answer.** Publish the contract, schemas, a verifier and a working reference *before* Consent Managers go live (the enforcement date reported for DPDP is 13 May 2027 **[legal review pending]**).
 
-**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 24 vectors, including 6 for the relay attestation), `demo/` (all four corners and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
+**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 24 vectors, including 6 for the relay attestation), `demo/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
 
 **Limits.** This is **v0.1, an early draft** (the wire protocol string is still `1.0`, `/dpdp/v1`). No CM has implemented it; `tsi-dpdp-cms` currently has 0 of the requirements fully implemented ([TRACEABILITY](spec/TRACEABILITY.md)). The demo has no TLS/mTLS (SEC-001) and is not production code. CI has not yet run on GitHub.
 

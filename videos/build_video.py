@@ -101,8 +101,8 @@ def base(scene):
             d.ellipse((kx, y + 8, kx + 28, y + 36), fill="white"); y += 60
         d.rounded_rectangle((90, 470, 400, 520), 10, outline=WARN, width=2); d.text((245, 495), "Withdraw a consent", font=font("DejaVuSans.ttf", 22), fill=WARN, anchor="mm")
         d.text((60, 552), x["caption"], font=font("DejaVuSans.ttf", 20), fill=DIM)
-    elif v == "corners":
-        xs = [60, 370, 680, 990]; names = [("Data Principal", "the person"), ("CM-A", "the person's CM"), ("CM-B", "the enterprise's CM"), ("Data Fiduciary", "the enterprise")]
+    elif v == "federated":
+        xs = [60, 370, 680, 990]; names = [("Data Principal", "the person"), ("CM-A", "the person's CM"), ("CM-B", "the CM it connects to"), ("Data Fiduciary", "the enterprise")]
         d.text((W // 2, 150), "the person's handle:  rohan@nidhicm.example.in   (alias@cm_domain)", font=font("DejaVuSansMono.ttf", 22), fill=ACC, anchor="mm")
         for i, (xx, (a, b)) in enumerate(zip(xs, names)):
             d.rounded_rectangle((xx, 210, xx + 230, 330), 12, fill=BOX, outline=ACC if i in (1, 2) else "#475569", width=3)
@@ -115,6 +115,34 @@ def base(scene):
         d.rounded_rectangle((xs[3], 350, xs[3] + 230, 420), 12, fill=BOX, outline="#475569"); d.text((xs[3] + 115, 385), "Data Processors", font=font("DejaVuSans.ttf", 22), fill=FG, anchor="mm"); d.line((xs[3] + 115, 332, xs[3] + 115, 350), fill=DIM, width=3)
         d.text((W // 2, 520), "The enterprise builds ONE integration (CM-B). A new CM needs no new integration work from it.", font=font("DejaVuSans.ttf", 24), fill=OK, anchor="mm")
         d.text((W // 2, 555), x["note"], font=font("DejaVuSans.ttf", 20), fill=WARN, anchor="mm")
+    elif v == "flow":
+        fl = S["flow"]; lx = fl["lane_x"]; AMB, TEAL = WARN, "#2dd4bf"; hl = set(x["hl"]); sp = fl["split"]; phase = AMB if min(hl) < sp else TEAL
+        for nm, xx in zip(fl["lanes"], lx):
+            tw = d.textlength(nm, font=font("DejaVuSans-Bold.ttf", 16)) + 24
+            d.rounded_rectangle((xx - tw / 2, 112, xx + tw / 2, 142), 15, fill=BOX, outline="#475569"); d.text((xx, 127), nm, font=font("DejaVuSans-Bold.ttf", 16), fill=FG, anchor="mm")
+            d.line((xx, 146, xx, 560), fill="#243049", width=2)
+        y = 172
+        for n, a, b, lab in fl["steps"]:
+            if n == sp:
+                d.line((20, y - 4, 710, y - 4), fill="#475569", width=1); d.text((365, y - 4), " two weeks later ", font=font("DejaVuSans.ttf", 13), fill=DIM, anchor="mm"); y += 12
+            on = n in hl; col = (AMB if n < sp else TEAL) if on else "#334155"; tcol = FG if on else "#7a8aa5"; f = font("DejaVuSans-Bold.ttf" if on else "DejaVuSans.ttf", 14)
+            if a == b:
+                d.text((lx[a] - 12, y), lab, font=f, fill=tcol, anchor="rm"); d.text((lx[a] + 4, y), "\u21bb", font=font("DejaVuSans.ttf", 18), fill=col, anchor="lm")
+            else:
+                x0, x1 = lx[a], lx[b]; sg = 1 if x1 > x0 else -1
+                d.line((x0, y, x1 - sg * 8, y), fill=col, width=3 if on else 2); d.polygon([(x1, y), (x1 - sg * 10, y - 5), (x1 - sg * 10, y + 5)], fill=col)
+                if n in fl["bidir"]: d.polygon([(x0, y), (x0 + 10, y - 5), (x0 + 10, y + 5)], fill=col)
+                d.text(((x0 + x1) / 2, y - 9), lab, font=f, fill=tcol, anchor="mm")
+            y += 25
+        d.rounded_rectangle((735, 112, W - 40, 566), 12, fill="#020617", outline=phase, width=2)
+        d.text((755, 136), x["panel"], font=font("DejaVuSans-Bold.ttf", 21), fill=phase, anchor="lm"); yy = 168
+        for ln in x["lines"]:
+            if ln.startswith("# "): d.text((755, yy), ln[2:], font=font("DejaVuSans-Bold.ttf", 17), fill=ACC, anchor="lm"); yy += 25
+            else: d.text((755, yy), ln, font=font("DejaVuSansMono.ttf", 16), fill=FG, anchor="lm"); yy += 22
+        yy = max(yy + 8, 470) if yy < 470 else yy + 8
+        d.line((755, yy - 4, W - 60, yy - 4), fill="#334155", width=1)
+        for ln in wrap(d, "Never passed: " + x["never"], font("DejaVuSans.ttf", 16), W - 60 - 755): d.text((755, yy + 10), ln, font=font("DejaVuSans.ttf", 16), fill="#f87171", anchor="lm"); yy += 22
+        d.text((W - 60, 700), "Flow adapted from the TSI TechAdvisory post (Nov 2026)", font=font("DejaVuSans.ttf", 13), fill="#64748b", anchor="rm")
     d.text((60, 698), "dpdp-interop-spec  |  v0.1 Early Draft  |  not legal advice  |  silent cut " + str(S.get("cut", 1)) + "", font=font("DejaVuSans.ttf", 15), fill="#64748b")
     return im
 

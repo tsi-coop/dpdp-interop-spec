@@ -103,3 +103,23 @@ Every lifecycle change is a signed Consent Event, JWS-signed under the rules of 
 
 ---
 
+### 4.5 Consent Wallets (informative)
+
+*This subsection is explanatory and is a solution design approach, not legal advice. It has had no legal review, creates no requirements, and does not claim that any implementation complies with the Act or Rules. Points marked **[LEGAL-REVIEW]** are the author's reading and corrections are welcome.*
+
+**Idea.** A PCA is a signed record that any party can verify offline (4.3). A Data Principal can therefore keep copies of their artefacts, and the events that go with them, in a *consent wallet*: a view of their consents across fiduciaries in one place. A wallet is a client role, not a protocol role. It can be part of a Consent Manager's own app or part of any other consumer app.
+
+**What a wallet may do.**
+* Hold copies of PCAs and Consent Events, and verify their signatures and hash chain against the issuing Consent Manager's published keys.
+* Display the purposes, notice reference, retention terms and history in plain language.
+* Export the data, and show whether a copy is still current.
+
+**What stays with the Consent Manager.**
+* The Consent Manager that issued the artefact (`CM-A`) remains the source of truth and the keeper of the consent record (compare First Schedule, Part B, items 3 and 4) **[LEGAL-REVIEW]**. If a wallet copy and the `CM-A` record differ, the `CM-A` record, with its signed event chain, prevails.
+* Giving, modifying and withdrawing consent are performed through the principal's registered Consent Manager. A wallet that only holds, verifies and displays does not perform them.
+
+**Cautions.**
+* *Registration.* An app that itself lets a principal give, manage, review or withdraw consent may fall within the definition of a Consent Manager and need registration (section 2(g) of the Act) **[LEGAL-REVIEW]**. Whether an app that merely presents a registered Consent Manager's service, under that Consent Manager's accountability, is acceptable is also a legal question, and in particular how it relates to First Schedule, Part B, item 6 (no sub-contracting) **[LEGAL-REVIEW]**.
+* *Privacy.* An app that holds artefacts can learn which fiduciaries a principal deals with. Wallets should store copies on the user's device in encrypted form and should not share them with the app provider.
+* *Scope.* This draft defines no wallet API, QR hand-off or sync protocol. Those are left for discussion.
+

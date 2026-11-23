@@ -2,7 +2,9 @@
 
 > **Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.**
 
-> **Status: early draft.** Not legal advice, not issued or endorsed by the Data Protection Board of India or any government body. Statutory citations are pending legal review. A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: `tsi-dpdp-cms` implements none of the cross-CM requirements yet, and the three-CM demo (Nidhi, Kaveri, Tapti) runs over plaintext HTTP on localhost, without TLS or mTLS.
+> **Solution design approach, open for feedback.** This is a technical proposal, not legal advice, prepared by a non-lawyer, and it has not had legal review. When official interoperability standards or frameworks are released, this draft will be withdrawn in favour of them. Our reading of the DPDP Act and Rules may be wrong or incomplete. If you spot an error or have a different view, please open an issue or pull request (see [`CONTRIBUTING.md`](CONTRIBUTING.md)). We will review it and course-correct in the open. Do not rely on this for compliance decisions without your own legal advice.
+
+> **Status: early draft.** Not legal advice, not issued or endorsed by the Data Protection Board of India or any government body. Statutory citations are the author's reading and are pending legal review. A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: `tsi-dpdp-cms` implements none of the cross-CM requirements yet, and the three-CM demo (Nidhi, Kaveri, Tapti) runs over plaintext HTTP on localhost, without TLS or mTLS.
 >
 > The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope. See [`AA-lessons.md`](AA-lessons.md) for what we took from the Account Aggregator rollout and what the demo proves.
 
@@ -14,7 +16,7 @@ The DPDP Rules, 2025 provide for registered Consent Managers and expect them to 
 
 Without a shared wire protocol, every hospital, bank, and hotel integrating with multiple Consent Managers faces bespoke N×N integrations and vendor lock-in.
 
-`dpdp-interop-spec` proposes an open blueprint for how two independent Consent Managers discover each other, exchange signed Portable Consent Artefacts without access to personal data content, and propagate verifiable erasure receipts across downstream Data Processors.
+`dpdp-interop-spec` proposes an open, federated blueprint (independent Consent Managers, no central hub in the message path, a shared registry as trust anchor) for how two Consent Managers discover each other, exchange signed Portable Consent Artefacts without access to personal data content, and propagate verifiable erasure receipts across downstream Data Processors.
 
 * **Status:** Community draft (v0.1 Early Draft, informational, non-notified; the wire protocol version string remains `1.0` (`/dpdp/v1`))
 * **First implementation being aligned:** [`tsi-dpdp-cms`](https://github.com/tsi-coop/tsi-dpdp-cms) (Apache 2.0). The alignment has not yet been verified.
@@ -56,7 +58,7 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 | Implementation | Role | License | Link | Conformance |
 | :--- | :--- | :--- | :--- | :--- |
 | `tsi-dpdp-cms` | Data Fiduciary CMS and multi-tenant Consent Manager | Apache 2.0 | [github.com/tsi-coop/tsi-dpdp-cms](https://github.com/tsi-coop/tsi-dpdp-cms) | Partial; see [TRACEABILITY](spec/TRACEABILITY.md) |
-| Illustrative reference (`demo/`) | All four corners + processors, in-memory | Apache 2.0 | [demo/](demo/) | Passes `conformance/`; no TLS/mTLS; not production code |
+| Illustrative reference (`demo/`) | All parties (principal's CM, fiduciary's CM, fiduciary, processors), in-memory | Apache 2.0 | [demo/](demo/) | Passes `conformance/`; no TLS/mTLS; not production code |
 
 *Building something aligned with `DPDP-REF-001`? Open a Pull Request to add it. New entries start as "Not yet assessed" until they are run against `conformance/`.*
 

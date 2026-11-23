@@ -31,70 +31,70 @@
   "id": "DIR-001",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 23,
+  "line": 45,
   "text": "Resolution Flow:** When a Data Fiduciary initiates a consent request using a Data Principal's Consent Handle, the Fiduciary's Consent Manager (`CM-B`) MUST:"
  },
  {
   "id": "DIR-002",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 27,
+  "line": 49,
   "text": "confirm the CM's `status` in a registry source trusted by `CM-B`. Until the DPBI publishes a machine-readable registry, the trusted source is an out-of-band, signed registry snapshot (format and signer defined in DIR-006). Cached snapshots MUST NOT be older than 24 hours and MUST be re-checked at consent-request time for `status`"
  },
  {
   "id": "DIR-003",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 28,
+  "line": 50,
   "text": "Directory Entry Schema (Normative):** A conforming directory record MUST expose the following metadata:"
  },
  {
   "id": "DIR-004",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 42,
+  "line": 64,
   "text": "`status` MUST be one of `ACTIVE`, `SUSPENDED`, `REVOKED`. `cm_id` values shown are illustrative. Timestamps are RFC 3339. `supported_spec_versions` lists spec versions, and the `/v1` path segment is the wire-API major version"
  },
  {
   "id": "DIR-005",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 43,
+  "line": 65,
   "text": "Status Enforcement:** `CM-B` MUST reject routing requests targeting any Consent Manager whose `status` is `SUSPENDED`, `REVOKED`, or absent from the trusted registry source (`ERR_CM_NOT_REGISTERED`)"
  },
  {
   "id": "DIR-006",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 45,
+  "line": 67,
   "text": "Registry snapshot.** A registry snapshot is a compact JWS (`typ` `dpdp-registry+jwt`) whose payload conforms to `registry-snapshot.schema.json` (`iss`, `iat`, `entries[]` of `cm_id`, `domain`, `status`), served as `{\"snapshot_jws\": \"...\"}` by the registry's `GET /registry`. The signer is the registry operator (the DPBI, or a body it delegates to **[LEGAL-REVIEW]**). Verifiers MUST pin the operator's JWKS out of band, MUST verify the snapshot under Section 4.3, and MUST reject a snapshot whose `iat` is older than 24 hours"
  },
  {
   "id": "DIR-007",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 46,
+  "line": 68,
   "text": "Resolution by `cm_id`.** A CM that must reach another CM known only by `cm_id` (for example `CM-A` resolving `data_fiduciary.intermediary_cm_id`) MUST look the `cm_id` up in a verified registry snapshot, then perform steps 2-4 of DIR-001 for the `domain` found and confirm the entry's `cm_id` matches"
  },
  {
   "id": "BLD-001",
   "section": "3.3",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 50,
+  "line": 72,
   "text": "No Personal Data in Transit:** Cross-CM payloads MUST carry only opaque correlation tokens (`opaque_subject_token`), purpose codes, notice SHA-256 hashes, and artefact identifiers"
  },
  {
   "id": "BLD-002",
   "section": "3.3",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 51,
+  "line": 73,
   "text": "Prohibition on Inspection:** Consent Managers MUST NOT inspect, parse, store, or log raw Personally Identifiable Information (PII) in transit"
  },
  {
   "id": "BLD-003",
   "section": "3.3",
   "file": "03-cross-cm-interoperability-architecture.md",
-  "line": 52,
+  "line": 74,
   "text": "Out-of-Band Data Exchange:** Where service delivery requires transferring actual personal data (e.g., KYC attributes or booking records), that transfer MUST occur out-of-band directly between the Data Principal (or verified data source) and the Data Fiduciary over end-to-end encrypted channels"
  },
  {
@@ -214,7 +214,7 @@
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
   "line": 25,
-  "text": "The Data Fiduciary MUST propagate the erasure directive to all downstream Data Processors (`CRM`, `Messaging Gateways`, `Analytics`) that processed data under `artefact_id`"
+  "text": "The Data Fiduciary MUST propagate the erasure directive to all downstream Data Processors (`CRM`, `Messaging Gateways`, `Analytics`) that processed data under `artefact_id`, by push (FAN-004) or by pull (FAN-006). A fiduciary MAY use either mode for each processor"
  },
  {
   "id": "FAN-002",
@@ -235,7 +235,7 @@
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
   "line": 28,
-  "text": "The fiduciary MUST send each processor `POST <processor_base>/erasure` with a body conforming to `processor-erasure-request.schema.json`, carrying the Section 7 replay-protection headers. `<processor_base>` and the processor's identity are established by the contract between fiduciary and processor, outside this protocol. On success the processor MUST respond `200` with `{\"ack_jws\": \"<compact JWS>\"}`; a temporary failure is a `5xx` and is retried per item"
+  "text": "Push mode.** For a processor served by push, the fiduciary MUST send it `POST <processor_base>/erasure` with a body conforming to `processor-erasure-request.schema.json`, carrying the Section 7 replay-protection headers. `<processor_base>` and the processor's identity are established by the contract between fiduciary and processor, outside this protocol. On success the processor MUST respond `200` with `{\"ack_jws\": \"<compact JWS>\"}`; a temporary failure is a `5xx` and is retried per item"
  },
  {
   "id": "FAN-005",
@@ -245,45 +245,66 @@
   "text": "The acknowledgement payload MUST conform to `processor-ack.schema.json` and be signed per Section 4.3 (`typ` `dpdp-ack+jwt`). The processor MUST publish its JWKS per RCP"
  },
  {
+  "id": "FAN-006",
+  "section": "6.3",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 30,
+  "text": "Pull mode.** As an alternative to push, a Data Fiduciary MAY offer a processor a pull queue: `GET <fiduciary_base>/processor/erasure/pending?limit=<n>[&cursor=<c>]`. The response is `{\"items\": [...], \"next_cursor\": \"...\"}` conforming to `processor-erasure-pending.schema.json`, each item conforming to `processor-erasure-request.schema.json`. An item MUST remain in the queue until its acknowledgement is accepted under FAN"
+ },
+ {
+  "id": "FAN-007",
+  "section": "6.3",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 31,
+  "text": "A processor using pull mode MUST acknowledge each item it has deleted with `POST <fiduciary_base>/processor/erasure/ack` and body `{\"ack_jws\": \"<compact JWS>\"}`, the acknowledgement being the one defined in FAN-005. The fiduciary MUST verify it, MUST match it to a queued item for that processor, and MUST then list it in the receipt's `processor_acks`. FAN-002 and FAN-003 apply unchanged: while any item has no accepted acknowledgement the receipt MUST NOT report `COMPLETED_FULL`, and it reports `INCOMPLETE_PROCESSOR_UNCONFIRMED` once the fiduciary stops waiting. How long the fiduciary waits is implementation-defined"
+ },
+ {
+  "id": "FAN-008",
+  "section": "6.3",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 32,
+  "text": "The queue MUST authenticate each processor and MUST return only items directed to that processor. Items MUST carry no personal data beyond `opaque_subject_token` (`ERR_PII_IN_PAYLOAD`). Both pull calls MUST carry the Section 7 replay-protection headers"
+ },
+ {
   "id": "RCP-001",
   "section": "6.4",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 59,
+  "line": 64,
   "text": "The receipt MUST itself be a JWS signed by the Data Fiduciary under Section 4.3 rules. Legal-hold codes and retention dates are illustrative and **[LEGAL-REVIEW]"
  },
  {
   "id": "RCP-002",
   "section": "6.4",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 63,
+  "line": 68,
   "text": "The receipt and every processor acknowledgement MUST carry an `iss` (an `https` URL) naming the signer. Verifiers MUST obtain the signing key from `<iss>/.well-known/jwks.json`, never from the token, and MUST check that `kid` resolves there. A Data Fiduciary and each Data Processor therefore MUST publish a JWKS at that path"
  },
  {
   "id": "RCP-003",
   "section": "6.4",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 65,
+  "line": 70,
   "text": "Receipt sequence.** Receipts for one `erasure_request_id` form a hash-chained sequence: `receipt_seq` starts at 1 and increases by 1, and `prev_receipt_sha256` is the SHA-256 of the previous receipt's compact JWS (`null` for 1). A receipt with `erasure_status` `INCOMPLETE_PROCESSOR_UNCONFIRMED` is non-final, and the fiduciary MAY issue a later receipt once processors are confirmed. Any other status is final, and a receipt MUST NOT follow a final one. The latest receipt in a verified chain states the current erasure status. Receivers MUST reject receipts that are out of order, leave a gap, or follow a final receipt (`ERR_EVENT_CHAIN_BROKEN`)"
  },
  {
   "id": "RLY-001",
   "section": "6.5",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 70,
+  "line": 75,
   "text": "For every erasure directive (Section 6.1) that `CM-B` relays to a Data Fiduciary, `CM-B` MUST, once the fiduciary has accepted it with a 2xx response, answer `CM-A`'s `POST /dpdp/v1/erasure/request` with `202` and the body `{\"status\": \"ACCEPTED\", \"relay_attestation_jws\": \"<compact JWS>\"}`. If delivery to the fiduciary fails, `CM-B` MUST return an error and MUST NOT issue an attestation"
  },
  {
   "id": "RLY-002",
   "section": "6.5",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 71,
+  "line": 76,
   "text": "The attestation payload MUST conform to `relay-attestation.schema.json` and be signed by `CM-B` under Section 4.3 (`typ` `dpdp-relay+jwt`; key from the JWKS of the `iss` domain, which MUST be `CM-B`'s domain). It MUST bind to the directive through `erasure_request_id`, `artefact_id` and `withdrawn_event_sha256` (the SHA-256 of the directive's `withdrawn_event_jws`), and `received_from_origin_at` MUST NOT be later than `dispatched_to_fiduciary_at`"
  },
  {
   "id": "RLY-003",
   "section": "6.5",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 72,
+  "line": 77,
   "text": "`CM-A` MUST verify the attestation (RLY-002, and that `received_from_origin_at` is not earlier than the `WITHDRAWN` event's `iat` by more than the Section 4.3 clock skew) before treating the directive as delivered, and MUST retain it with the artefact's audit trail for the same period as its Consent Events. An attestation MUST NOT modify or supersede any PCA or event"
  },
  {

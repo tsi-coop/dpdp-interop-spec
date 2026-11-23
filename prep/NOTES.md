@@ -44,7 +44,7 @@ Narrative order (fixed): what is this > why needed > how it works > key benefits
 - Subtitles are burned in. `captions-en.srt` is deliberately NOT named after the MP4: the same base name made players load it on top (doubled subtitles in cut 2).
 - Silent on purpose: user reviews the cut first, voiceover later (then optionally Indian-language subtitles).
 - Tone: ask for review only. No adoption or ownership ask in the video. (Later, only if the FOSS United team is convinced, ask whether they would own the spec: not now.)
-- **Undecided:** keep, soften or drop the on-screen "four-corner is our proposal, not mandated by the Act or Rules" disclosure.
+- **Undecided:** keep, soften or drop the on-screen "the federated model is our proposal, not mandated by the Act or Rules" disclosure.
 - Other open points: 9-vs-3 integrations diagram is illustrative only; UPI line is general, not a sourced fact; position of "Where we honestly are"; slide vs live terminal capture for the demo; whether to restore the person's dashboard mock-up and the registry-trust scene (now one line). Full list at the end of `videos/script.md`.
 - Citation rule: link RBI/Sahamati primary sources before citing any AA figure. Unconfirmed: RBI Press Release 2026-2027/1265, Sahamati circular `Sahamati/Circular/Interop/2026-10/2`, "81 of 176 FIPs (46%)", 566M consents, 338M linked accounts.
 
@@ -53,7 +53,7 @@ Narrative order (fixed): what is this > why needed > how it works > key benefits
 - PCA immutable; lifecycle = hash-chained signed Consent Events; update = new PCA with `supersedes`.
 - Algorithms EdDSA or ES256 only; RFC 8785 canonical payloads; keys via JWKS on the issuer's host (`<iss>/.well-known/jwks.json`) for CMs, fiduciaries and processors (RCP-002).
 - Fiduciary declares purposes/data categories/retention; CM-A copies verbatim (FLO-002). Denial = signed notice, no PCA (FLO-004). Receipts are hash-chained, INCOMPLETE is non-final (RCP-003).
-- Four-corner topology is our extension, not in the Act/Rules; CM-A is accountable to the principal.
+- The federated model is our extension, not in the Act/Rules; CM-A is accountable to the principal.
 - CM-B never re-signs CM-A's artefacts. It issues a detached relay attestation (`dpdp-relay+jwt`) bound to the WITHDRAWN event by SHA-256; evidence of ordering, not SLAs (RLY-001..003).
 - The demo is the "illustrative reference", not endorsed or canonical. No conformance claim for any implementation until it is run against `conformance/`.
 
@@ -73,6 +73,7 @@ Narrative order (fixed): what is this > why needed > how it works > key benefits
 8. **Notice distribution** so CM-A can verify `notice_sha256` (ERR_NOTICE_HASH_MISMATCH is currently unused).
 9. **UPDATED / EXPIRED / supersession flows**: spec text exists but no demo steps or conformance vectors. Also key-rotation overlap (SIG-005) and `jti` replay vectors.
 10. Full RFC 8785 (floats) in the verifier; ES256 test vectors; denial-notice verification in the verifier.
+11a. **Pull mode (FAN-006..008)** is specified (spec 6.3, schema, OpenAPI, examples) but has **no demo step and no conformance vectors yet**. Add: a pull-mode processor in `demo/`, and vectors for an ack matched to the wrong item, a replayed ack, and an unacknowledged item leaving the receipt INCOMPLETE.
 11. Statutory SLAs and timings (erasure deadlines) once legal review is done; multilingual (Eighth Schedule) notice detail.
 
 **D. tsi-dpdp-cms alignment (separate effort, in that repo)**

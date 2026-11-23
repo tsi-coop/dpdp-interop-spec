@@ -17,7 +17,7 @@ docker compose -f demo/docker-compose.yml down -v
 Needs `jsonschema` and `cryptography`. Audit bundles are written to `demo/out/` and can be re-checked with `python3 conformance/verify.py demo/out/audit-rohan.json`.
 
 ## Scenario (each step is asserted)
-1. Consent via the four-corner path; granular grant (KYC yes, marketing no); processors store data under the opaque token only.
+1. Consent via the federated path; granular grant (KYC yes, marketing no); processors store data under the opaque token only.
 2. Consent Manager logs and state contain no personal data.
 3. Withdrawal fans out Nidhi -> Kaveri -> Deccan -> CRM + SMS.
 4. Erasure receipt `PARTIAL_WITH_LEGAL_HOLD`: purged categories vs retained GST invoice with its basis code.

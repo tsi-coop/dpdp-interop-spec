@@ -112,6 +112,7 @@ w(os.path.join(EX, "erasure-receipt.json"), receipt)
 w(os.path.join(EX, "consent-denial.json"), {"request_id": REQ, "decision": "DENIED", "iss": ISS, "iat": 1795165300})
 w(os.path.join(EX, "artefact-delivery__denial.json"), {"request_id": REQ, "denial_jws": sign({"request_id": REQ, "decision": "DENIED", "iss": ISS, "iat": 1795165300}, NIDHI, KID_N, "dpdp-denial+jwt")})
 w(os.path.join(EX, "processor-erasure-request.json"), {"erasure_request_id": ERQ, "artefact_id": ART, "opaque_subject_token": "sub_7a91d4e2f801"})
+w(os.path.join(EX, "processor-erasure-pending.json"), {"items": [{"erasure_request_id": ERQ, "artefact_id": ART, "opaque_subject_token": "sub_7a91d4e2f801"}], "next_cursor": "c_0001"})
 w(os.path.join(EX, "processor-ack.json"), {"processor_id": "proc_crm_01", "iss": "https://crm-01.deccanhotels.example.in", "erasure_request_id": ERQ, "artefact_id": ART, "deleted": True, "iat": 1795304400})
 w(os.path.join(EX, "registry-snapshot.json"), {"iss": "https://registry.dpdp.example", "iat": 1795165200, "entries": [
   {"cm_id": "IN-DPB-CM-0014", "domain": "nidhicm.example.in", "status": "ACTIVE"}, {"cm_id": "IN-DPB-CM-0029", "domain": "kavericm.example.in", "status": "ACTIVE"}]})
@@ -142,4 +143,6 @@ bad = dict(ev1); bad["type"] = "DENIED"
 w(os.path.join(EX, "invalid", "consent-event__denied-is-not-an-event.json"), bad)
 bad = dict(receipt); bad["receipt_seq"] = 2
 w(os.path.join(EX, "invalid", "erasure-receipt__seq2-null-prev.json"), bad)
+bad = {"items": [{"erasure_request_id": ERQ, "artefact_id": ART, "opaque_subject_token": "sub_7a91d4e2f801", "user_id": "patient_rahul_99"}]}
+w(os.path.join(EX, "invalid", "processor-erasure-pending__pii-user-id.json"), bad)
 print("examples written")

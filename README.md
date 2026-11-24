@@ -83,4 +83,4 @@ Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Every MUS
 * **Specification and documentation:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
 * **OpenAPI contracts, JSON Schemas, examples and code:** [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
 
-`LICENSE` files for both are still to be added to the repo.
+Full texts: [`LICENSE`](LICENSE) (Apache-2.0) and [`LICENSE-SPEC`](LICENSE-SPEC) (CC-BY-4.0).

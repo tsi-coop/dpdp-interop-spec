@@ -46,7 +46,7 @@ If you find a security flaw in the protocol design, or something you believe is 
 
 ## Licences
 
-By contributing you agree that specification text is licensed under CC-BY-4.0 and code, schemas and examples under Apache-2.0, as stated in `spec/00-front.md`. LICENSE files are still to be added (see `prep/NOTES.md`, item B.4).
+By contributing you agree that specification text is licensed under CC-BY-4.0 and code, schemas and examples under Apache-2.0, as stated in `spec/00-front.md`. The full texts are in `LICENSE` (Apache-2.0) and `LICENSE-SPEC` (CC-BY-4.0).
 
 ## Conduct
 

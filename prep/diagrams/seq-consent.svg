@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 906" width="1000" height="906">
+<rect x="6" y="6" width="988" height="894" rx="18" fill="#ffffff" stroke="#e4dfd0" stroke-width="2"/>
+<text x="34.0" y="44.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1f2430" text-anchor="start">Consent: request, decision and delivery over DX channels</text>
+<line x1="34.0" y1="54.0" x2="154.0" y2="54.0" stroke="#38b6e8" stroke-width="3" stroke-linecap="round"/>
+<text x="34.0" y="76.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="normal" fill="#6b7280" text-anchor="start">Sync where a quick answer is needed; async where the decision must arrive reliably, however long the principal takes.</text>
+<line x1="110.0" y1="150.0" x2="110.0" y2="814.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<line x1="370.0" y1="150.0" x2="370.0" y2="814.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<line x1="630.0" y1="150.0" x2="630.0" y2="814.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<line x1="890.0" y1="150.0" x2="890.0" y2="814.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<rect x="73.0" y="97.0" width="74.0" height="30.0" rx="15.0" fill="#e8a33d"/>
+<text x="110.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#1f2430" text-anchor="middle">Rohan</text>
+<text x="110.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">Data Principal</text>
+<rect x="320.4" y="97.0" width="99.2" height="30.0" rx="15.0" fill="#3b4fd8"/>
+<text x="370.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Nidhi CM</text>
+<text x="370.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">CM-A · role CM</text>
+<rect x="576.2" y="97.0" width="107.6" height="30.0" rx="15.0" fill="#8a3fd0"/>
+<text x="630.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Kaveri CM</text>
+<text x="630.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">CM-B relay · role CM</text>
+<rect x="794.2" y="97.0" width="191.6" height="30.0" rx="15.0" fill="#149d84"/>
+<text x="890.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Deccan Grand Hotels</text>
+<text x="890.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">fiduciary · role DF</text>
+<line x1="884.0" y1="202.0" x2="124.8" y2="202.0" stroke="#c97d10" stroke-width="3" stroke-linecap="round"/>
+<polygon points="116.0,202.0 127.0,207.5 127.0,196.5" fill="#c97d10"/>
+<rect x="379.2" y="170.2" width="241.5" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="500.0" y="186.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">1. hotel shows consent notice</text>
+<rect x="350.8" y="208.0" width="298.5" height="17.0" rx="4" fill="#fff"/>
+<text x="500.0" y="221.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">purposes, data categories, retention, notice ID</text>
+<line x1="116.0" y1="280.0" x2="875.2" y2="280.0" stroke="#c97d10" stroke-width="3" stroke-linecap="round"/>
+<polygon points="884.0,280.0 873.0,274.5 873.0,285.5" fill="#c97d10"/>
+<rect x="375.5" y="248.2" width="249.0" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="500.0" y="264.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">2. gives handle  rohan@nidhicm</text>
+<line x1="884.0" y1="340.0" x2="644.8" y2="340.0" stroke="#c97d10" stroke-width="3" stroke-linecap="round"/>
+<polygon points="636.0,340.0 647.0,345.5 647.0,334.5" fill="#c97d10"/>
+<rect x="680.5" y="308.2" width="159.0" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="760.0" y="324.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">3. consent request</text>
+<rect x="845.5" y="310.0" width="34.8" height="17.0" rx="8" fill="#fff" stroke="#2b6cb0" stroke-width="1.4"/>
+<text x="862.9" y="322.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="bold" fill="#2b6cb0" text-anchor="middle">SYNC</text>
+<rect x="647.3" y="346.0" width="225.3" height="17.0" rx="4" fill="#fff"/>
+<text x="760.0" y="359.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">reply at once: PENDING + request_id</text>
+<rect x="623.0" y="390.0" width="14.0" height="32.0" rx="4" fill="#5b6bd6" opacity="0.18"/>
+<line x1="623.0" y1="398.0" x2="604.0" y2="398.0" stroke="#5b6bd6" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="604.0" y1="398.0" x2="604.0" y2="414.0" stroke="#5b6bd6" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="604.0" y1="414.0" x2="614.8" y2="414.0" stroke="#5b6bd6" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="622.0,414.0 613.0,409.5 613.0,418.5" fill="#5b6bd6"/>
+<rect x="268.0" y="394.2" width="324.0" height="23.5" rx="11.75" fill="#5b6bd6"/>
+<text x="430.0" y="410.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">4. registry snapshot: Nidhi CM is active</text>
+<line x1="624.0" y1="478.0" x2="384.8" y2="478.0" stroke="#c97d10" stroke-width="3" stroke-linecap="round"/>
+<polygon points="376.0,478.0 387.0,483.5 387.0,472.5" fill="#c97d10"/>
+<rect x="420.5" y="446.2" width="159.0" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="500.0" y="462.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">5. forward request</text>
+<rect x="585.5" y="448.0" width="34.8" height="17.0" rx="8" fill="#fff" stroke="#2b6cb0" stroke-width="1.4"/>
+<text x="602.9" y="460.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="bold" fill="#2b6cb0" text-anchor="middle">SYNC</text>
+<rect x="329.4" y="484.0" width="341.1" height="17.0" rx="4" fill="#fff"/>
+<text x="500.0" y="497.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">reply at once: PENDING (unknown handles look the same)</text>
+<line x1="124.8" y1="556.0" x2="355.2" y2="556.0" stroke="#c97d10" stroke-width="3" stroke-linecap="round"/>
+<polygon points="364.0,556.0 353.0,550.5 353.0,561.5" fill="#c97d10"/>
+<polygon points="116.0,556.0 127.0,561.5 127.0,550.5" fill="#c97d10"/>
+<rect x="141.8" y="524.2" width="196.5" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="240.0" y="540.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">6. reviews and approves</text>
+<rect x="363.0" y="588.0" width="14.0" height="32.0" rx="4" fill="#c97d10" opacity="0.18"/>
+<line x1="377.0" y1="596.0" x2="396.0" y2="596.0" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="396.0" y1="596.0" x2="396.0" y2="612.0" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="396.0" y1="612.0" x2="385.2" y2="612.0" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="378.0,612.0 387.0,616.5 387.0,607.5" fill="#c97d10"/>
+<rect x="408.0" y="592.2" width="234.0" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="525.0" y="608.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">7. signs PCA + GRANTED event</text>
+<line x1="376.0" y1="676.0" x2="615.2" y2="676.0" stroke="#c97d10" stroke-width="3" stroke-dasharray="10 6" stroke-linecap="round"/>
+<polygon points="624.0,676.0 613.0,670.5 613.0,681.5" fill="#c97d10"/>
+<rect x="409.2" y="644.2" width="181.5" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="500.0" y="660.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">8. signed PCA + event</text>
+<rect x="362.8" y="646.0" width="40.5" height="17.0" rx="8" fill="#fff" stroke="#9b3fb5" stroke-width="1.4"/>
+<text x="383.0" y="658.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="bold" fill="#9b3fb5" text-anchor="middle">ASYNC</text>
+<line x1="636.0" y1="736.0" x2="875.2" y2="736.0" stroke="#c97d10" stroke-width="3" stroke-dasharray="10 6" stroke-linecap="round"/>
+<polygon points="884.0,736.0 873.0,730.5 873.0,741.5" fill="#c97d10"/>
+<rect x="616.8" y="704.2" width="286.5" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="760.0" y="720.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">9. delivers, adds relay attestation</text>
+<rect x="570.2" y="706.0" width="40.5" height="17.0" rx="8" fill="#fff" stroke="#9b3fb5" stroke-width="1.4"/>
+<text x="590.5" y="718.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="bold" fill="#9b3fb5" text-anchor="middle">ASYNC</text>
+<rect x="883.0" y="768.0" width="14.0" height="32.0" rx="4" fill="#c97d10" opacity="0.18"/>
+<line x1="883.0" y1="776.0" x2="864.0" y2="776.0" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="864.0" y1="776.0" x2="864.0" y2="792.0" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="864.0" y1="792.0" x2="874.8" y2="792.0" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="882.0,792.0 873.0,787.5 873.0,796.5" fill="#c97d10"/>
+<rect x="468.0" y="772.2" width="384.0" height="23.5" rx="11.75" fill="#c97d10"/>
+<text x="660.0" y="788.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">10. verifies offline, stores artefact_id + token</text>
+<line x1="40.0" y1="854.0" x2="90.0" y2="854.0" stroke="#5b6573" stroke-width="3" stroke-linecap="round"/>
+<polygon points="90.0,854.0 79.0,848.5 79.0,859.5" fill="#5b6573"/>
+<text x="98.0" y="858.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="start">sync: answer needed now</text>
+<line x1="280.0" y1="854.0" x2="330.0" y2="854.0" stroke="#5b6573" stroke-width="3" stroke-dasharray="10 6" stroke-linecap="round"/>
+<polygon points="330.0,854.0 319.0,848.5 319.0,859.5" fill="#5b6573"/>
+<text x="338.0" y="858.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="start">async: durable, ordered delivery</text>
+<line x1="560.0" y1="854.0" x2="610.0" y2="854.0" stroke="#5b6573" stroke-width="3" stroke-linecap="round"/>
+<polygon points="610.0,854.0 599.0,848.5 599.0,859.5" fill="#5b6573"/>
+<text x="618.0" y="858.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="start">outside DX (UI, person)</text>
+<text x="40.0" y="880.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#6b7280" text-anchor="start">Illustrative. Names and values are examples.</text>
+</svg>

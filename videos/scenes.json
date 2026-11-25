@@ -398,7 +398,6 @@
     "items": [
      "Solution design approach: no lawyer has reviewed it, and our reading of the Rules may be wrong",
      "Demo runs over plain HTTP: no TLS or mTLS yet",
-     "First implementation (tsi-dpdp-cms) does not cover the cross-CM parts yet",
      "Open: who runs the registry, a central point of trust (DIR-006)",
      "Open: some hops are not yet covered by signed evidence"
     ]

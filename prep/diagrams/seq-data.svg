@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1036" width="1000" height="1036">
+<rect x="6" y="6" width="988" height="1024" rx="18" fill="#ffffff" stroke="#e4dfd0" stroke-width="2"/>
+<text x="34.0" y="44.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1f2430" text-anchor="start">The data leg: fiduciary to processor, per record and in bulk</text>
+<line x1="34.0" y1="54.0" x2="154.0" y2="54.0" stroke="#38b6e8" stroke-width="3" stroke-linecap="round"/>
+<text x="34.0" y="76.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="normal" fill="#6b7280" text-anchor="start">No Consent Manager appears here: the role lock keeps personal data off CM nodes.</text>
+<line x1="110.0" y1="150.0" x2="110.0" y2="944.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<line x1="370.0" y1="150.0" x2="370.0" y2="944.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<line x1="630.0" y1="150.0" x2="630.0" y2="944.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<line x1="890.0" y1="150.0" x2="890.0" y2="944.0" stroke="#b3b7bd" stroke-width="2" stroke-dasharray="7 6" stroke-linecap="round"/>
+<rect x="39.4" y="97.0" width="141.2" height="30.0" rx="15.0" fill="#149d84"/>
+<text x="110.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Fiduciary app</text>
+<text x="110.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">Deccan CMS</text>
+<rect x="307.8" y="97.0" width="124.4" height="30.0" rx="15.0" fill="#0f7a66"/>
+<text x="370.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Deccan node</text>
+<text x="370.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">role DF</text>
+<rect x="580.4" y="97.0" width="99.2" height="30.0" rx="15.0" fill="#1f6c88"/>
+<text x="630.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">CRM node</text>
+<text x="630.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">role DP</text>
+<rect x="844.6" y="97.0" width="90.8" height="30.0" rx="15.0" fill="#2d7f9d"/>
+<text x="890.0" y="116.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">CRM app</text>
+<text x="890.0" y="140.0" font-family="'DejaVu Sans Mono', Menlo, monospace" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="middle">processor</text>
+<line x1="116.0" y1="202.0" x2="355.2" y2="202.0" stroke="#c0397a" stroke-width="3" stroke-linecap="round"/>
+<polygon points="364.0,202.0 353.0,196.5 353.0,207.5" fill="#c0397a"/>
+<rect x="141.8" y="170.2" width="196.5" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="240.0" y="186.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">1. execute_sync_request</text>
+<rect x="139.5" y="208.0" width="200.9" height="17.0" rx="4" fill="#fff"/>
+<text x="240.0" y="221.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">Client API · dpdp_ref + payload</text>
+<rect x="363.0" y="252.0" width="14.0" height="32.0" rx="4" fill="#c0397a" opacity="0.18"/>
+<line x1="377.0" y1="260.0" x2="396.0" y2="260.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="396.0" y1="260.0" x2="396.0" y2="276.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="396.0" y1="276.0" x2="385.2" y2="276.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="378.0,276.0 387.0,280.5 387.0,271.5" fill="#c0397a"/>
+<rect x="408.0" y="256.2" width="309.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="562.5" y="272.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">2. role check · L1 schema · L2 masking</text>
+<line x1="376.0" y1="340.0" x2="615.2" y2="340.0" stroke="#c0397a" stroke-width="3" stroke-linecap="round"/>
+<polygon points="624.0,340.0 613.0,334.5 613.0,345.5" fill="#c0397a"/>
+<rect x="435.5" y="308.2" width="129.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="500.0" y="324.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">3. signed call</text>
+<rect x="570.5" y="310.0" width="34.8" height="17.0" rx="8" fill="#fff" stroke="#2b6cb0" stroke-width="1.4"/>
+<text x="587.9" y="322.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="bold" fill="#2b6cb0" text-anchor="middle">SYNC</text>
+<rect x="372.1" y="346.0" width="255.8" height="17.0" rx="4" fill="#fff"/>
+<text x="500.0" y="359.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">artefact_id · subject_ref · purpose_code</text>
+<rect x="623.0" y="390.0" width="14.0" height="32.0" rx="4" fill="#c0397a" opacity="0.18"/>
+<line x1="623.0" y1="398.0" x2="604.0" y2="398.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="604.0" y1="398.0" x2="604.0" y2="414.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="604.0" y1="414.0" x2="614.8" y2="414.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="622.0,414.0 613.0,409.5 613.0,418.5" fill="#c0397a"/>
+<rect x="283.0" y="394.2" width="309.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="437.5" y="410.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">4. signature · registry role · L1 · L2</text>
+<line x1="636.0" y1="478.0" x2="875.2" y2="478.0" stroke="#c0397a" stroke-width="3" stroke-linecap="round"/>
+<polygon points="884.0,478.0 873.0,472.5 873.0,483.5" fill="#c0397a"/>
+<rect x="658.0" y="446.2" width="204.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="760.0" y="462.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">5. forwards to responder</text>
+<line x1="884.0" y1="538.0" x2="644.8" y2="538.0" stroke="#c0397a" stroke-width="3" stroke-linecap="round"/>
+<polygon points="636.0,538.0 647.0,543.5 647.0,532.5" fill="#c0397a"/>
+<rect x="684.2" y="506.2" width="151.5" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="760.0" y="522.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">6. governed reply</text>
+<line x1="624.0" y1="598.0" x2="124.8" y2="598.0" stroke="#c0397a" stroke-width="3" stroke-linecap="round"/>
+<polygon points="116.0,598.0 127.0,603.5 127.0,592.5" fill="#c0397a"/>
+<rect x="230.5" y="566.2" width="279.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="370.0" y="582.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">7. reply, L2 verified at both ends</text>
+<rect x="312.2" y="604.0" width="115.6" height="17.0" rx="4" fill="#fff"/>
+<text x="370.0" y="617.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">(via Deccan node)</text>
+<line x1="40.0" y1="666.0" x2="960.0" y2="666.0" stroke="#8a8f98" stroke-width="1.6" stroke-dasharray="9 7" stroke-linecap="round"/>
+<rect x="328.5" y="655.0" width="343.1" height="22.0" rx="4" fill="#fff"/>
+<text x="500.0" y="671.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="normal" fill="#5b6573" text-anchor="middle" font-style="italic">bulk files: same contract model, async lane</text>
+<line x1="116.0" y1="728.0" x2="355.2" y2="728.0" stroke="#c0397a" stroke-width="3" stroke-linecap="round"/>
+<polygon points="364.0,728.0 353.0,722.5 353.0,733.5" fill="#c0397a"/>
+<rect x="123.0" y="696.2" width="234.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="240.0" y="712.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">8. initiate_transfer (batch)</text>
+<line x1="376.0" y1="788.0" x2="615.2" y2="788.0" stroke="#c0397a" stroke-width="3" stroke-dasharray="10 6" stroke-linecap="round"/>
+<polygon points="624.0,788.0 613.0,782.5 613.0,793.5" fill="#c0397a"/>
+<rect x="345.5" y="756.2" width="309.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="500.0" y="772.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">9. signed package, sequence n, retried</text>
+<rect x="299.0" y="758.0" width="40.5" height="17.0" rx="8" fill="#fff" stroke="#9b3fb5" stroke-width="1.4"/>
+<text x="319.2" y="770.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="bold" fill="#9b3fb5" text-anchor="middle">ASYNC</text>
+<rect x="623.0" y="820.0" width="14.0" height="32.0" rx="4" fill="#c0397a" opacity="0.18"/>
+<line x1="623.0" y1="828.0" x2="604.0" y2="828.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="604.0" y1="828.0" x2="604.0" y2="844.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<line x1="604.0" y1="844.0" x2="614.8" y2="844.0" stroke="#c0397a" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="622.0,844.0 613.0,839.5 613.0,848.5" fill="#c0397a"/>
+<rect x="410.5" y="824.2" width="181.5" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="501.2" y="840.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">10. stored · Received</text>
+<line x1="884.0" y1="908.0" x2="644.8" y2="908.0" stroke="#c0397a" stroke-width="3" stroke-linecap="round"/>
+<polygon points="636.0,908.0 647.0,913.5 647.0,902.5" fill="#c0397a"/>
+<rect x="665.5" y="876.2" width="189.0" height="23.5" rx="11.75" fill="#c0397a"/>
+<text x="760.0" y="892.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#fff" text-anchor="middle">11. collects the batch</text>
+<rect x="680.9" y="914.0" width="158.3" height="17.0" rx="4" fill="#fff"/>
+<text x="760.0" y="927.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">poll or hook (change C5)</text>
+<line x1="40.0" y1="984.0" x2="90.0" y2="984.0" stroke="#5b6573" stroke-width="3" stroke-linecap="round"/>
+<polygon points="90.0,984.0 79.0,978.5 79.0,989.5" fill="#5b6573"/>
+<text x="98.0" y="988.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="start">sync: answer needed now</text>
+<line x1="280.0" y1="984.0" x2="330.0" y2="984.0" stroke="#5b6573" stroke-width="3" stroke-dasharray="10 6" stroke-linecap="round"/>
+<polygon points="330.0,984.0 319.0,978.5 319.0,989.5" fill="#5b6573"/>
+<text x="338.0" y="988.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="start">async: durable, ordered delivery</text>
+<line x1="560.0" y1="984.0" x2="610.0" y2="984.0" stroke="#5b6573" stroke-width="3" stroke-linecap="round"/>
+<polygon points="610.0,984.0 599.0,978.5 599.0,989.5" fill="#5b6573"/>
+<text x="618.0" y="988.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#6b7280" text-anchor="start">outside DX (UI, person)</text>
+<text x="40.0" y="1010.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#6b7280" text-anchor="start">Illustrative. Names and values are examples.</text>
+</svg>

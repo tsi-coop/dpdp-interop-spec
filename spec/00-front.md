@@ -5,11 +5,10 @@
 * **Date:** November 2026
 * **Status:** Open Community Reference Blueprint & Implementation Guide (Informational / Non-Notified)
 * **License:** CC-BY-4.0 (Specification) / Apache License 2.0 (Schemas & Reference Code)
-* **First Known Implementation:** `tsi-dpdp-cms` (`https://github.com/tsi-coop/tsi-dpdp-cms`)
 
 > **Solution design approach. Not legal advice.** This specification is a technical proposal prepared by a non-lawyer, and it has **not been reviewed by any legal professional**. When official interoperability standards or frameworks are released, this draft will be withdrawn in favour of them. References to the DPDP Act and Rules reflect the author's own reading of the published texts (the Rules were read from the Gazette notification G.S.R. 846(E), 13 Nov 2025) and may be incomplete or wrong. It is not issued, endorsed or reviewed by the Data Protection Board of India, MeitY or any government body, and implementing it does not make anyone compliant with the Act or Rules. Anyone relying on it for compliance, registration or product decisions should take their own legal advice. **Feedback and corrections are welcome, especially on legal interpretation**: please open an issue or pull request, and we will review and revise the draft in the open.
 
-> **Drafting status.** Statutory points marked **[LEGAL-REVIEW]** are the author's reading and have had no legal review; treat them as open questions and invite correction. Claims about `tsi-dpdp-cms` marked **[UNVERIFIED]** have not been checked against its source. A conformance verifier and vectors exist in `conformance/`, but no implementation has been run against them and none is claimed to conform.
+> **Drafting status.** Statutory points marked **[LEGAL-REVIEW]** are the author's reading and have had no legal review; treat them as open questions and invite correction. A standalone simulation (the three-CM demo) and conformance verifier with test vectors exist in `conformance/`, but no implementation has been run against them and none is claimed to conform.
 
 ---
 
@@ -31,8 +30,7 @@ This blueprint fills that gap. It defines a vendor-neutral technical architectur
 6. [Standardised Erasure & Legal Hold Protocol](06-standardised-erasure-legal-hold-protocol.md)
 7. [Security, Privacy & Audit Controls](07-security-privacy-audit-controls.md)
 8. [Standardised Enumerations & Error Codes](08-standardised-enumerations-error-codes.md)
-9. [Implementation Mapping (`tsi-dpdp-cms`)](09-implementation-mapping-tsi-dpdp-cms.md)
-10. [References](10-references.md)
+9. [References](09-references.md)
 
 ---
 

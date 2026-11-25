@@ -4,7 +4,7 @@
 
 > **Solution design approach, open for feedback.** This is a technical proposal, not legal advice, prepared by a non-lawyer, and it has not had legal review. When official interoperability standards or frameworks are released, this draft will be withdrawn in favour of them. Our reading of the DPDP Act and Rules may be wrong or incomplete. If you spot an error or have a different view, please open an issue or pull request (see [`CONTRIBUTING.md`](CONTRIBUTING.md)). We will review it and course-correct in the open. Do not rely on this for compliance decisions without your own legal advice.
 
-> **Status: early draft.** Not legal advice, not issued or endorsed by the Data Protection Board of India or any government body. Statutory citations are the author's reading and are pending legal review. A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: `tsi-dpdp-cms` implements none of the cross-CM requirements yet, and the three-CM demo (Nidhi, Kaveri, Tapti) runs over plaintext HTTP on localhost, without TLS or mTLS.
+> **Status: early draft.** Not legal advice, not issued or endorsed by the Data Protection Board of India or any government body. Statutory citations are the author's reading and are pending legal review. A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the three-CM demo (Nidhi, Kaveri, Tapti) runs over plaintext HTTP on localhost, without TLS or mTLS.
 >
 > The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope. See [`AA-lessons.md`](AA-lessons.md) for what we took from the Account Aggregator rollout and what the demo proves.
 
@@ -19,7 +19,6 @@ Without a shared wire protocol, every hospital, bank, and hotel integrating with
 `dpdp-interop-spec` proposes an open, federated blueprint (independent Consent Managers, no central hub in the message path, a shared registry as trust anchor) for how two Consent Managers discover each other, exchange signed Portable Consent Artefacts without access to personal data content, and propagate verifiable erasure receipts across downstream Data Processors.
 
 * **Status:** Community draft (v0.1 Early Draft, informational, non-notified; the wire protocol version string remains `1.0` (`/dpdp/v1`))
-* **First implementation being aligned:** [`tsi-dpdp-cms`](https://github.com/tsi-coop/tsi-dpdp-cms) (Apache 2.0). The alignment has not yet been verified.
 
 ---
 
@@ -39,14 +38,14 @@ Run `python3 conformance/run.py` for the verifier test vectors, `python3 conform
 ```text
 dpdp-interop-spec/
 ├── prep/NOTES.md               # Working notes; delete once migrated
-├── spec/                       # Spec per section (00-front … 10-references), requirements.json, TRACEABILITY.md
+├── spec/                       # Spec per section (00-front … 09-references), requirements.json, TRACEABILITY.md
 ├── schemas/                    # JSON Schemas (draft 2020-12): directory entry, PCA, consent event, requests, receipt, error
 ├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)
 ├── openapi/                    # OpenAPI 3.1 draft contract; bodies $ref the schemas
 ├── tools/                      # gen_examples.py (regenerate vectors), validate.py (schemas + signatures + hash chain)
 ├── conformance/                # verify.py (offline verifier), vectors/{valid,invalid}, run.py
 ├── demo/                       # Illustrative reference implementation + scenario runner (docker compose or local)
-└── (impl/ not planned: the demo is the reference; tsi-dpdp-cms adapter is a separate effort)
+└── (impl/ not planned: the demo is the reference)
 ```
 
 ---
@@ -57,7 +56,6 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 | Implementation | Role | License | Link | Conformance |
 | :--- | :--- | :--- | :--- | :--- |
-| `tsi-dpdp-cms` | Data Fiduciary CMS and multi-tenant Consent Manager | Apache 2.0 | [github.com/tsi-coop/tsi-dpdp-cms](https://github.com/tsi-coop/tsi-dpdp-cms) | Partial; see [TRACEABILITY](spec/TRACEABILITY.md) |
 | Illustrative reference (`demo/`) | All parties (principal's CM, fiduciary's CM, fiduciary, processors), in-memory | Apache 2.0 | [demo/](demo/) | Passes `conformance/`; no TLS/mTLS; not production code |
 
 *Building something aligned with `DPDP-REF-001`? Open a Pull Request to add it. New entries start as "Not yet assessed" until they are run against `conformance/`.*
@@ -66,7 +64,7 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 ## Reading the Draft
 
-Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Every MUST has a permanent ID such as `SIG-003`; see [`spec/TRACEABILITY.md`](spec/TRACEABILITY.md) for how each maps to schemas, tests and `tsi-dpdp-cms`. Topics: topology, handle resolution, PCA and event model, signing rules, erasure and legal hold. Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** are not yet verified.
+Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Every MUST has a permanent ID such as `SIG-003`; see [`spec/TRACEABILITY.md`](spec/TRACEABILITY.md) for how each maps to schemas and tests. Topics: topology, handle resolution, PCA and event model, signing rules, erasure and legal hold. Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** are not yet verified.
 
 ---
 

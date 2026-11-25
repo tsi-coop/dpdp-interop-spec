@@ -20,7 +20,7 @@ This is a **solution design approach**, not a legal opinion, and it has had **no
 
 ## How disagreements are decided
 
-* **Primary text wins.** The Act and Rules (and any Board notices) outrank commentary, blogs and this draft. Secondary sources are listed in `spec/10-references.md` §10.3 and are not authority.
+* **Primary text wins.** The Act and Rules (and any Board notices) outrank commentary, blogs and this draft. Secondary sources are listed in `spec/09-references.md` §9.3 and are not authority.
 * **Where the text is ambiguous**, we record the ambiguity as an open question in the spec (a `[LEGAL-REVIEW]` tag with the competing readings) instead of picking a side. A later authoritative source, such as a Board notice or a qualified legal review, settles it.
 * **Where the disagreement is technical**, we prefer what can be shown: a conformance vector, a demo step or a schema example.
 * The maintainers make the final call on this repository's content. If we decline a change, we explain why, and anyone can fork under the licences.

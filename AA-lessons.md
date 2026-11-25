@@ -84,7 +84,6 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 * **Only the erasure-directive hop is attested.** The receipt's return path (fiduciary → CM-B → CM-A) and the consent-delivery path (CM-A → CM-B → fiduciary) are not, so a delay on those hops is still not provable.
 * **A failed dispatch yields no attestation** (RLY-001): CM-A sees an error, but its own record of that failure is not a signed proof.
 * Timestamps are one-second resolution from each party's own clock (300 s skew tolerance): they show ordering, not precise latency.
-* Not implemented in `tsi-dpdp-cms` (see [TRACEABILITY](spec/TRACEABILITY.md)).
 
 ## 5. Downstream deletion and statutory retention
 
@@ -104,7 +103,21 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 
 **Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 24 vectors, including 6 for the relay attestation), `demo/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
 
-**Limits.** This is **v0.1, an early draft** (the wire protocol string is still `1.0`, `/dpdp/v1`). No CM has implemented it; `tsi-dpdp-cms` currently has 0 of the requirements fully implemented ([TRACEABILITY](spec/TRACEABILITY.md)). The demo has no TLS/mTLS (SEC-001) and is not production code. CI has not yet run on GitHub.
+**Limits.** This is **v0.1, an early draft** (the wire protocol string is still `1.0`, `/dpdp/v1`). No CM has implemented it. The demo has no TLS/mTLS (SEC-001) and is not production code. CI has not yet run on GitHub.
+
+## Counter-view: intermediaries add cost and friction
+
+The comparison with AA cuts both ways, and this note should say so. Press reporting on the AA rate card (see [Provenance](#provenance-of-the-aa-claims); not a primary source, and no figures from it are used here) shows the objection a reader may raise against any interoperable intermediary layer.
+
+* **A per-use charge can fall hardest on small-ticket credit.** Lenders of small loans screen several applicants for each loan they fund, so a uniform per-fetch fee is paid many times for each loan that earns revenue. Their concern is thin margins, and possibly higher borrower rates.
+* **Data providers bear real costs.** The AA side argues that banks shared data free at the start to build the network, that this was never promised to stay free, and that providers pay to deliver it.
+* **Governance of the price matters.** Pricing was set by an industry committee, with a review promised after launch; small-ticket lenders asked for wider consultation.
+
+**What this means for this spec (limits of the lesson, not new requirements).**
+* The spec carries **consent and erasure evidence, not data fetches**. There is no data provider whose data is being priced, and verification is offline, so no per-verification toll is built in. That does not mean the network is free to run: someone must fund the registry, the Consent Managers and the nodes.
+* The protocol **must not depend on any commercial model**, and must never let a payment lapse strand a principal's consent records (parked: CM lapse and migration).
+* The Rules, as we read the Gazette text, say nothing about what a Consent Manager may charge, and require it to act in a fiduciary capacity towards the Data Principal and to avoid conflicts of interest with Data Fiduciaries (First Schedule Part B items 8 to 10). How a CM is paid, and by whom, sits close to that duty. **[LEGAL-REVIEW]**
+* Pricing is out of scope for the spec. Internal working notes are kept outside the published documents.
 
 ## Open gaps
 
@@ -113,6 +126,7 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 3. **Two fiduciaries on one principal** (lesson 3): extend the demo.
 4. **CM migration / handle portability** (lesson 3): not specified.
 5. **TLS/mTLS** (SEC-001): not exercised in the demo; the three-CM demo runs over plaintext HTTP on localhost.
+6. **Who funds the network, and what happens to records if a CM stops being paid** (see the counter-view above): not specified, deliberately; the protocol must not depend on a commercial model.
 
 ## Provenance of the AA claims
 
@@ -124,3 +138,4 @@ Checked by web search on 2026-11-22:
 * **Secondary source only:** ReBIT API specs on 14 October 2026 and a readiness date of 1 December 2026 against a 31 December 2026 target ([corporateprofessionals.com](https://www.corporateprofessionals.com/?p=11741)).
 * **Not confirmed by me, supplied in the brief as primary-sourced:** RBI Press Release 2026-2027/1265, Sahamati circular `Sahamati/Circular/Interop/2026-10/2`, and the August 2026 figures (81 of 176 FIPs, 46%, with three or fewer AAs; 566 million consents; 338 million linked accounts). Link the primary documents before citing any of them.
 * **Dropped:** "17 AAs / 170+ institutions", "five years later", and the "November 2026 customer-choice guidelines". No source found.
+* **Secondary source only (pricing):** press report on the AA rate card and small-ticket lenders' objections, Elets BFSI, 25 Nov 2026 ([article](https://bfsi.eletsonline.com/sahamati-account-aggregator-fees/)). Used only for the qualitative counter-view above. No figure from it appears in this repo's published documents; find the Sahamati or RBI primary source first.

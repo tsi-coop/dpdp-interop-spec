@@ -1,300 +1,196 @@
 {
-  "tsi_dpdp_cms_ref": "tsi-coop/tsi-dpdp-cms @ 959eb54 (2026-11-18); read by keyword search over src/, docs/, db/, not a full code review",
-  "status_legend": {
-    "IMPLEMENTED": "Behaviour present as specified",
-    "PARTIAL": "Related capability exists but differs from, or covers only part of, the requirement",
-    "NOT_IMPLEMENTED": "No evidence found",
-    "UNVERIFIED": "Not yet checked",
-    "N/A": "Not testable as code (editorial or deployment-level)"
-  },
   "map": {
     "PRI-001": {
       "schema": "",
-      "test": "",
-      "impl": "PARTIAL",
-      "evidence": "Per-fiduciary record/withdraw/history in service/v1/Consent.java, Wallet.java; no cross-fiduciary handle."
+      "test": ""
     },
     "PRI-002": {
       "schema": "common#/$defs/handle, opaqueSubjectToken; additionalProperties:false on all schemas",
-      "test": "examples/invalid/pca-payload__pii-extra-field.json",
-      "impl": "PARTIAL",
-      "evidence": "Docs advise opaque principal IDs; gaps.md notes principal IDs are stored as plain text."
+      "test": "examples/invalid/pca-payload__pii-extra-field.json"
     },
     "PRI-003": {
       "schema": "pca-payload, consent-event, erasure-receipt",
-      "test": "tools/validate.py (signatures + chain)",
-      "impl": "PARTIAL",
-      "evidence": "Hash-chained audit ledger (util/AuditChain.java, db/18) is internal; no signed portable artefacts."
+      "test": "tools/validate.py (signatures + chain)"
     },
     "PRI-004": {
       "schema": "erasure-receipt (status/hold rules)",
-      "test": "examples/invalid/erasure-receipt__full-but-holds-present.json",
-      "impl": "PARTIAL",
-      "evidence": "Time-bound legal holds with reason (util/LegalHoldRules.java, Compliance place_legal_hold); holds are per principal/purpose, not per data category with a statutory code."
+      "test": "examples/invalid/erasure-receipt__full-but-holds-present.json"
     },
     "DIR-001": {
       "schema": "common#/$defs/handle",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No handle or directory lookup found."
+      "test": ""
     },
     "DIR-002": {
       "schema": "",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No registry snapshot logic found."
+      "test": ""
     },
     "DIR-003": {
       "schema": "cm-directory-entry",
-      "test": "examples/cm-directory-entry.json",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No /.well-known/dpdp-cm endpoint found (framework/DnsVerifier.java mentions well-known for another purpose; not checked)."
+      "test": "examples/cm-directory-entry.json"
     },
     "DIR-004": {
       "schema": "cm-directory-entry (status enum, date-time)",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "As DIR-003."
+      "test": ""
     },
     "DIR-005": {
       "schema": "error (ERR_CM_NOT_REGISTERED)",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No CM-to-CM routing found."
+      "test": ""
     },
     "BLD-001": {
       "schema": "all schemas (closed object shapes)",
-      "test": "examples/invalid/pca-payload__pii-extra-field.json",
-      "impl": "UNVERIFIED",
-      "evidence": ""
+      "test": "examples/invalid/pca-payload__pii-extra-field.json"
     },
     "BLD-002": {
       "schema": "",
-      "test": "",
-      "impl": "UNVERIFIED",
-      "evidence": "Docs/LOG_RETENTION.md not yet reviewed."
+      "test": ""
     },
     "BLD-003": {
       "schema": "",
-      "test": "",
-      "impl": "N/A",
-      "evidence": "Deployment/architecture rule."
+      "test": ""
     },
     "STA-001": {
       "schema": "consent-event (type, seq, chain rules)",
-      "test": "examples/consent-event__*.json",
-      "impl": "PARTIAL",
-      "evidence": "Consent records record the earlier record they replace (db/21, Consent.java); state is not derived from signed events."
+      "test": "examples/consent-event__*.json"
     },
     "PCA-001": {
       "schema": "pca-payload",
-      "test": "examples/pca-payload.json; tools/validate.py",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No signed PCA JWS found."
+      "test": "examples/pca-payload.json; tools/validate.py"
     },
     "SIG-001": {
       "schema": "",
-      "test": "tools/validate.py (EdDSA only)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "JWTUtil.java uses HS256 for operator tokens; webhooks use HMAC-SHA256 (framework/WebhookDispatcher.java)."
+      "test": "tools/validate.py (EdDSA only)"
     },
     "SIG-002": {
       "schema": "",
-      "test": "tools/validate.py (kid lookup)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No JWKS found."
+      "test": "tools/validate.py (kid lookup)"
     },
     "SIG-003": {
       "schema": "",
-      "test": "tools/gen_examples.py (JCS subset)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No RFC 8785 canonicalisation found."
+      "test": "tools/gen_examples.py (JCS subset)"
     },
     "SIG-004": {
       "schema": "pca-payload (iat/nbf/exp)",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": ""
+      "test": ""
     },
     "SIG-005": {
       "schema": "",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No JWKS publication found."
+      "test": ""
     },
     "SIG-006": {
       "schema": "",
-      "test": "",
-      "impl": "PARTIAL",
-      "evidence": "Append-only hash-chained audit ledger exists (db/18, AuditChain.java); stores its own records, not signed PCAs/events."
+      "test": ""
     },
     "EVT-001": {
       "schema": "consent-event",
-      "test": "examples/invalid/consent-event__*.json; tools/validate.py (chain)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": ""
+      "test": "examples/invalid/consent-event__*.json; tools/validate.py (chain)"
     },
     "FLO-001": {
       "schema": "artefact-delivery",
-      "test": "examples/artefact-delivery.json",
-      "impl": "UNVERIFIED",
-      "evidence": ""
+      "test": "examples/artefact-delivery.json"
     },
     "ERQ-001": {
       "schema": "erasure-request",
-      "test": "examples/erasure-request.json",
-      "impl": "PARTIAL",
-      "evidence": "Withdrawal triggers background purge (ces/, Wallet.java comment); not checked for immediacy."
+      "test": "examples/erasure-request.json"
     },
     "HLD-001": {
       "schema": "erasure-receipt (purged_categories)",
-      "test": "",
-      "impl": "PARTIAL",
-      "evidence": "Purge workflows exist (Compliance.java); category-level split not verified."
+      "test": ""
     },
     "HLD-002": {
       "schema": "erasure-receipt (retained_under_legal_hold)",
-      "test": "examples/erasure-receipt.json",
-      "impl": "PARTIAL",
-      "evidence": "Time-bound holds with written reason; no statutory code or retain_until-by-category found."
+      "test": "examples/erasure-receipt.json"
     },
     "FAN-001": {
       "schema": "",
-      "test": "",
-      "impl": "PARTIAL",
-      "evidence": "Purge webhook dispatch (framework/WebhookDispatcher.java)."
+      "test": ""
     },
     "FAN-002": {
       "schema": "erasure-receipt (processor_acks)",
-      "test": "examples/invalid/erasure-receipt__confirmed-without-ack.json",
-      "impl": "PARTIAL",
-      "evidence": "Processors confirm via update_purge_status with a claimed record count (Compliance.java); acknowledgements are not signed."
+      "test": "examples/invalid/erasure-receipt__confirmed-without-ack.json"
     },
     "FAN-003": {
       "schema": "erasure-receipt (INCOMPLETE_PROCESSOR_UNCONFIRMED)",
-      "test": "",
-      "impl": "PARTIAL",
-      "evidence": "Webhook retries with backoff then FAILED and audited (WebhookDispatcher.java); no incomplete-receipt state."
+      "test": ""
     },
     "RCP-001": {
       "schema": "erasure-receipt",
-      "test": "examples/erasure-receipt.json",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No signed receipt found."
+      "test": "examples/erasure-receipt.json"
     },
     "SEC-001": {
       "schema": "",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No mTLS found."
+      "test": ""
     },
     "SEC-002": {
       "schema": "openapi (X-Request-ID, X-Timestamp)",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "Headers not found."
+      "test": ""
     },
     "SEC-003": {
       "schema": "",
-      "test": "",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No handle endpoints."
+      "test": ""
     },
     "ENU-001": {
       "schema": "",
-      "test": "",
-      "impl": "N/A",
-      "evidence": "Editorial: legal hold codes need legal review."
+      "test": ""
     },
     "RCP-002": {
       "schema": "erasure-receipt (iss)",
-      "test": "tools/validate.py; conformance/verify.py (ack iss)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No signed receipts or JWKS found."
+      "test": "tools/validate.py; conformance/verify.py (ack iss)"
     },
     "DIR-006": {
       "schema": "registry-snapshot",
-      "test": "demo (registry + resolve_cm)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+      "test": "demo (registry + resolve_cm)"
     },
     "DIR-007": {
       "schema": "",
-      "test": "demo (CM-A resolves intermediary_cm_id)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+      "test": "demo (CM-A resolves intermediary_cm_id)"
     },
     "FLO-002": {
       "schema": "consent-request (purposes, retention)",
-      "test": "demo",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+      "test": "demo"
     },
     "FLO-003": {
       "schema": "consent-request",
-      "test": "demo",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+      "test": "demo"
     },
     "FLO-004": {
       "schema": "consent-denial; artefact-delivery",
-      "test": "demo (denial step)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+      "test": "demo (denial step)"
     },
     "FAN-004": {
       "schema": "processor-erasure-request",
-      "test": "demo (processor stubs)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "Purge webhooks exist (WebhookDispatcher.java) but with a different body and HMAC signing."
+      "test": "demo (processor stubs)"
     },
     "FAN-005": {
       "schema": "processor-ack",
-      "test": "conformance/verify.py (acks)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+      "test": "conformance/verify.py (acks)"
     },
     "RCP-003": {
       "schema": "erasure-receipt (receipt_seq, prev_receipt_sha256)",
-      "test": "conformance vectors (receipt chain)",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No evidence found; tsi-dpdp-cms has no equivalent."
+      "test": "conformance vectors (receipt chain)"
     },
     "RLY-001": {
       "schema": "openapi (POST /erasure/request 202 body)",
-      "test": "demo step 11",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No relay attestation found."
+      "test": "demo step 11"
     },
     "RLY-002": {
       "schema": "relay-attestation",
-      "test": "conformance/vectors/invalid/relay-*.json",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No relay attestation found."
+      "test": "conformance/vectors/invalid/relay-*.json"
     },
     "RLY-003": {
       "schema": "relay-attestation",
-      "test": "conformance/vectors/invalid/relay-received-before-withdrawal.json; demo step 11",
-      "impl": "NOT_IMPLEMENTED",
-      "evidence": "No relay attestation found."
+      "test": "conformance/vectors/invalid/relay-received-before-withdrawal.json; demo step 11"
     },
     "FAN-006": {
       "schema": "processor-erasure-pending",
-      "test": "examples/processor-erasure-pending.json; examples/invalid/processor-erasure-pending__pii-user-id.json",
-      "impl": "PARTIAL",
-      "evidence": "Processors poll for purge requests with list_purge_requests (docs/api/openapi.yaml at 908e437); body, fields and paging differ from the spec."
+      "test": "examples/processor-erasure-pending.json; examples/invalid/processor-erasure-pending__pii-user-id.json"
     },
     "FAN-007": {
       "schema": "processor-ack",
-      "test": "conformance/verify.py (acks)",
-      "impl": "PARTIAL",
-      "evidence": "Processors write the outcome back with update_purge_status (ownership checked, final states); the outcome is not a signed JWS."
+      "test": "conformance/verify.py (acks)"
     },
     "FAN-008": {
       "schema": "processor-erasure-pending (closed item shape)",
-      "test": "examples/invalid/processor-erasure-pending__pii-user-id.json",
-      "impl": "PARTIAL",
-      "evidence": "Results are scoped to the calling App by API key; payload fields were not checked against the opaque-token rule; replay headers not found."
+      "test": "examples/invalid/processor-erasure-pending__pii-user-id.json"
     }
   }
 }

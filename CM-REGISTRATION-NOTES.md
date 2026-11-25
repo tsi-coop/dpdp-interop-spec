@@ -1,6 +1,6 @@
 # Consent Manager registration: notes from secondary sources
 
-> **Status: working note, not normative.** Sources are blogs and trade press (see [spec/10-references.md](spec/10-references.md) §10.3). Everything marked **[VERIFY]** must be checked against the DPDP Act 2023 and the DPDP Rules 2025 (G.S.R. 846(E)) before it goes anywhere near the spec. Read on 2026-11-23.
+> **Status: working note, not normative.** Sources are blogs and trade press (see [spec/09-references.md](spec/09-references.md) §9.3). Everything marked **[VERIFY]** must be checked against the DPDP Act 2023 and the DPDP Rules 2025 (G.S.R. 846(E)) before it goes anywhere near the spec. Read on 2026-11-23.
 
 ## VERIFIED against the Gazette text (G.S.R. 846(E), 13 Nov 2025; `prep/DPDP_Rules_2025_English_only.pdf`)
 

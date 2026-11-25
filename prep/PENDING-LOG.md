@@ -115,6 +115,10 @@ Gazette basis (author's reading, **[LEGAL-REVIEW]**): Rule 14(2) and 14(4): acce
 - [ ] Decide whether rights records are in the PoC (Q14); suggestion: after phase 3.
 - [x] **Correction to section F:** the FRS post said the (draft) Rules gave CMs no grievance duty. Rule 14(3) of the final Rules applies a grievance system to Consent Managers. The spec still has no grievance flow. (Still check the rest of the "CM obligations" item against the final Rules.)
 
+## J. Whitepaper written as the release text (2026-11-25)
+
+- [ ] `WHITEPAPER-DRAFT.md` and `SYSTEM-DESIGN.md` now describe DX Node, the spec and the tools as complete. Every claim that is not yet true is tracked in `WHITEPAPER-GAPS.md`. Close the gaps, then cross-check the whitepaper against that register before release.
+
 ## Log
 
 | Date | Entry |
@@ -127,3 +131,5 @@ Gazette basis (author's reading, **[LEGAL-REVIEW]**): Rule 14(2) and 14(4): acce
 | 2026-11-25 | Added section H: AA rate card note from the author; source link read and recorded. Nothing committed. |
 | 2026-11-25 | Added AA pricing counter-view to `AA-lessons.md` (qualitative) and `prep/AA-PRICING-ANALYSIS.md` (internal). Not for the whitepaper. Nothing committed. |
 | 2026-11-25 | Added section I and `SYSTEM-DESIGN.md` 4.7 (renewal, nominee, access, correction, grievance). Nothing committed. |
+| 2026-11-25 | Rewrote `WHITEPAPER-DRAFT.md` as release text (no draft banner, nothing described as missing). Added `prep/WHITEPAPER-GAPS.md` with the gaps removed from it. Nothing committed. |
+| 2026-11-25 | Rewrote `SYSTEM-DESIGN.md` as release text (v0.1). Spikes, review gate, phasing, open questions and parked items moved to `WHITEPAPER-GAPS.md` section H. Nothing committed. |

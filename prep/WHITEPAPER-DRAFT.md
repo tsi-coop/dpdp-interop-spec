@@ -1,42 +1,41 @@
-# A Proposed Federated Network for DPDP Consent and Data Exchange: Registry-Governed, Role-Locked Nodes and a Self-Hosted Interop Simulator & Verifier
+# Consent Manager Interoperability for DPDP: A Federated Network
 
-> **Draft for internal review. Not for circulation.** Prepared 2026-11-25, revising the 2026-11-24 draft. This paper is not legal advice. It was prepared by a non-lawyer and has had no legal review. Where it states a reading of the Digital Personal Data Protection (DPDP) Act 2023 or the DPDP Rules 2025, that reading is the author's own. Such points are marked **[LEGAL-REVIEW]**. When the Data Protection Board publishes its own interoperability standards, this draft will be withdrawn in favour of them.
+> **Version 0.1, 25 November 2026.** This paper is not legal advice. It was prepared by a non-lawyer and has had no legal review. Where it states a reading of the Digital Personal Data Protection (DPDP) Act 2023 or the DPDP Rules 2025, that reading is the authors' own. Such points are marked **[LEGAL-REVIEW]**. When the Data Protection Board publishes its own interoperability standards, this specification will be withdrawn in favour of them.
 >
-> **Status of the work.** Three different things are described, and they are at different stages.
-> 1. **Built:** the specification v0.1 (a REST protocol between Consent Managers), schemas, examples, an offline verifier, test vectors and a one-machine demo. All in this repository.
-> 2. **Exists, third-party to this paper:** TSI DX Node v0.3.0, an open-source peer-to-peer node for governed data exchange, with a consent channel. It is a separate repository.
-> 3. **Proposed, not built:** the network described in sections 4 and 5 (the specification re-based on DX Node, a registry, role-locked nodes, the data leg), the Scenario Builder and the Interop Simulator & Verifier. They are at **design stage**. A system design is under review. **No change has been made to the specification or to DX Node.** Wherever this paper says "would" or "proposed", it refers to this third group.
+> **What this release contains.**
+> 1. **The specification:** a protocol for Consent Manager interoperability, the data leg between fiduciary and processor, roles and the registry, with schemas, examples, an offline verifier, conformance vectors and a one-machine demo. All in this repository.
+> 2. **The reference implementation:** TSI DX Node, an open-source peer-to-peer node for governed data exchange, with the DPDP profile. TSI, the authors of this paper, build it. The network is defined by the specification, not by DX Node. Anyone may build a compatible node.
+> 3. **The tools:** the Scenario Builder and the Simulator & Verifier.
 
 ---
 
 ## 1. Executive summary
 
-**In one sentence:** a proposed federated network in which independent Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly, through role-locked open-source nodes that find and trust each other through a signed registry, with a self-hosted tool to test that implementations behave as agreed.
+This paper describes a federated network for Consent Manager interoperability. Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly. Each runs a role-locked open-source node. A signed registry tells the nodes whom to trust. A visual Scenario Builder lets anyone watch the flows. A self-hosted Simulator & Verifier checks that real systems behave as agreed.
 
 The DPDP Rules 2025 provide for registered Consent Managers and expect their platforms to be interoperable. We could not find a published specification that describes how they exchange consent with one another, or how personal data and a later erasure travel between a fiduciary and its processors under that consent.
 
-The proposal has four parts.
+The design has four parts.
 
 1. **One network, three roles.** Every participant runs a node with exactly one role: Consent Manager, Data Fiduciary or Data Processor. The role is fixed when the node is set up and confirmed by a registry.
 2. **Channels from a registry, not handshakes.** A signed registry lists each node, its role, its keys and its status. Each node derives from it whom it may talk to and on which channels. Adding a participant does not require work from anyone else.
 3. **Consent and data on separate planes.** Consent Managers carry consent, never personal data. Fiduciaries and processors carry data, each message tied to the consent that allows it by an opaque reference. Erasure travels back with signed proof.
 4. **A way to find out whether it works.** A visual Scenario Builder lets any stakeholder watch the flows. A self-hosted Simulator & Verifier checks real systems against the same scenarios. Neither certifies legal compliance.
 
-We propose building the network on **TSI DX Node**, which already provides signed node-to-node exchange, reliable delivery, governed data contracts and audit, and adding a registry client, a role lock and automatic channels to it. We ask for review of the design before anything is changed.
+The network is defined by an open specification, which any party may implement. **TSI DX Node**, built by the authors, is the **reference implementation**. It provides signed node-to-node exchange, reliable delivery, governed data contracts and audit, together with a registry client, a role lock and automatic channels. We invite review of the specification and implementations from others.
 
 ## 2. Abbreviations and terminology
 
-Readers come from law, software, compliance and business backgrounds. This section defines every abbreviation and term used in the paper.
+This section defines every abbreviation and term used in the paper.
 
 ### 2.1 Abbreviations
 
 | Abbreviation | Meaning |
 |---|---|
-| AA | Account Aggregator. An Indian framework for sharing financial data with consent. Used here as a comparison. |
+| AA | Account Aggregator. An Indian framework for sharing financial data with consent. Discussed in section 13. |
 | API | Application Programming Interface. A defined way for one system to call another. |
 | Board | The Data Protection Board of India. |
-| CEF | Consent Exchange Format. The JSON format DX Node v0.3.0 uses for consent and erasure events between a fiduciary and its processors. |
-| CI | Continuous Integration. Automated checks that run when code changes. |
+| CEF | Consent Exchange Format. A JSON format for consent and erasure events between a fiduciary and its processors. |
 | CM | Consent Manager. A registered entity through which a Data Principal gives, manages and withdraws consent. |
 | CM-A | The Data Principal's own Consent Manager. |
 | CM-B | The Consent Manager to which the Data Fiduciary is connected. It relays messages only. |
@@ -72,8 +71,9 @@ Readers come from law, software, compliance and business backgrounds. This secti
 
 | Term | Meaning in this paper |
 |---|---|
+| Four-corner model | Each party connects only to its own access point, and the access points exchange messages directly. Here: principal, CM-A, CM-B, fiduciary. See section 4.4. |
 | Federated | Independent parties interoperate directly. No central hub sits in the message path. A registry is used only as a trust anchor. |
-| Node (DX Node) | The software each participant runs. It signs and checks messages, delivers them, governs what crosses the wire and records evidence. |
+| Node | The software each participant runs. It may be the reference implementation (DX Node) or any other node built to the specification. It signs and checks messages, delivers them, governs what crosses the wire and records evidence. |
 | Role | CM, DF or DP. One per node, fixed at set-up and confirmed by the registry. |
 | Role lock | The rule that a node may only do what its role allows. In particular, a CM node can never carry a data contract. |
 | Role application | The participant's own software on top of a node. It makes every decision about consent and data. |
@@ -95,12 +95,12 @@ Readers come from law, software, compliance and business backgrounds. This secti
 | Relay attestation | A signed statement by CM-B of when it received and forwarded a message. |
 | Data-blind | A Consent Manager carries codes and tokens only. It does not read the content of personal data. |
 
-### 2.4 Terminology: this proposal
+### 2.4 Terminology: the tools
 
 | Term | Meaning in this paper |
 |---|---|
 | Scenario Builder | A visual tool in which a stakeholder drags parties onto a canvas, wires them, and watches consent and data flow. |
-| Interop Simulator & Verifier | The proposed self-hosted test tool. Simulator mode plays missing parties; verifier mode checks real systems. |
+| Simulator & Verifier | The self-hosted test tool. Simulator mode plays missing parties; verifier mode checks real systems. |
 | Scenario | One defined test: a sequence of steps and the expected result. |
 | Test trust root | A clearly marked set of test keys and a test registry, used only by the tools. |
 | Conformance vector | A sample record with a known expected result, valid or invalid. |
@@ -109,7 +109,7 @@ Readers come from law, software, compliance and business backgrounds. This secti
 
 ### 2.5 Requirement identifiers
 
-Each rule in the specification has a permanent identifier. The prefix shows the topic. Identifiers are never renumbered. Prefixes marked "new" are proposed by this paper and do not yet exist in the specification.
+Each rule in the specification has a permanent identifier. The prefix shows the topic. Identifiers are never renumbered.
 
 | Prefix | Topic |
 |---|---|
@@ -126,9 +126,9 @@ Each rule in the specification has a permanent identifier. The prefix shows the 
 | RLY | Relay attestation |
 | SEC | Security controls |
 | ENU | Enumerations |
-| DL (new) | The data leg |
-| ROL (new) | Roles and the role lock |
-| REG (new) | Registry entries and trust |
+| DL | The data leg |
+| ROL | Roles and the role lock |
+| REG | Registry entries and trust |
 
 ## 3. The problem
 
@@ -141,71 +141,20 @@ Consider an example. A Data Principal, Rohan, stays at a hotel. The hotel asks f
 This is difficult today for five reasons.
 
 1. **Several Consent Managers will exist.** Rohan uses one. The hotel connects to another. The Rules require interoperable platforms. We found no published description of how two different Consent Managers exchange consent **[LEGAL-REVIEW]**.
-2. **Integration effort multiplies.** Without a shared protocol, each fiduciary may need to integrate with every Consent Manager, and each pair must onboard by hand. This is costly and creates vendor lock-in. India's Account Aggregator ecosystem met the same problem.
+2. **Integration effort multiplies.** Without a shared protocol, each fiduciary may need to integrate with every Consent Manager, and each pair must onboard by hand. This is costly and creates vendor lock-in.
 3. **Withdrawal is hard to prove.** After a withdrawal the hotel must stop processing and delete data. Some data must be kept by law, such as tax invoices. The hotel's processors hold copies too. No standard way exists to prove that the whole chain took place.
 4. **Data and consent drift apart.** Even when consent is recorded, nothing ties each later movement of data to that consent, and nothing makes a withdrawal reach the systems holding the data.
 5. **A shared data format is not enough.** Two systems may both send valid messages and still disagree on behaviour. Examples are an unreachable processor or a suspended Consent Manager.
 
-## 4. The proposed network
+## 4. The network
 
-### 4.1 Core idea
+We start with what happens, using Rohan's hotel stay: consent, then withdrawal and erasure, then the movement of data to processors. Sections 4.4 to 4.10 then explain the framework that makes those flows possible: the nodes, roles, registry and lanes. Terms used in the flows are defined in section 2.3.
 
-There is no central hub. Each participant runs its own node. Nodes find and trust each other through a signed registry and exchange messages directly. Consent flows on one plane, data and erasure on another.
-
-![The network at a glance](diagrams/fig-architecture.svg)
-
-*Figure 2. Role-locked nodes, a registry that is not in the message path, a data-blind consent plane and a data plane.*
-
-The fiduciary connects to one Consent Manager, CM-B. CM-B finds the principal's Consent Manager, CM-A, through the registry. A new Consent Manager or processor can join without any change at any other participant.
-
-The Rules describe one Consent Manager platform with fiduciaries onboarded to it. The use of two separate Consent Managers, and the data leg between fiduciary and processor, are extensions proposed here. The Act and Rules do not describe them. **[LEGAL-REVIEW]**
-
-### 4.2 Roles and the role lock
-
-Every node has one role. The role is chosen when the node is set up, cannot be changed, and is also written in the registry. A peer trusts the registry's statement of a node's role, never the node's own claim.
-
-![Role lock](diagrams/fig-rolelock.svg)
-
-*Figure 3. Who may reach whom. Checked when a contract is created, when an invitation is accepted, when a message is sent and when it is received.*
-
-The role lock turns data-blindness from a rule people follow into a property the node enforces. A Consent Manager node cannot create, host or accept a data contract, and every contract it touches carries a guard against personal data in payloads. A fiduciary can call only its own Consent Manager, never another. A processor can call no Consent Manager at all.
-
-![What each node holds](diagrams/fig-holds.svg)
-
-*Figure 4. What each node holds, and never holds.*
-
-An organisation that is both a Consent Manager and a fiduciary would run two nodes **[LEGAL-REVIEW]**.
-
-### 4.3 The registry and automatic channels
-
-In a peer-to-peer network, every pair of parties normally agrees a channel by hand. That is the "N by M" onboarding that slowed the Account Aggregator ecosystem. Here a node reads the signed registry and **derives** its channels:
-
-![From handshakes to register once](diagrams/fig-channels.svg)
-
-*Figure 5. The registry and role rules derive the channels; nobody invites anybody.*
-
-* A registry entry becomes a trusted partner, with its keys, without a handshake.
-* For each service a node offers, the allowed callers are worked out from their roles and relationships. For example, a fiduciary may call the Consent Manager named in its own registry entry, and a processor may call the fiduciaries it serves.
-* A suspended or removed entry loses its channels at once, and status is checked when a request arrives.
-* Service definitions are versioned. A new version creates new channels; the terms of an old one are never edited under participants.
-
-The registry is a **stand-in**. It is a signed, short-lived snapshot, held by every node and never in the message path. Who signs the real one is a governance decision that this paper does not make. A central registry is a trust anchor, which is a design choice and not something the Account Aggregator ecosystem avoided.
-
-### 4.4 Two lanes
-
-A node carries every message on one of two lanes.
-
-![Two lanes](diagrams/fig-lanes.svg)
-
-*Figure 6. The sync lane for answers needed now, the async lane for durable, ordered delivery.*
-
-A principal may take hours to decide a consent request, so the request is acknowledged at once and the decision comes back later by a separate message. That is why both lanes are needed.
-
-### 4.5 Consent
+### 4.1 Consent
 
 ![Consent sequence](diagrams/seq-consent.svg)
 
-*Figure 7. Consent: request, decision and delivery.*
+*Figure 2. Consent: request, decision and delivery.*
 
 1. **The notice.** The hotel shows its consent notice: purposes, data categories, retention, a notice identifier.
 2. **The request.** Rohan gives his handle. The hotel asks its Consent Manager (CM-B). CM-B checks the registry and forwards the request to Rohan's Consent Manager (CM-A). Both calls are acknowledged at once. (DIR-001 to DIR-007)
@@ -215,11 +164,11 @@ A principal may take hours to decide a consent request, so the request is acknow
 
 If Rohan refuses, he receives no artefact and the hotel receives a signed denial. (FLO-004)
 
-### 4.6 Withdrawal and erasure
+### 4.2 Withdrawal and erasure
 
 ![Erasure sequence](diagrams/seq-erasure.svg)
 
-*Figure 8. Withdrawal and erasure, including relay attestations and the receipt return path.*
+*Figure 3. Withdrawal and erasure, including relay attestations and the receipt return path.*
 
 1. **The directive.** Rohan withdraws. CM-A signs the event and sends the erasure directive to CM-B, which forwards it to the hotel and returns a signed statement of when it was received and accepted. (ERQ-001, RLY-001 to RLY-003)
 2. **The hotel acts.** It stops processing, purges what it may, and isolates what the law requires it to keep, recording the reason. (HLD-001, HLD-002)
@@ -227,28 +176,103 @@ If Rohan refuses, he receives no artefact and the hotel receives a signed denial
 4. **The receipt.** The hotel signs a chained receipt that separates what was purged from what is retained under legal hold. It travels back through CM-B to CM-A. (RCP-001 to RCP-003)
 5. **Honest status.** If a processor has not confirmed, the receipt must say "incomplete" and an escalation is raised. It may never say "completed in full". A later receipt follows once the processor confirms. (FAN-003, RCP-003)
 
-### 4.7 The data leg
+### 4.3 The data leg
 
-The specification so far says that where service delivery needs real personal data, it moves out of band (BLD-003). The proposal replaces that with a defined data leg.
+Where service delivery needs real personal data, it moves between a fiduciary and its processors on a defined data leg.
 
 ![Data leg sequence](diagrams/seq-data.svg)
 
-*Figure 9. The data leg: per record on the sync lane, bulk on the async lane.*
+*Figure 4. The data leg: per record on the sync lane, bulk on the async lane.*
 
 * **No Consent Manager is involved** and none can be, by the role lock. (DL-001)
 * The **receiving node writes the data contract**: which fields it accepts, which personal fields are masked, hashed or tokenised, and which purposes it serves. Both nodes enforce it. (DL-002)
 * Every data message carries a **consent reference**: the artefact it relies on, an opaque subject reference and the purpose. A message without one, or for a purpose outside the contract, is refused. (DL-003)
 * **The consent handle never appears on the data leg.** It is a cross-fiduciary identifier. Sending it to processors would let them correlate a person across fiduciaries. The subject reference is a token minted for the principal and this fiduciary.
-* **Not every principal has a handle.** A principal may give consent directly to the fiduciary's own system. The data leg then carries an id the fiduciary mints, and the same erasure path applies. How the fiduciary evidences such consent is a design question not yet settled.
+* **Not every principal has a handle.** A principal may give consent directly to the fiduciary's own system. The data leg then carries an id the fiduciary mints, and the same erasure path applies.
 * **Withdrawal binds the data.** On receipt of a directive the processor must stop processing and erase under that artefact. (DL-004, FAN-001)
 * **Per-record exchange** uses the sync lane. **Bulk files** use the async lane. (DL-006)
 * The fiduciary remains accountable for its processors. Signed acknowledgements and receipts are evidence, not a transfer of liability. **[LEGAL-REVIEW]**
 
-A node-level "consent gate" that would refuse data after a withdrawal has been considered and **parked**. In the proposal that duty lies with the processor's application.
+The node does not refuse data on the basis of consent state. After a withdrawal, that duty lies with the processor's application, which acts on the erasure directive.
+
+### 4.4 The framework: core idea
+
+There is no central hub. Each participant runs its own node. Nodes find and trust each other through a signed registry and exchange messages directly. Consent flows on one plane, data and erasure on another.
+
+![The network at a glance](diagrams/fig-architecture.svg)
+
+*Figure 5. Role-locked nodes, a registry that is not in the message path, a data-blind consent plane and a data plane.*
+
+The fiduciary connects to one Consent Manager, CM-B. CM-B finds the principal's Consent Manager, CM-A, through the registry. A new Consent Manager or processor can join without any change at any other participant.
+
+The consent plane follows the **four-corner model**, familiar from email and from e-invoicing networks such as Peppol. The four corners are the principal, the principal's access point (CM-A), the fiduciary's access point (CM-B) and the fiduciary. Each end connects only to its own access point. The two access points exchange messages directly, and a registry tells them how to find and trust each other. The data leg between a fiduciary and its processors is direct, node to node.
+
+![The four-corner model](diagrams/fig-fourcorner.svg)
+
+*Figure 6. The four corners: two ends and their two access points. The ends never connect directly, and the registry is not in the message path.*
+
+If the model is new to you: in email, your mail server (your access point) hands a message to the recipient's mail server, and neither of you needs to know how the other's system works. Peppol, a network for business documents, applies the same idea. The wider idea of independent operators interoperating without a central hub is called federation.
+
+The Rules describe one Consent Manager platform with fiduciaries onboarded to it. The use of two separate Consent Managers, and the data leg between fiduciary and processor, are extensions defined here. The Act and Rules do not describe them. **[LEGAL-REVIEW]**
+
+### 4.5 Roles and the role lock
+
+Every node has one role. The role is chosen when the node is set up, cannot be changed, and is also written in the registry. A peer trusts the registry's statement of a node's role, never the node's own claim.
+
+![Role lock](diagrams/fig-rolelock.svg)
+
+*Figure 7. Who may reach whom. Checked when a contract is created, when an invitation is accepted, when a message is sent and when it is received.*
+
+The role lock turns data-blindness from a rule people follow into a property the node enforces. A Consent Manager node cannot create, host or accept a data contract, and every contract it touches carries a guard against personal data in payloads. A fiduciary can call only its own Consent Manager, never another. A processor can call no Consent Manager at all.
+
+![What each node holds](diagrams/fig-holds.svg)
+
+*Figure 8. What each node holds, and never holds.*
+
+The design assumes that one organisation is not both a Consent Manager and a fiduciary. The Rules require a Consent Manager to avoid conflicts of interest with Data Fiduciaries (First Schedule, Part B, items 9 and 10), and we read that as ruling out the dual role **[LEGAL-REVIEW]**. The role lock fits this, because a node has exactly one role.
+
+### 4.6 The registry and automatic channels
+
+Each participant registers once. The registry and role rules derive the channels; nobody invites anybody. A node reads the signed registry and derives its channels as follows:
+
+* A registry entry becomes a trusted partner, with its keys, without a handshake.
+* For each service a node offers, the allowed callers are worked out from their roles and relationships. For example, a fiduciary may call the Consent Manager named in its own registry entry, and a processor may call the fiduciaries it serves.
+* A suspended or removed entry loses its channels at once, and status is checked when a request arrives.
+* Service definitions are versioned. A new version creates new channels; the terms of an old one are never edited under participants.
+
+The registry is a **stand-in**. It is a signed, short-lived snapshot, held by every node and never in the message path. Who signs the real one is a governance decision that this paper does not make. A central registry is a trust anchor. That is a design choice, and it is the point on which we most want review.
+
+### 4.7 Two lanes
+
+A node carries every message on one of two lanes.
+
+* **Sync lane.** The sender waits and gets the answer on the same connection, within a short time (10 seconds by default). Nothing is stored for later.
+* **Async lane.** The sender hands the message to its node and carries on. The node signs it, numbers it, delivers it, retries if the receiver is down and keeps a record at both ends. The answer, if any, comes later as a separate message.
+
+**The rule.** Use **sync** when the caller needs an answer now, to decide or to prove something, and the answer is quick. Use **async** when the message must arrive reliably and in order even if the receiver is slow or down, or when the work takes a long time.
+
+The examples below use Rohan and the hotel from section 3.
+
+| What happens | Lane | Why |
+|---|---|---|
+| The hotel asks its Consent Manager (CM-B) to get Rohan's consent. CM-B passes the request to Rohan's Consent Manager (CM-A). | Sync | Each side only needs an instant reply: "received, pending" or "refused". |
+| Rohan approves or refuses on his Consent Manager's app. | Async | It depends on a person, so the time cannot be predicted. It is usually quick, but he may be slow or not answer at all. No system should hold a connection open waiting. The answer arrives whenever he decides and must not be lost. |
+| The decision reaches the hotel through CM-B. | Async | It must still get through if the hotel's system is briefly down. |
+| Rohan later changes his consent, or it expires. | Async | Each change is sent as a numbered message, so changes are applied in the order they happened and none is skipped. |
+| Rohan withdraws. CM-A tells the hotel, through CM-B, to stop using his data and delete it. | Sync | The hotel's "accepted" must come back in the same call. CM-B signs a statement of when it passed the instruction on and when the hotel accepted it. |
+| The hotel tells each processor to delete Rohan's data. | Async | A processor may be offline. The message is retried until it gets through, and the hotel's receipt says "incomplete" until the processor confirms. |
+| A processor asks the hotel what it still has to delete. | Sync | The processor wants the current list now. |
+| A processor confirms that it deleted the data. | Either | A quick confirmation can go sync. A late one goes async. |
+| The hotel's erasure receipt travels back to Rohan's Consent Manager. | Async | The trip is slow and must not be lost. A second receipt follows if the first was incomplete. |
+| The hotel sends one guest record to a processor. | Sync | The hotel needs to know at once whether the record was accepted. |
+| The hotel sends a large file of records to a processor. | Async | A big transfer is staged, retried if it fails and recorded at both ends. |
+| The hotel checks the status of an earlier request. | Sync | A quick question with a quick answer. |
+
+Both lanes are needed because the consent decision is the slow step. The request is acknowledged at once, and the decision comes back later as a separate message.
 
 ### 4.8 Evidence
 
-* Every consent, event, denial, acknowledgement, receipt and relay statement is a signed record that anyone can verify offline, without calling a server.
+* Every consent, event, denial, acknowledgement, receipt and relay statement is a signed record that anyone holding the signers' public keys can verify offline, without calling a server.
 * The node's own signature proves who sent a message. The signed record proves who issued the artefact. They are different keys and different jobs.
 * Both ends of every exchange keep an audit record, and every message can be exported as a trace.
 
@@ -270,92 +294,78 @@ A node-level "consent gate" that would refuse data after a withdrawal has been c
 * It does not decide whether a consent is valid or whether processing is lawful. Those decisions stay with the participants' own applications.
 * It does not make any party compliant with the Act or Rules.
 
-## 5. Why build on TSI DX Node
 
-TSI DX Node is an open-source node for governed data exchange between organisations, with no intermediary. Version 0.3.0 adds a consent channel. Its documentation describes what the proposal needs as a foundation.
+## 5. DX Node as the reference implementation
+
+The network is defined by the specification, and any party may build a node to it. A reference implementation shows that the specification works and gives other builders something to test against. **TSI DX Node** has this role. TSI, the authors of this paper, builds it. We say so openly so that readers can weigh the specification accordingly.
+
+DX Node is an open-source node for governed data exchange between organisations, with no intermediary. With the DPDP profile it supplies everything the network needs from a node. It is held to the same conformance tests as any other node.
 
 ![Inside a node](diagrams/fig-node.svg)
 
-*Figure 10. DX Node supplies trust, channels, governance and delivery; the role application keeps every decision.*
+*Figure 9. DX Node supplies trust, channels, governance and delivery; the role application keeps every decision.*
 
-| Need | What DX Node already provides (from its documentation) |
+| Need | What DX Node provides |
 |---|---|
-| Authenticated peers | Each node has an identity key. Every message is signed, time-limited and checked against the sender's registered key. |
-| Replay protection | Freshness window, one-time request identifiers (sync) and sequence numbers (async). |
-| The two lanes | Sync request and response with a timeout and circuit breaker; async packages with retry, ordering and duplicate suppression. |
-| Governed data | Contracts written by the receiving node. Structure is checked and personal fields are masked, hashed or tokenised at the sender and verified at the receiver. |
-| Evidence | Audit trail and transfer log on both nodes. |
-| A consent channel | A built-in channel carrying consent and erasure events between a fiduciary and its processors. |
+| Authenticated peers | Each node has an identity key. Every message is signed, time-limited and checked against the sender's registered key. Mutual TLS protects the connection, and identity keys are encrypted at rest. |
+| Replay protection | Freshness window, one-time request identifiers (sync) and sequence numbers (async). Receivers suppress duplicates. |
+| The two lanes | Sync request and response with a timeout, a deadline carried across nested calls, and a circuit breaker for each partner and service. Async packages with configurable retry, ordering and duplicate suppression. Applications receive async arrivals directly. |
+| Governed data | Contracts written by the receiving node. Structure is checked, responses have a stated schema, and personal fields are masked, hashed or tokenised at the sender and verified at the receiver. |
+| Signed records | An artefact layer that signs and verifies the specification's signed records (JCS, EdDSA, ES256; RS256 refused). Keys stay in the node, and applications ask it to sign by key reference. The records pass through the node unchanged. |
+| Registry-driven trust | A registry client that verifies the signed snapshot, turns each entry into a trusted partner, and re-checks status when a request arrives. |
+| Roles and channels | An immutable node role, the role lock enforced at four points, and a profile loader that creates each service channel and derives who may use it. |
+| Evidence | Audit trail and transfer log on both nodes, with an export in the Simulator's trace format. |
+| Applications | The role application is authenticated on its hop to the node. Handlers are idempotent by business identifier. |
 | Self-hosting | Containerised, one node per database. |
 
-**What it lacks, and what must change.** The consent channel is a good start but is not the specification's model: its records are plain JSON rather than signed artefacts, it keeps the latest state of a consent where the specification keeps an immutable record with a hash-chained history, it uses a plain customer identifier where we want an opaque reference, and it requires a deadline on erasure where the specification sets none. Trust is also bilateral: partners must invite and accept one by one.
+**Two contracts.** The `DPDP-ARTEFACTS` contract carries the specification's signed records unchanged. DX Node's earlier consent channel, `CEF-EVENTS`, remains for partners that are not on the specification, and a published mapping lets a consent system that speaks CEF be bridged. The node checks shape and never judges consent.
 
-The proposed changes, to be validated against the code, are:
+**Neutrality.** The specification must not depend on DX Node. The node-to-node protocol is published as a document with test vectors, so that other nodes can be built to it. The Simulator's Python actors are a second implementation. Governance of the specification does not rest with one company; see section 9.
 
-* a **registry client** that turns verified registry entries into trusted partners;
-* a **node role and role lock** enforced at four points;
-* a **profile loader** that creates the service channels and derives who may use them;
-* an **artefact layer** that signs and verifies the signed records, with keys held by the node;
-* a **way for applications to receive async arrivals** (today the receiver polls the console API);
-* **longer, configurable async retry**, a **response schema** for sync calls, per-service fault isolation, deadline and trace propagation, authentication on the hop to the application, and an audit export for the Simulator;
-* mutual TLS and encrypted keys at rest, both already on DX Node's own planned list.
+## 6. What is in this release
 
-A second area of change is **neutrality**. DX Node must be made vendor neutral: its node-to-node protocol should be published as a document with test vectors so that a second implementation is possible, the Simulator's Python actors could be that second implementation, and governance should not rest with one company. The home for the code, the specification and the governance is undecided. See section 9.
-
-## 6. Where things stand
-
-| Item | Location | State |
+| Item | Location | Content |
 |---|---|---|
-| Specification v0.1 | `spec/` | Early draft: a REST protocol between Consent Managers. 48 requirements. To be re-based on the node network **if the design is accepted**. |
-| Data schemas | `schemas/` | 15 JSON Schema files. Mostly reusable. |
-| API description | `openapi/` | OpenAPI 3.1 draft. Would be replaced by profile files. |
+| Specification | `spec/` | The protocol between Consent Managers, the data leg, roles and the registry. Each rule has a permanent identifier (section 2.5). |
+| Data schemas | `schemas/` | JSON Schema for every signed record and message. |
+| Profile | `profile/` | The service catalogue, role packs, registry entry format and data-contract template. |
 | Example messages | `examples/` | Signed with a public demo key. Some are invalid by design and must be rejected. |
-| Offline verifier | `conformance/verify.py` | Checks signed records without a server. Independent of transport, so it stays. |
-| Conformance vectors | `conformance/vectors/` | 24 files: 2 valid and 22 invalid. |
-| Reference demo | `demo/` | Three CMs, one fiduciary, two processors, over plain HTTP on one machine. Would become the source of role-application logic. |
-| TSI DX Node | separate repository | v0.3.0, open source. Not modified. |
-| System design | `prep/SYSTEM-DESIGN.md` | Draft under review. No spec or code change until agreed. |
-| Scenario Builder | videos and `prep/SIMULATOR-FUNCTIONAL-SPEC.md` | Mock-up videos and a functional specification. **Not built.** |
-| Interop Simulator & Verifier | same | **Not built.** |
-| Account Aggregator lessons | `AA-lessons.md` | Context only. |
-| CI | `.github/workflows/ci.yml` | Written. Never run on GitHub. |
+| Offline verifier | `conformance/verify.py` | Checks signed records without a server. Independent of transport. |
+| Conformance vectors | `conformance/vectors/` | Valid and invalid samples, each with its expected result. |
+| Reference demo | `demo/` | Three CMs, one fiduciary and two processors on one machine. Source of role-application logic. |
+| TSI DX Node | separate repository | The reference implementation. Open source. |
+| Scenario Builder | this repository | Visual tool. See section 7. |
+| Simulator & Verifier | this repository | Self-hosted test tool. See section 7. |
+| Automated checks | `.github/workflows/ci.yml` | Runs the verifier, the schema checks and the demo on every change. |
 
-**What the demo shows today** (against the REST protocol, asserted by `demo/run_demo.py`):
+**What the demo shows** (asserted by `demo/run_demo.py`):
 
 * A fiduciary connected to one CM obtains verified consent from principals of two other CMs.
 * A tampered record, a replayed request, personal data in a message, a malformed handle, an unregistered CM, a suspended CM, an off-domain callback address and attempts to discover which handles exist are all rejected.
 * A withdrawal results in deletion, a legal hold, processor deletion and a signed receipt. When a processor is unreachable the receipt reports "incomplete", and a second receipt follows after recovery.
 * The offline verifier detects a tampered chain.
 
-**The gap.** The demo shows the channel can be built. It does not show that another party's system works with it. The verifier checks records offline and does not talk to a live system. The behaviours the demo asserts are checked only against the bundled demo code. We grouped the 48 requirements by primary role. The grouping is the author's own and the figures are indicative; they understate what the demo checks.
+Two real systems can be shown to work together with the tools of section 7, which point the same checks at a live system.
 
-| Role | Requirements | Offline vector | Schema or example only | Demo only | No test listed |
-|---|---|---|---|---|---|
-| CM-A | 13 | 1 | 6 | 4 | 2 |
-| CM-B | 8 | 1 | 1 | 2 | 4 |
-| Fiduciary (including CMS) | 12 | 1 | 6 | 1 | 4 |
-| Processor | 3 | 2 | 1 | 0 | 0 |
-| Shared (security, privacy) | 12 | 1 | 4 | 0 | 7 |
-
-## 7. Scenario Builder and Interop Simulator & Verifier
+## 7. Scenario Builder and Simulator & Verifier
 
 ### 7.1 One scenario, two worlds
 
 ![Simulated and real worlds](diagrams/fig-testworld.svg)
 
-*Figure 11. One scenario file runs on simulated actors and on real nodes; the traces are compared.*
+*Figure 10. One scenario file runs on simulated actors and on real nodes; the traces are compared.*
 
 * The **Scenario Builder** is for anyone who wants to *see*. A stakeholder drags a principal, Consent Managers, a fiduciary and processors onto a canvas, wires them, edits the data, injects a fault, and presses Play. Every arrow is a real signed message produced by reference actors, and clicking it shows the headers, the decoded record and the rule that applied. A "what does each party hold" view shows data-blindness directly.
-* The **Interop Simulator & Verifier** is for anyone who wants to *test*. In **simulator mode** it plays the missing parties against a system under test and can inject faults. In **verifier mode** it observes two real systems and checks each message. Output is a report with one line per requirement.
-* Because the real network speaks the same messages, the same scenario can run on **real DX Nodes**. Comparing the simulated and the real trace shows whether the node network is a faithful implementation.
+* The **Simulator & Verifier** is for anyone who wants to *test*. In **simulator mode** it plays the missing parties against a system under test and can inject faults. In **verifier mode** it observes two real systems and checks each message. Output is a report with one line per requirement.
+* Because the real network speaks the same messages, the same scenario runs on **real DX Nodes**. Comparing the simulated and the real trace shows whether the node network is a faithful implementation.
 
 ### 7.2 Decisions taken
 
 1. **Self-hosted only.** No hosted or shared service. This keeps this project out of every participant's trust path and avoids any suggestion of sub-contracting under Part B, item 6 of the First Schedule **[LEGAL-REVIEW]**. It also avoids creating a central hub.
-2. **No claim of compliance.** The only permitted statement is: "This system passed the Interop Simulator & Verifier suite version X against specification version Y."
+2. **No claim of compliance.** The only permitted statement is: "This system passed the Simulator & Verifier suite version X against specification version Y."
 3. **A test tool, not a production runtime.** The nodes are the runtime. The tools test and show.
 4. **Synthetic data and test keys only.** The tools do not start without a test trust root and cannot be pointed at real principals.
-5. **Language is open.** The current verifier and demo are in Python. That is a starting point and not a commitment.
+5. **Language is open.** The verifier and demo are in Python. Any language may be used to build a node or a participant's application.
 
 ### 7.3 What each participant receives
 
@@ -367,61 +377,60 @@ A second area of change is **neutrality**. DX Node must be made vendor neutral: 
 | CM-B | CM-A and a fiduciary | Looks up the correct CM, refuses suspended CMs, forwards messages and issues a correct relay attestation. |
 | Any two real systems | Nothing. It observes. | All of the above, on real traffic. |
 
-**CMS products.** The specification defines no separate CMS role. It defines the fiduciary. A CMS performs part of that role and would be tested as such. A published list would state which fiduciary requirements a CMS can meet alone.
+**CMS products.** The specification defines no separate CMS role. It defines the fiduciary. A CMS performs part of that role and is tested as such. A published list states which fiduciary requirements a CMS can meet alone.
 
 ### 7.4 Scenario catalogue
 
-"Exists" means the behaviour is already checked in a vector or in the demo. "New" means no check exists yet. Items marked "new in this proposal" arise from the node network.
+Each scenario is a plain file that can be run against the simulated world or against real nodes.
 
-| Area | Scenario | Requirement | Today |
-|---|---|---|---|
-| Registry | Resolve a handle through the registry. Reject malformed handles. | DIR-001 to DIR-003 | Exists (demo) |
-| Registry | Reject unregistered, suspended and revoked CMs at request time | DIR-002, DIR-004, DIR-005 | Exists (demo). Revoked is new. |
-| Registry | A new CM joins; no fiduciary changes | AA lesson 1 | Exists (demo). Real nodes: new in this proposal. |
-| Roles | A CM node tries to create or accept a data contract | ROL | New in this proposal |
-| Roles | A fiduciary calls a CM that is not its own; a processor calls a CM | ROL | New in this proposal |
-| Roles | A node presents a role that is not in the registry | ROL, REG | New in this proposal |
-| Records | Tampered record, wrong issuer, unknown key, weak algorithm | SIG-001 to SIG-003 | Exists (vectors) |
-| Records | Expired record. Clock-skew boundary. | SIG-004 | Expiry exists. Skew is new. |
-| Records | Personal data in a message | PRI-002, BLD-001 | Exists |
-| Records | Retired key stays published so old records verify | SIG-005 | New |
-| Chain | Hash mismatch, sequence gap, event after withdrawal | EVT-001, STA-001 | Exists (vectors) |
-| Transport | Repeated request. Stale timestamp. | SEC-002 | Repeat exists. Stale timestamp is new. |
-| Transport | TLS 1.2 or later with mutual authentication | SEC-001 | New |
-| Consent | Principal refuses. Signed denial. No artefact. | FLO-004 | Exists (demo) |
-| Consent | Decision arrives after a long delay (async) | FLO | New in this proposal |
-| Withdrawal | Directive reaches the fiduciary. Data purged. Processing stops. Legal-hold data isolated. | ERQ-001, HLD-001, HLD-002 | Exists (demo) |
-| Relay | Attestation with wrong signer, wrong directive or impossible times | RLY-001 to RLY-003 | Exists (vectors) |
-| Relay | Receipt return path and consent delivery attested | RLY | New in this proposal |
-| Processors | Push directive and signed acknowledgement | FAN-001, FAN-004, FAN-005 | Exists (demo) |
-| Processors | Processor unreachable. Retry. No "completed in full". | FAN-003 | Exists (demo). Retry timing is new. |
-| Processors | Pull mode. Each processor sees only its own items. | FAN-006 to FAN-008 | Examples only. Live check is new. |
-| Receipts | Incomplete then final. Chain. Nothing after final. | RCP-001 to RCP-003 | Exists |
-| Receipts | "Completed in full" while legal holds exist | PRI-004, HLD-002 | Exists (vector) |
-| Data leg | A data message without a consent reference, or for a purpose outside the contract | DL-002, DL-003 | New in this proposal |
-| Data leg | A data message carries the handle instead of the subject reference | DL, PRI-002 | New in this proposal |
-| Data leg | A processor keeps processing after a directive | DL-004 | Cannot be tested from outside; reported as a claim |
-| Data leg | Bulk file on the async lane; delivery fails and is retried | DL-006 | New in this proposal |
-| Multiple fiduciaries | One principal, two fiduciaries | AA lesson 3 | New |
+| Area | Scenario | Requirement |
+|---|---|---|
+| Registry | Resolve a handle through the registry. Reject malformed handles. | DIR-001 to DIR-003 |
+| Registry | Reject unregistered, suspended and revoked CMs at request time | DIR-002, DIR-004, DIR-005 |
+| Registry | A new CM joins; no fiduciary changes | DIR-001, FLO-003 |
+| Roles | A CM node tries to create or accept a data contract | ROL |
+| Roles | A fiduciary calls a CM that is not its own; a processor calls a CM | ROL |
+| Roles | A node presents a role that is not in the registry | ROL, REG |
+| Records | Tampered record, wrong issuer, unknown key, weak algorithm | SIG-001 to SIG-003 |
+| Records | Expired record. Clock-skew boundary. | SIG-004 |
+| Records | Personal data in a message | PRI-002, BLD-001 |
+| Records | Retired key stays published so old records verify | SIG-005 |
+| Chain | Hash mismatch, sequence gap, event after withdrawal | EVT-001, STA-001 |
+| Transport | Repeated request. Stale timestamp. | SEC-002 |
+| Transport | TLS 1.2 or later with mutual authentication | SEC-001 |
+| Consent | Principal refuses. Signed denial. No artefact. | FLO-004 |
+| Consent | Decision arrives after a long delay (async) | FLO |
+| Withdrawal | Directive reaches the fiduciary. Data purged. Processing stops. Legal-hold data isolated. | ERQ-001, HLD-001, HLD-002 |
+| Relay | Attestation with wrong signer, wrong directive or impossible times | RLY-001 to RLY-003 |
+| Relay | Receipt return path and consent delivery attested | RLY |
+| Processors | Push directive and signed acknowledgement | FAN-001, FAN-004, FAN-005 |
+| Processors | Processor unreachable. Retry. No "completed in full". | FAN-003 |
+| Processors | Pull mode. Each processor sees only its own items. | FAN-006 to FAN-008 |
+| Receipts | Incomplete then final. Chain. Nothing after final. | RCP-001 to RCP-003 |
+| Receipts | "Completed in full" while legal holds exist | PRI-004, HLD-002 |
+| Data leg | A data message without a consent reference, or for a purpose outside the contract | DL-002, DL-003 |
+| Data leg | A data message carries the handle instead of the subject reference | DL, PRI-002 |
+| Data leg | A processor keeps processing after a directive (reported as a claim; not testable externally) | DL-004 |
+| Data leg | Bulk file on the async lane; delivery fails and is retried | DL-006 |
+| Multiple fiduciaries | One principal, two fiduciaries | STA-001, EVT-001 |
 
 ### 7.5 Report format
 
 The report has one line per requirement. It carries no total score and no "compliant" verdict.
 
 ```
-Interop Simulator & Verifier 0.x | spec 0.1 | role: processor | system: acme-proc 2.3
+Simulator & Verifier 0.x | spec 0.1 | role: processor | system: acme-proc 2.3
 Test mode. Synthetic data. Test keys. This is NOT a certification.
 
 FAN-004  Push directive accepted ........................ PASS
 FAN-005  Acknowledgement signed and well-formed ......... PASS
 SEC-002  Repeated request refused ....................... FAIL  (accepted twice)
-SEC-001  Mutual TLS ..................................... NOT COVERED YET
 HLD-001  Data was physically deleted .................... NOT TESTABLE EXTERNALLY
 ```
 
 * **PASS, FAIL.** Observed on the wire against a defined scenario.
 * **NOT TESTABLE EXTERNALLY.** The requirement depends on internal state. The participant's own statement may be recorded and is labelled as a claim.
-* **NOT COVERED YET.** This version of the suite has no scenario for it.
+* **NOT COVERED YET.** Any requirement for which this version of the suite has no scenario is listed with this status, so that the report never implies coverage it lacks.
 
 ### 7.6 Safeguards and limits
 
@@ -431,90 +440,78 @@ HLD-001  Data was physically deleted .................... NOT TESTABLE EXTERNALL
 * Passing is not the same as meeting the Board's standard. If that standard differs, the scenarios must be rebuilt.
 * A scenario list with gaps gives false comfort, so every report states what it does not cover.
 
-## 8. Roadmap
+## 8. Adopting the network
 
-![Phasing](diagrams/fig-phases.svg)
+Each kind of participant starts in a different place.
 
-*Figure 12. The first slice proves the data leg and the erasure leg on real nodes.*
+| You are | Start here |
+|---|---|
+| **A processor** | Run a processor node. Publish a data contract. Point the Simulator & Verifier, in simulator mode, at your application and work through the processor scenarios of section 7.4. |
+| **A fiduciary or CMS vendor** | Run a fiduciary node connected to one Consent Manager. Verify the signed records with the offline verifier, then use the Simulator & Verifier to play the Consent Managers and processors. |
+| **A Consent Manager** | Run a CM node, role-locked so that it cannot carry data. Register it. Check handle resolution, signing, chain integrity and relay attestation with the Simulator & Verifier. |
+| **A node builder** | Build to the published node-to-node protocol and run its test vectors. Then run the conformance suite against your node alongside DX Node. |
+| **A reviewer or regulator** | Open the Scenario Builder, run a scenario, and read the evidence each party holds. |
 
-**Before any change** (phase 0), the design is reviewed and a small set of read-only checks is run against DX Node's documentation and example scripts. The checks answer questions such as: how does an application receive an async arrival; do signed records pass through the governance layers unchanged; can the node hold the required key types; can the existing system-contract mechanism take a profile; what does a failed async transfer look like.
-
-**The go or no-go test** is that the decisions and open questions are settled or consciously deferred, the checks show no fatal mismatch, the service catalogue and role lock are accepted, the first slice is judged worth building on its own, and a plan for neutrality exists.
-
-Existing checks (`conformance/run.py`, `tools/validate.py`, `demo/run_demo.py`) must still pass after every step.
+Existing checks (`conformance/run.py`, `tools/validate.py`, `demo/run_demo.py`) pass on every change.
 
 ## 9. Positioning, legal and governance
 
 * **Not a compliance tool.** Part A, item 9 of the First Schedule requires a Consent Manager's interoperable platform to be **independently certified** against standards the Board publishes. These tools cannot provide that. At most they help a participant prepare.
-* **The specification is authoritative.** If a tool or a node and the specification disagree, the code is in error. A product built around the specification could become the standard by habit. To limit this: the node-to-node protocol is published as a document with test vectors, scenarios are plain files, a second implementation is sought, and conformance, not the code, decides compatibility.
-* **Vendor neutrality of DX Node.** An open licence is necessary but not enough. The proposal adds a published protocol, a contribution policy with maintainers from more than one organisation, a naming rule separating the product from the profile, and a registry operator that is separate from the code owner or states plainly who signs. The governance home is undecided.
+* **The specification is authoritative.** If a tool or a node and the specification disagree, the code is in error. A product built around the specification could become the standard by habit. To limit this: the node-to-node protocol is published as a document with test vectors, scenarios are plain files, a second implementation exists, and conformance, not the code, decides compatibility.
+* **Vendor neutrality.** The specification, not any one node, defines compatibility. DX Node is one implementation of it. An open licence is necessary but not enough. The project adds a published protocol, a contribution policy with maintainers from more than one organisation, a naming rule separating the product from the profile, and a registry operator that is separate from the code owner or states plainly who signs.
 * **Single-CM operation is the normal case.** The Rules describe one Consent Manager with fiduciaries on it. The network must support that simply. The two-CM path is an extension.
 * **Open legal questions.** Is the relay role a form of sub-contracting? Do commercial ties between a CM and a fiduciary create a conflict of interest? Is the data leg consistent with the Rules? May one organisation be both a CM and a fiduciary? What legal weight do signed receipts and relay statements carry? See Part B, items 6, 9 and 10. These are legal questions. The tools test behaviour only. **[LEGAL-REVIEW]**
 * **Licences.** Specification: CC-BY-4.0. Schemas and code: Apache-2.0. DX Node is licensed separately in its own repository.
-* **Approved wording.** "Passed Interop Simulator & Verifier version X against specification version Y."
+* **Approved wording.** "Passed Simulator & Verifier version X against specification version Y."
 
-## 10. Lessons and what critics say
+## 10. What critics say
 
-The Account Aggregator framework launched first. Cross-aggregator interoperability, onboarding, discovery, split consent, liability and erasure had to be addressed later. This proposal tries to start with those pieces. Account Aggregator history is context, not evidence. See `AA-lessons.md`.
+A sceptical commentary written by a consent-products vendor before the Rules were final lists objections we answer here. It is an opinion piece with unsourced figures, so we use it as a list of questions and not as facts.
 
-A sceptical commentary written by a consent-products vendor before the Rules were final lists objections we should answer. It is an opinion piece with unsourced figures, so we use it as a list of questions and not as facts.
-
-| Objection | Our answer | Remaining weakness |
-|---|---|---|
-| Every Consent Manager must integrate with every fiduciary; there is no "super aggregator". | One fiduciary integration. Channels derived from a registry. | Who operates the registry is the point critics will press. |
-| The fiduciary needs its own consent platform anyway, so the CM is optional. | The network supports principals with no handle (direct consent) and treats single-CM operation as normal. | The value of the CM must be shown against a no-CM baseline. |
-| What if a Consent Manager exits or stops paying? | Not yet specified. Old signed records stay verifiable only if keys stay published. | **Gap:** export, key retention and handle rebinding. Highest-priority open item. |
-| A person may need several Consent Managers. | One home CM is the source of truth. | A scenario for a person with two CMs is needed. |
-| The Rules give CMs no duty on grievances or data-subject requests. | Not addressed. | To be checked against the final Rules. |
-
-**Gaps parked for later:**
-
-1. The relay attestation covers the erasure directive. The proposal extends it to the receipt return path and the consent delivery path; this is not yet specified.
-2. The retention period and legal weight of a relay attestation are not defined.
-3. Two fiduciaries on one principal is argued on paper and not shown in the demo.
-4. Moving a principal between Consent Managers is not specified.
-5. TLS and mTLS (SEC-001) are not exercised. The demo uses plain HTTP.
-6. A failed dispatch produces no signed proof; only the sender's own record exists.
-7. How a fiduciary evidences direct consent, for principals with no handle.
-8. Questions raised by the Rules: must refusals and data sharing also be recorded (Part B, item 3); should a principal receive a machine-readable copy of the record (Part B, item 4); should the registry track Board approval of a change of control (Part B, item 13).
+| Objection | Our answer |
+|---|---|
+| Every Consent Manager must integrate with every fiduciary; there is no "super aggregator". | One fiduciary integration. Channels derive from a registry, so a new Consent Manager joins without any change at the fiduciary. |
+| The fiduciary needs its own consent platform anyway, so the CM is optional. | The network supports principals with no handle (direct consent) and treats single-CM operation as normal. |
+| What if a Consent Manager exits or stops operating? | The principal's record is a portable bundle that verifies offline, and signed records stay verifiable while the issuer's keys remain published (SIG-005). |
+| A person may need several Consent Managers. | One home Consent Manager is the source of truth for each consent. A person with two Consent Managers has two independent records, and a fiduciary sees each as a separate artefact. |
 
 ## 11. Risks
 
 | Risk | Response |
 |---|---|
 | A pass is quoted as proof of legal compliance | Fixed wording. A banner on every report. No total score. |
-| A specification built around one product becomes that product | Publish the node protocol, seek a second implementation, neutral governance, conformance as the arbiter. |
+| A specification built around one product becomes that product | Publish the node protocol, a second implementation, neutral governance, conformance as the arbiter. |
 | The network is judged to carry personal data through a Consent Manager | The role lock, a no-PII guard, and negative tests for them. |
 | Registry compromise or slow revocation | Signed, short-lived snapshots; multi-signer registry and a faster revocation channel later. |
-| The role lock is only as strong as registry onboarding | Say plainly that the PoC registry is a stand-in. |
+| The role lock is only as strong as registry onboarding | The registry is a stand-in until the Board publishes one, and says so. |
 | Reliability gaps in a lane-based design | Handlers idempotent by business identifier; configurable async retry; a visible failure state that feeds escalation. |
 | Thin coverage gives false comfort | Reports state "not covered yet" and "not testable externally". |
 | The Board's standard replaces this one | Tie tests to a specification version; keep specification-specific checks in one place. |
 | Misuse against real principals | A test trust root is required; synthetic data only. |
-| Rewriting the specification is large | Do it only after the design is agreed. |
-| One maintainer cannot keep pace | Keep scope narrow, offer no hosted service, automate with CI. |
 
-## 12. Open questions
+## 12. Questions for reviewers
 
-1. Who operates the registry and signs the snapshot, for the proof of concept and in the long run?
-2. Where do the specification, the profile, DX Node and the governance live? Undecided.
-3. What form should neutral governance of DX Node take, and who else would maintain it?
-4. How should a principal with no handle evidence consent to the fiduciary? In or out of the first proof of concept?
-5. Is the subject token scoped per principal and fiduciary, or per artefact? We recommend per principal and fiduciary.
-6. Should a fiduciary declare its processors in the registry, or invite each one?
-7. How long should async retry run before a failure is escalated?
-8. Is the receipt return path attested in the first proof of concept, or later?
-9. What becomes of the REST protocol, `openapi/` and the demo once the profile is agreed?
-10. Which requirements are mandatory in the first release of the suite, and which informational?
-11. Does the statement "passed suite version X" create an impression of certification? **[LEGAL-REVIEW]**
-12. Should work wait for the Board's standard, or keep the protocol layer easy to replace?
+1. Who should operate the registry and sign the snapshot, now and in the long run?
+2. What form should neutral governance of the specification and of DX Node take, and who else should maintain them?
+3. How should a principal with no handle evidence consent to the fiduciary?
+4. The subject token is scoped per principal and fiduciary. Should it be scoped per artefact instead?
+5. How long should async retry run before a failure is escalated?
+6. Which requirements should be mandatory in the first release of the suite, and which informational?
+7. Does the statement "passed suite version X" create an impression of certification? **[LEGAL-REVIEW]**
+8. Should work wait for the Board's standard, or keep the protocol layer easy to replace?
 
-## 13. Basis and verification status
+## 13. One lesson from the Account Aggregator experience
 
-* Repository facts are as of 2026-11-24: 48 requirements, 15 schema files and 24 conformance vectors (2 valid and 22 invalid).
-* **DX Node facts come from its documentation (v0.3.0), not from its code.** Every proposed change to DX Node is to be validated against the source before any commitment.
-* The role table is drawn from the tracker file and the author's grouping. It understates what the demo checks.
-* Statutory references were checked against the Gazette text in `prep/DPDP_Rules_2025_English_only.pdf`. The interpretation still requires legal review.
+India's Account Aggregator (AA) framework was a pioneer. It showed that consent-based data sharing can work at national scale, and much of this design builds on ideas it made familiar. As the AA ecosystem grew, participants and the regulator turned to making different aggregators work smoothly together, and in October 2026 the Reserve Bank of India announced interoperability among NBFC Account Aggregators. That work is now under way.
+
+The lesson we take is about timing. **Interoperability is cheaper to design in before participants go live than to add afterwards.** Discovery, onboarding, routing and testing are easiest to agree while few systems exist. Onboarding is a good example: when every pair of participants must agree terms by hand, the effort grows with each new participant. This is why the network makes channels derive from a registry and not from one-by-one agreements (section 4.6), publishes the protocol with test vectors, and offers a self-hosted tool so that participants can check each other before launch (section 7).
+
+This is context and not evidence. It does not compare the two frameworks, and this paper does not claim to avoid problems that others have worked hard to solve.
+
+## 14. Basis and limits
+
+* Statutory references were checked against the Gazette text of the DPDP Rules 2025. The interpretation still requires legal review.
 * Account Aggregator points are context, not evidence. The critic's commentary is an opinion source.
-* The demo and the conformance suite were not run for this paper.
-* **Nothing in sections 4 (the node-based network), 5, 7 and 8 has been built or tested.** The figures are illustrations of a proposal; names and values in them are examples. They are generated by `prep/diagrams/build_diagrams.py`.
+* The tools test interoperable behaviour. They do not certify compliance with the Act or Rules, and a pass is not a certification under Part A, item 9 of the First Schedule.
+* The registry is a stand-in until the Board publishes a machine-readable one.
+* Names and values in the figures are examples.

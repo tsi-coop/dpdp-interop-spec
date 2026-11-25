@@ -6,8 +6,8 @@
 <text x="80.0" y="254.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#1f2430" text-anchor="middle">Rohan</text>
 <rect x="254.8" y="135.0" width="90.4" height="30.0" rx="15.0" fill="#3b4fd8"/>
 <text x="300.0" y="154.4" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Nidhi CM</text>
-<rect x="247.0" y="315.0" width="106.0" height="30.0" rx="15.0" fill="#8a3fd0"/>
-<text x="300.0" y="334.4" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Another CM</text>
+<rect x="420.9" y="315.0" width="98.2" height="30.0" rx="15.0" fill="#8a3fd0"/>
+<text x="470.0" y="334.4" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Kaveri CM</text>
 <rect x="559.7" y="225.0" width="160.6" height="30.0" rx="15.0" fill="#149d84"/>
 <text x="640.0" y="244.4" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">Hotel (fiduciary)</text>
 <rect x="935.3" y="125.0" width="129.4" height="30.0" rx="15.0" fill="#2d7f9d"/>
@@ -19,17 +19,14 @@
 <line x1="116.3" y1="236.4" x2="243.7" y2="163.6" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
 <polygon points="250.0,160.0 240.0,160.6 244.4,168.4" fill="#c97d10"/>
 <polygon points="110.0,240.0 120.0,239.4 115.6,231.6" fill="#c97d10"/>
-<line x1="116.7" y1="264.8" x2="243.3" y2="317.2" stroke="#c97d10" stroke-width="2.4" stroke-dasharray="6 4" stroke-linecap="round"/>
-<polygon points="250.0,320.0 243.4,312.4 240.0,320.7" fill="#c97d10"/>
-<polygon points="110.0,262.0 116.6,269.6 120.0,261.3" fill="#c97d10"/>
-<line x1="356.9" y1="167.2" x2="553.1" y2="229.8" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
-<polygon points="560.0,232.0 552.8,225.0 550.1,233.6" fill="#c97d10"/>
-<polygon points="350.0,165.0 357.2,172.0 359.9,163.4" fill="#c97d10"/>
-<line x1="356.8" y1="317.7" x2="553.2" y2="252.3" stroke="#c0392b" stroke-width="2.4" stroke-dasharray="3 5" stroke-linecap="round"/>
-<polygon points="560.0,250.0 550.0,248.6 552.9,257.1" fill="#c0392b"/>
-<polygon points="350.0,320.0 360.0,321.4 357.1,312.9" fill="#c0392b"/>
-<text x="450.0" y="330.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="26" font-weight="bold" fill="#c0392b" text-anchor="start">?</text>
-<text x="470.0" y="350.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#c0392b" text-anchor="start" font-style="italic">how do two CMs talk?</text>
+<line x1="329.5" y1="175.6" x2="435.5" y2="306.4" stroke="#c0392b" stroke-width="2.4" stroke-dasharray="3 5" stroke-linecap="round"/>
+<polygon points="440.0,312.0 437.8,302.2 430.8,307.8" fill="#c0392b"/>
+<polygon points="325.0,170.0 327.2,179.8 334.2,174.2" fill="#c0392b"/>
+<line x1="525.5" y1="317.3" x2="584.5" y2="266.7" stroke="#c97d10" stroke-width="2.4" stroke-linecap="round"/>
+<polygon points="590.0,262.0 580.2,264.4 586.1,271.3" fill="#c97d10"/>
+<polygon points="520.0,322.0 529.8,319.6 523.9,312.7" fill="#c97d10"/>
+<text x="345.0" y="235.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="26" font-weight="bold" fill="#c0392b" text-anchor="start">?</text>
+<text x="255.0" y="265.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#c0392b" text-anchor="start" font-style="italic">how do two CMs talk?</text>
 <line x1="730.0" y1="240.0" x2="913.6" y2="143.4" stroke="#c0397a" stroke-width="2.2" stroke-linecap="round"/>
 <polygon points="920.0,140.0 909.9,140.2 914.1,148.2" fill="#c0397a"/>
 <line x1="730.0" y1="240.0" x2="912.8" y2="249.6" stroke="#c0397a" stroke-width="2.2" stroke-linecap="round"/>

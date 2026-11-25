@@ -208,12 +208,12 @@ def fig_node():
 
 def fig_channels():
     s = SVG(1240, 620)
-    s.title("From N×M handshakes to \"register once\"")
+    s.title("From pairwise handshakes to \"register once\"")
     names = [("Nidhi CM", C["nidhi"]), ("Kaveri CM", C["kaveri"]), ("Tapti CM", "#b13a8a"), ("Deccan Grand Hotels", C["deccan"]), ("CRM", C["proc"]), ("SMS", C["proc"])]
     def ring(cx, cy, r):
         return [(cx + r * math.cos(math.radians(-90 + i * 60)), cy + r * math.sin(math.radians(-90 + i * 60))) for i in range(6)]
     # left
-    s.text(300, 108, "Today: each pair invites and accepts by hand", size=14, weight="bold", fill=C["red"], anchor="middle")
+    s.text(300, 108, "Without a registry: each pair agrees by hand", size=14, weight="bold", fill=C["red"], anchor="middle")
     pts = ring(300, 330, 170)
     for i in range(6):
         for j in range(i + 1, 6):
@@ -221,10 +221,10 @@ def fig_channels():
     for (x, y), (n, col) in zip(pts, names):
         s.pill(x, y, n, col, size=11.5, h=26, pad=10)
     s.text(300, 560, "15 handshakes for 6 nodes; each new participant", size=12.5, fill=C["mute"], anchor="middle")
-    s.text(300, 580, "repeats the work with everyone: the AA experience", size=12.5, fill=C["mute"], anchor="middle")
+    s.text(300, 580, "repeats the work with everyone", size=12.5, fill=C["mute"], anchor="middle")
     s.line(620, 120, 620, 560, "#d8d4c6", 1.6, "6 6")
     # right
-    s.text(930, 108, "Proposed: the registry derives the channels", size=14, weight="bold", fill=C["green"], anchor="middle")
+    s.text(930, 108, "Proposed: register once, the registry derives the channels", size=14, weight="bold", fill=C["green"], anchor="middle")
     pts2 = ring(930, 330, 190)
     for (x, y) in pts2:
         s.arrow(x, y, 930 + (x - 930) * 0.45 + (0), 330 + (y - 330) * 0.45, C["reg"], 1.4, "4 5", head=7, opacity=0.8)
@@ -373,15 +373,14 @@ def fig_problem():
     s.title("The problem in one picture: consent and data are both split across parties")
     # Rohan
     s.pill(80, 250, "Rohan", C["rohan"], "#1f2430", size=14, h=30, pad=16)
-    parties = [(300, 150, "Nidhi CM", C["nidhi"]), (300, 330, "Another CM", C["kaveri"]), (640, 240, "Hotel (fiduciary)", C["deccan"]), (1000, 140, "SMS processor", C["proc"]), (1000, 250, "CRM processor", C["proc"]), (1000, 360, "Analytics processor", C["proc"])]
+    parties = [(300, 150, "Nidhi CM", C["nidhi"]), (470, 330, "Kaveri CM", C["kaveri"]), (640, 240, "Hotel (fiduciary)", C["deccan"]), (1000, 140, "SMS processor", C["proc"]), (1000, 250, "CRM processor", C["proc"]), (1000, 360, "Analytics processor", C["proc"])]
     for x, y, n, c in parties:
         s.pill(x, y, n, c, size=13, h=30, pad=14)
     s.arrow(110, 240, 250, 160, C["consent"], 2.4, head=9, both=True)
-    s.arrow(110, 262, 250, 320, C["consent"], 2.4, head=9, both=True, dash="6 4")
-    s.arrow(350, 165, 560, 232, C["consent"], 2.4, head=9, both=True)
-    s.arrow(350, 320, 560, 250, C["red"], 2.4, head=9, both=True, dash="3 5")
-    s.text(450, 330, "?", size=26, weight="bold", fill=C["red"])
-    s.text(470, 350, "how do two CMs talk?", size=11.5, italic=True, fill=C["red"])
+    s.arrow(325, 170, 440, 312, C["red"], 2.4, head=9, both=True, dash="3 5")
+    s.arrow(520, 322, 590, 262, C["consent"], 2.4, head=9, both=True)
+    s.text(345, 235, "?", size=26, weight="bold", fill=C["red"])
+    s.text(255, 265, "how do two CMs talk?", size=11.5, italic=True, fill=C["red"])
     for y in (140, 250, 360):
         s.arrow(730, 240, 920, y, C["data"], 2.2, head=9)
     s.text(790, 170, "data copies", size=11.5, italic=True, fill=C["data"])
@@ -389,7 +388,39 @@ def fig_problem():
     s.text(40, 410, "Many CMs, many fiduciaries, many processors: without a shared channel each pair integrates alone, and withdrawal cannot be proved end to end.", size=12.5, fill=C["mute"])
     s.save(P("fig-problem.svg"))
 
+def fig_fourcorner():
+    s = SVG(1200, 470)
+    s.title("The four-corner model", "Four parties sit at the four corners. Each end talks only to its own access point.")
+    L, R, T, B = 250, 950, 150, 340
+    corners = [(L, T, "Rohan", "Corner 1: Data Principal", C["rohan"], "#1f2430"),
+               (L, B, "Nidhi CM (CM-A)", "Corner 2: Rohan's access point", C["nidhi"], "#fff"),
+               (R, B, "Kaveri CM (CM-B)", "Corner 3: the hotel's access point", C["kaveri"], "#fff"),
+               (R, T, "Hotel", "Corner 4: Data Fiduciary", C["deccan"], "#fff")]
+    # no direct link across the top
+    s.line(L + 100, T, R - 100, T, "#b9bec6", 2, dash="4 6")
+    s.text(600, T - 12, "no direct link between the two ends", size=12, italic=True, anchor="middle", fill=C["mute"])
+    # registry in the middle, dashed to the two access points
+    s.rect(480, 218, 240, 54, r=12, fill="#eef3fb", stroke=C["reg"], sw=1.6)
+    s.text(600, 242, "Signed registry", size=14, weight="bold", anchor="middle", fill=C["reg"])
+    s.text(600, 262, "not in the message path", size=11.5, anchor="middle", fill=C["mute"])
+    s.arrow(500, 272, L + 90, B - 36, C["reg"], 1.8, dash="5 4", head=8)
+    s.arrow(700, 272, R - 90, B - 36, C["reg"], 1.8, dash="5 4", head=8)
+    # connections
+    s.arrow(L, T + 38, L, B - 38, C["consent"], 2.6, head=10, both=True)
+    s.arrow(R, T + 38, R, B - 38, C["consent"], 2.6, head=10, both=True)
+    s.arrow(L + 110, B, R - 110, B, C["consent"], 3.2, head=11, both=True)
+    s.text(L + 14, 250, "own CM", size=11, italic=True, fill=C["mute"])
+    s.text(R - 14, 250, "own CM", size=11, italic=True, anchor="end", fill=C["mute"])
+    s.text(600, B - 12, "access points exchange messages directly", size=12.5, weight="bold", anchor="middle", fill=C["consent"])
+    for x, y, n, sub, col, fg in corners:
+        s.rect(x - 105, y - 36, 210, 72, r=14, fill=col)
+        s.text(x, y - 4, n, size=15, weight="bold", anchor="middle", fill=fg)
+        s.text(x, y + 18, sub, size=11, anchor="middle", fill=fg)
+    s.text(40, 420, "Consent plane only. Consent Managers carry consent, never personal data.", size=12.5, fill=C["mute"])
+    s.text(40, 442, "The data leg between the hotel and its processors is direct, node to node, and is not part of the four corners.", size=12.5, fill=C["mute"])
+    s.save(P("fig-fourcorner.svg"))
+
 if __name__ == "__main__":
-    for f in (seq_consent, seq_erasure, seq_data, fig_architecture, fig_node, fig_channels, fig_rolelock, fig_holds, fig_lanes, fig_phases, fig_testworld, fig_problem):
+    for f in (seq_consent, seq_erasure, seq_data, fig_architecture, fig_node, fig_channels, fig_rolelock, fig_holds, fig_lanes, fig_phases, fig_testworld, fig_problem, fig_fourcorner):
         f()
     print("done")

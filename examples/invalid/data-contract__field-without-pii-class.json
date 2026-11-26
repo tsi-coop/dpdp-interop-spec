@@ -1,0 +1,12 @@
+{
+  "contract_id": "ctr_x",
+  "author_id": "proc_x",
+  "purpose_codes": [
+    "HOSPITALITY_CHECKIN_KYC"
+  ],
+  "fields": [
+    {
+      "name": "email"
+    }
+  ]
+}

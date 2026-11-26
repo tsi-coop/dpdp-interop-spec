@@ -1,0 +1,21 @@
+{
+  "contract_id": "ctr_crm_01_v1",
+  "author_id": "proc_crm_01",
+  "purpose_codes": [
+    "HOSPITALITY_CHECKIN_KYC"
+  ],
+  "fields": [
+    {
+      "name": "email",
+      "pii": "PERSONAL"
+    },
+    {
+      "name": "phone",
+      "pii": "PERSONAL"
+    },
+    {
+      "name": "room_preference",
+      "pii": "NONE"
+    }
+  ]
+}

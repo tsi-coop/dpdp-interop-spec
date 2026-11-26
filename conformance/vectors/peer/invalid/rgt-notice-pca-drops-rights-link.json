@@ -1,0 +1,26 @@
+{
+ "kind": "notice",
+ "rights_pack": true,
+ "request_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "notice_sha256": "fa9e3dc4400d00566768e782e6c658476417d4eb5171173821f193d0ad9b1c01",
+  "document": {
+   "notice_id": "ntc_checkin_v2_en",
+   "language": "en",
+   "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+   "text": "Deccan Grand Hotels check-in privacy notice v2 (en)",
+   "rights_url": "https://deccanhotels.example.in/privacy/rights",
+   "complaint_url": "https://deccanhotels.example.in/privacy/complaint"
+  }
+ },
+ "pca_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "language": "en",
+  "notice_sha256": "fa9e3dc4400d00566768e782e6c658476417d4eb5171173821f193d0ad9b1c01",
+  "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw"
+ },
+ "_description": "CM-A did not copy the links into the PCA.",
+ "expect_fail": [
+  "RGT-008"
+ ]
+}

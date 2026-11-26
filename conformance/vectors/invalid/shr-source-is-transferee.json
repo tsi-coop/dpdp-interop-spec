@@ -1,0 +1,66 @@
+{
+ "jwks": {
+  "keys": [
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "nidhi-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "5oqmI0Z_jDjAlgCD_K2U_AqeZlbLfMaq14rj6FOzlr0"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "deccan-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "1hbBcMd1G9_8vfL8P6sd-M67Mc2HVCNaJlqBvHNkRx8"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "crm-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "oYhW2wu0OELaf0QuWamfOVFJON1Z1S0l61UwufbNnCE"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "sms-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "gi7QA0_xnCeCSJOdrjzIN0CjdglmGaPJEd-ZBLVVczQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "kaveri-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "fW4B9cLNOITEX38Gmtgip_K6tG6sec9nhJNX3sG8kcQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "tapti-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "s9ITCbdI3vx7gmtx-azwAtJOzsJRySQ2KHGYwEH3DnQ"
+   }
+  ]
+ },
+ "verify_at": "2026-11-21T10:00:00Z",
+ "exported_at": "2026-11-21T10:00:00Z",
+ "pca_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Im5pZGhpLTIwMjYtMTEiLCJ0eXAiOiJkcGRwLXBjYStqd3QifQ.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJjb25zZW50X21hbmFnZXIiOnsiY21faWQiOiJJTi1EUEItQ00tMDAxNCIsImRvbWFpbiI6Im5pZGhpY20uZXhhbXBsZS5pbiJ9LCJkYXRhX2ZpZHVjaWFyeSI6eyJmaWR1Y2lhcnlfaWQiOiJJTi1ERi1FQVNURVJOLTQ0MTAiLCJpbnRlcm1lZGlhcnlfY21faWQiOiJJTi1EUEItQ00tMDAzMSIsIm5hbWUiOiJFYXN0ZXJuIFRyYXZlbCBQdnQgTHRkIn0sImV4cCI6MTgxMDgwMzYwMCwiaWF0IjoxNzk1MTY1MjAwLCJpc3MiOiJodHRwczovL25pZGhpY20uZXhhbXBsZS5pbiIsImp0aSI6IjlmOGIyYzEwLTRlN2EtNGQyMS1iODEyLTdjOTFlMGEzNDExMiIsIm5iZiI6MTc5NTE2NTIwMCwibm90aWNlIjp7Imxhbmd1YWdlIjoiZW4iLCJub3RpY2VfaWQiOiJudGNfY2hlY2tpbl92Ml9lbiIsIm5vdGljZV9zaGEyNTYiOiJmNDFmYjFiNDQyNWNlZTg0NGYwZDE3MGY5ZjQzNzViMzQ5MDBjMTQ4MDAyNTU5YTJhMzYyZjEzNGIyNGFiODliIiwid2l0aGRyYXdhbF91cmwiOiJodHRwczovL2RlY2NhbmhvdGVscy5leGFtcGxlLmluL3ByaXZhY3kvd2l0aGRyYXcifSwicGNhX3ZlcnNpb24iOiIxLjAiLCJwcmluY2lwYWwiOnsiaGFuZGxlIjoicm9oYW5AbmlkaGljbS5leGFtcGxlLmluIiwib3BhcXVlX3N1YmplY3RfdG9rZW4iOiJzdWJfN2E5MWQ0ZTJmODAxIn0sInB1cnBvc2VzIjpbeyJkYXRhX2NhdGVnb3JpZXMiOlsiR09WRVJOTUVOVF9JRF9SRUYiLCJDT05UQUNUX05VTUJFUiJdLCJkZXNjcmlwdGlvbiI6Ikd1ZXN0IGlkZW50aXR5IHZlcmlmaWNhdGlvbiBhbmQgcm9vbSBhbGxvY2F0aW9uIiwiZ3JhbnRlZCI6dHJ1ZSwibGF3ZnVsX2Jhc2lzIjoiQ09OU0VOVCIsInB1cnBvc2VfY29kZSI6IkhPU1BJVEFMSVRZX0NIRUNLSU5fS1lDIn0seyJkYXRhX2NhdGVnb3JpZXMiOlsiRU1BSUwiLCJDT05UQUNUX05VTUJFUiJdLCJkZXNjcmlwdGlvbiI6IlByb21vdGlvbmFsIG9mZmVycyBhbmQgbG95YWx0eSBwcm9ncmFtIHVwZGF0ZXMiLCJncmFudGVkIjpmYWxzZSwibGF3ZnVsX2Jhc2lzIjoiQ09OU0VOVCIsInB1cnBvc2VfY29kZSI6IkxPWUFMVFlfTUFSS0VUSU5HIn1dLCJyZXRlbnRpb24iOnsibWF4X3JldGVudGlvbl9kYXlzX2FmdGVyX3B1cnBvc2VfZW5kIjozMCwic3RhdHV0b3J5X2hvbGRfY2F0ZWdvcmllcyI6WyJUQVhfR1NUX0lOVk9JQ0UiXX0sInNoYXJlIjp7InNvdXJjZSI6eyJmaWR1Y2lhcnlfaWQiOiJJTi1ERi1FQVNURVJOLTQ0MTAiLCJpbnRlcm1lZGlhcnlfY21faWQiOiJJTi1EUEItQ00tMDAzMSIsIm5hbWUiOiJFYXN0ZXJuIFRyYXZlbCBQdnQgTHRkIn19LCJzdXBlcnNlZGVzIjpudWxsfQ.RbyjGKHULFi_r0GXTAaWkj-XYthp1l6fkKGB4gAQy_Eu7xkrGGHeNr7-aCfg11rwXpZbFOYvETJTrqcqkOkfDA",
+ "events": [
+  "eyJhbGciOiJFZERTQSIsImtpZCI6Im5pZGhpLTIwMjYtMTEiLCJ0eXAiOiJkcGRwLWV2ZW50K2p3dCJ9.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZXRhaWxzIjp7fSwiZXZlbnRfaWQiOiJldnRfM2IxZjZhNTItMGM3ZC00N2E5LTlhMjEtNWQ2ZThmOTBhYjExIiwiaWF0IjoxNzk1MTY1MjAwLCJpc3MiOiJodHRwczovL25pZGhpY20uZXhhbXBsZS5pbiIsInBjYV9zaGEyNTYiOiI3MWRmZjRlNzUyZWYzN2Y2N2JjMmQxMzFmZDZhYmNiZWE3OTFlZTNkOTU3YzdjNTZmY2ZhYjBjMzAwNjExMTlkIiwicHJldl9ldmVudF9zaGEyNTYiOm51bGwsInNlcSI6MSwidHlwZSI6IkdSQU5URUQifQ.yguJxYl1KNp-zfeKSt_oRn6hKHogBCDO8jt1QdhEXCLDx7xfi842txJ7CgMVVZZyn6MzfcaxksMNJhK4yQd2Dw"
+ ],
+ "erasure_request": null,
+ "share_notices": [],
+ "_description": "A shared consent whose source and transferee are the same fiduciary.",
+ "expect_fail": [
+  "SHR-001"
+ ]
+}

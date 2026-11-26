@@ -1,0 +1,172 @@
+openapi: 3.1.0
+info:
+  title: "DPDP Consent Manager Interoperability: extension pack operations (wire API)"
+  version: 1.0.0-draft
+  description: |
+    The operations of the optional extension packs (spec 3.4 and sections 10 to 14). They sit beside the Core
+    operations in `dpdp-interop-v1.yaml` and are only offered by a party that lists the pack in its directory entry
+    (DIR-008). Every message here carries `DPDP-Extension: <name>/<major>` (EXT-002); a receiver that does not support
+    the pack answers 501 `ERR_EXTENSION_UNSUPPORTED`. Bodies are the JSON Schemas in `../schemas`. Transport and replay
+    headers are as for Core (spec section 7).
+  license:
+    name: Apache-2.0
+    identifier: Apache-2.0
+servers:
+  - url: https://api.nidhicm.example.in/dpdp/v1
+tags:
+  - name: rights-grievance/1
+  - name: fiduciary-sharing/1
+  - name: lifecycle/1
+paths:
+  /rights/record:
+    post:
+      tags: [rights-grievance/1]
+      operationId: sendRightsRecord
+      summary: "A rights record status (fiduciary -> CM-B -> CM-A, or CM -> CM-B -> fiduciary), spec 13, RGT-003"
+      parameters:
+        - { $ref: "#/components/parameters/RequestId" }
+        - { $ref: "#/components/parameters/Timestamp" }
+        - { $ref: "#/components/parameters/Extension" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rights_record_jws]
+              properties:
+                rights_record_jws: { description: "Compact JWS, typ dpdp-rights+jwt, payload per rights-record.schema.json", type: string }
+      responses:
+        "202":
+          description: "Recorded. CM-B's answer carries its RIGHTS_RECORD attestation (RLY-004)."
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: { const: RECORDED }
+                  relay_attestation_jws: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/DispatchFailed" }
+  /share/notice:
+    post:
+      tags: [fiduciary-sharing/1]
+      operationId: sendShareNotice
+      summary: "The source fiduciary's sharing notice (source -> its CM-B -> CM-A), spec 14, SHR-005"
+      parameters:
+        - { $ref: "#/components/parameters/RequestId" }
+        - { $ref: "#/components/parameters/Timestamp" }
+        - { $ref: "#/components/parameters/Extension" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [share_notice_jws]
+              properties:
+                share_notice_jws: { description: "Compact JWS, typ dpdp-share-notice+jwt, payload per share-notice.schema.json. No personal data content.", type: string }
+      responses:
+        "202":
+          description: "Recorded, with CM-B's SHARE_NOTICE attestation."
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: { const: RECORDED }
+                  relay_attestation_jws: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+        "502": { $ref: "#/components/responses/DispatchFailed" }
+  /consent/artefact:
+    post:
+      tags: [fiduciary-sharing/1]
+      operationId: deliverSharedArtefact
+      summary: "Delivery of a shared consent to the SOURCE fiduciary, which made no request (CM-A -> source's CM-B -> source), spec 14, SHR-001"
+      description: "Uses the third form of artefact-delivery.schema.json, with share_source_fiduciary_id and no request_id."
+      parameters:
+        - { $ref: "#/components/parameters/RequestId" }
+        - { $ref: "#/components/parameters/Timestamp" }
+        - { $ref: "#/components/parameters/Extension" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: ../schemas/artefact-delivery.schema.json }
+      responses:
+        "204": { description: "Verified and delivered. CM-B's forward to the source carries its CONSENT_DELIVERY attestation naming artefact_id." }
+        "400": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+  /migration/transfer:
+    post:
+      tags: [lifecycle/1]
+      operationId: transferBundles
+      summary: "One chunk of a bundle hand-over to a successor Consent Manager, spec 12.3, LCY-009"
+      parameters:
+        - { $ref: "#/components/parameters/RequestId" }
+        - { $ref: "#/components/parameters/Timestamp" }
+        - { $ref: "#/components/parameters/Extension" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: ../schemas/migration-transfer.schema.json }
+      responses:
+        "200":
+          description: "The last chunk arrived, the hash matched and every bundle verified: imported."
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, import_attestation_jws]
+                properties:
+                  status: { const: IMPORTED }
+                  import_attestation_jws: { description: "Compact JWS, typ dpdp-import+jwt, payload per import-attestation.schema.json", type: string }
+        "202": { description: "Chunk received; more to come." }
+        "400": { $ref: "#/components/responses/Error" }
+        "501": { $ref: "#/components/responses/Error" }
+components:
+  parameters:
+    RequestId:
+      name: X-Request-ID
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+    Timestamp:
+      name: X-Timestamp
+      in: header
+      required: true
+      schema: { type: string, format: date-time }
+    Extension:
+      name: DPDP-Extension
+      in: header
+      required: true
+      description: "The pack this message belongs to, `<name>/<major>` (EXT-002)."
+      schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,40}/[1-9][0-9]{0,2}$" }
+  responses:
+    Error:
+      description: Protocol error (closed code set)
+      content:
+        application/json:
+          schema: { $ref: ../schemas/error.schema.json }
+    DispatchFailed:
+      description: "CM-B could not deliver after its retries: a signed DISPATCH_FAILED statement (RLY-005)."
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [status, relay_attestation_jws]
+            properties:
+              status: { const: DISPATCH_FAILED }
+              relay_attestation_jws: { type: string }

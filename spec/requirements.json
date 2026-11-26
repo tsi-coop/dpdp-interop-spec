@@ -176,6 +176,62 @@
   "text": "A registry entry's `status` is one of `ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED`, `RETIRED`, and it MAY carry `successor_cm_id` (not on an `ACTIVE` entry) and, when `RETIRED`, MUST carry `jwks_uri` (CON-002). When routing to a Consent Manager, a peer MUST serve an `ACTIVE` or `RETIRING` entry, MUST follow `successor_cm_id` from a `RETIRED` entry to a Consent Manager that is `ACTIVE` or `RETIRING`, following at most three hops, and MUST otherwise answer `ERR_CM_NOT_REGISTERED`: a `RETIRED` entry with no successor, a hop that is `SUSPENDED`, `REVOKED` or `RETIRED`, or a loop. A `SUSPENDED` or `REVOKED` entry is never followed (DIR-005). The successor answers for the handles it holds; how a handle moves to a successor is outside Core"
  },
  {
+  "id": "DL-001",
+  "tier": "core",
+  "section": "3.6",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 94,
+  "text": "Personal data MUST NOT be carried by, addressable on, or stored at a Consent Manager node. A Consent Manager relays consent metadata and nothing else (BLD-001, BLD-002)"
+ },
+ {
+  "id": "DL-002",
+  "tier": "core",
+  "section": "3.6",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 95,
+  "text": "A **data contract** (`data-contract.schema.json`) is authored by the **receiving** party. It names the `purpose_codes` the receiver serves and, for each field, whether it is personal data"
+ },
+ {
+  "id": "DL-003",
+  "tier": "core",
+  "section": "3.6",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 96,
+  "text": "Every data message MUST carry a basis reference `dpdp_ref` (`data-ref.schema.json`): the consent artefact it rests on (`basis.artefact_id`), the opaque subject reference (`subject_ref`) and the `purpose_code`. A receiver MUST refuse a message that has no basis reference, or whose `purpose_code` is not in its data contract (`ERR_BASIS_MISSING`). `subject_ref` MUST be the opaque subject token and never the handle, which does not leave the Consent Manager channel (PRI-002)"
+ },
+ {
+  "id": "DL-004",
+  "tier": "core",
+  "section": "3.6",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 97,
+  "text": "The receiving application MUST stop processing and erase under an `artefact_id` on receipt of an erasure directive (the duties in 6.1 to 6.4). The receiver does not refuse data because of the consent's state; that duty lies with the application"
+ },
+ {
+  "id": "DL-005",
+  "tier": "core",
+  "section": "3.6",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 98,
+  "text": "A reply from the receiver is governed like a request: it carries the same basis reference, and the contract author declares its personal data"
+ },
+ {
+  "id": "DL-006",
+  "tier": "core",
+  "section": "3.6",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 99,
+  "text": "A batch of records carries one basis reference for the batch or one per record, and every record is bound to a `subject_ref`. Per-record and batch exchange use the same contract model"
+ },
+ {
+  "id": "DL-007",
+  "tier": "core",
+  "section": "3.6",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 100,
+  "text": "The Data Fiduciary stays accountable for its processors. A signed acknowledgement and a receipt are evidence, not a transfer of liability **[LEGAL-REVIEW]"
+ },
+ {
   "id": "STA-001",
   "tier": "core",
   "section": "4.1",
@@ -245,7 +301,7 @@
   "section": "4.4",
   "file": "04-portable-consent-artefact-pca-specificat.md",
   "line": 103,
-  "text": "`type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event"
+  "text": "`type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`, or a type an extension defines. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event"
  },
  {
   "id": "EVT-002",
@@ -620,7 +676,303 @@
   "tier": "core",
   "section": "8",
   "file": "08-standardised-enumerations-error-codes.md",
-  "line": 12,
+  "line": 14,
   "text": "Common Statutory Legal Hold Codes (Informative, illustrative, all [LEGAL-REVIEW]; `IN_SARFAIS_HOSPITALITY_REG` has no known basis and MUST be verified or removed):"
+ },
+ {
+  "id": "REP-001",
+  "tier": "representation/1",
+  "section": "10",
+  "file": "10-extension-representation.md",
+  "line": 7,
+  "text": "{pack:representation/1} A Consent Event, a withdrawal request or a rights record made on behalf of another person MUST carry `acted_by` (`common.schema.json#/$defs/actedBy`): a `role` (`PRINCIPAL`, `NOMINEE` or `GUARDIAN`) and an opaque `ref` (`act_` and hexadecimal). No name, contact detail or identifier of the person acting appears in a Consent Manager payload (`ERR_PII_IN_PAYLOAD`)"
+ },
+ {
+  "id": "REP-002",
+  "tier": "representation/1",
+  "section": "10",
+  "file": "10-extension-representation.md",
+  "line": 8,
+  "text": "{pack:representation/1} An `acted_by` with `role` `GUARDIAN` MUST carry `verification`: a `method_code`, the time `verified_at` (not later than the event it appears in, allowing the Section 4.3 clock skew) and `evidence_sha256`, the SHA-256 of the evidence the Data Fiduciary holds. The evidence itself never enters a Consent Manager payload. For any other role, `verification` MUST be absent. How the guardian is verified is the fiduciary's duty under the Rules and outside this protocol"
+ },
+ {
+  "id": "REP-003",
+  "tier": "representation/1",
+  "section": "10",
+  "file": "10-extension-representation.md",
+  "line": 9,
+  "text": "{pack:representation/1} A withdrawal request (6.6) made by a nominee or guardian carries `acted_by`, and `CM-A` MUST copy it verbatim into `details.acted_by` of the `WITHDRAWN` event it signs"
+ },
+ {
+  "id": "REP-004",
+  "tier": "representation/1",
+  "section": "10",
+  "file": "10-extension-representation.md",
+  "line": 10,
+  "text": "{pack:representation/1} A `GRANTED` event for a consent given on behalf of another person carries `acted_by` with `role` `GUARDIAN` and its `verification`. The PCA is unchanged: its `principal` is the person whose data it is"
+ },
+ {
+  "id": "DL-008",
+  "tier": "lawful-basis/1",
+  "section": "11",
+  "file": "11-extension-lawful-basis.md",
+  "line": 7,
+  "text": "{pack:lawful-basis/1} **Processing without consent.** Where a use does not rest on consent (for example a legal obligation, a State function or a medical emergency; the codes are in Section 8, illustrative, and the Act's list of such uses was not verified for this draft **[LEGAL-REVIEW]**), the data message carries `dpdp_ref.basis` `{\"type\": \"LAWFUL_BASIS\", \"code\": \"<code>\"}` in place of an artefact, and the header `DPDP-Extension: lawful-basis/1` (EXT-002). No PCA is created, no Consent Manager is involved, and the withdrawal path does not apply. Erasure follows the fiduciary's retention rules and not a directive. A receiver that does not support the pack answers `ERR_EXTENSION_UNSUPPORTED`"
+ },
+ {
+  "id": "LBS-001",
+  "tier": "lawful-basis/1",
+  "section": "11",
+  "file": "11-extension-lawful-basis.md",
+  "line": 8,
+  "text": "{pack:lawful-basis/1} **Direct consent.** A Data Fiduciary that obtains consent without a Consent Manager records it as a **direct consent artefact** (`direct-consent-payload.schema.json`): a compact JWS, `typ` `dpdp-direct+jwt`, signed by the fiduciary under Section 4.3 (SIG-001 to SIG-003), with `issuer_role` `DF`, a `principal` that carries only an `opaque_subject_token` the fiduciary mints (there is no handle and no `consent_manager`), the same `purposes` and `retention` as a PCA, and a `notice` that follows NTC-001 and NTC-002. The artefact is immutable"
+ },
+ {
+  "id": "LBS-002",
+  "tier": "lawful-basis/1",
+  "section": "11",
+  "file": "11-extension-lawful-basis.md",
+  "line": 9,
+  "text": "{pack:lawful-basis/1} Its lifecycle is a hash-chained sequence of Consent Events (EVT-001), signed by the fiduciary, whose `iss` MUST equal the artefact's `iss` and whose `pca_sha256` is the hash of the direct consent artefact. The state machine of 4.1 applies. No Consent Manager holds, relays or attests any of it"
+ },
+ {
+  "id": "LBS-003",
+  "tier": "lawful-basis/1",
+  "section": "11",
+  "file": "11-extension-lawful-basis.md",
+  "line": 10,
+  "text": "{pack:lawful-basis/1} On a withdrawal or an expiry of a direct consent, the fiduciary stops processing (WFD-001, EXP-002), signs the `WITHDRAWN` or `EXPIRED` event, erases as in 6.2 to 6.4, minting its own `erasure_request_id`, and signs a receipt. The receipt carries `trigger` `WITHDRAWAL` and `withdrawn_event_sha256`, or `trigger` `EXPIRY` and `expired_event_sha256` (EXP-003), each the SHA-256 of that event's compact JWS. There is no directive and no relay, so the receipt goes to no Consent Manager"
+ },
+ {
+  "id": "LBS-004",
+  "tier": "lawful-basis/1",
+  "section": "11",
+  "file": "11-extension-lawful-basis.md",
+  "line": 11,
+  "text": "{pack:lawful-basis/1} Data-leg messages about a directly consenting principal carry `subject_ref` with `scheme` `FID_ID` and the fiduciary-minted `sub_` identifier, and `basis` `{\"type\": \"CONSENT\", \"artefact_id\": <the direct consent artefact>}`. Processors are told to erase as in"
+ },
+ {
+  "id": "LBS-005",
+  "tier": "lawful-basis/1",
+  "section": "11",
+  "file": "11-extension-lawful-basis.md",
+  "line": 12,
+  "text": "{pack:lawful-basis/1} The fiduciary keeps the direct consent, its events, its receipts and the notice document for the period in SIG-006 and, on the principal's request, exports them as an audit bundle in which `direct_consent_jws` takes the place of `pca_jws` (`audit-bundle.schema.json`). The bundle verifies offline like any other (CON-001)"
+ },
+ {
+  "id": "LCY-001",
+  "tier": "lifecycle/1",
+  "section": "12.1",
+  "file": "12-extension-lifecycle.md",
+  "line": 8,
+  "text": "{pack:lifecycle/1} A **renewal** is a new PCA whose `supersedes` names the artefact it renews, whose `exp` is later, and whose purposes (`purpose_code`, `description`, `data_categories`, `granted`), `retention`, fiduciary, Consent Manager and `principal` are those of the renewed artefact. The notice may be a newer version. The renewal starts its own event chain with `GRANTED`"
+ },
+ {
+  "id": "LCY-002",
+  "tier": "lifecycle/1",
+  "section": "12.1",
+  "file": "12-extension-lifecycle.md",
+  "line": 9,
+  "text": "{pack:lifecycle/1} A consent request MAY carry `renews`, the `artefact_id` of the artefact to renew. `CM-A` MUST check that it names an artefact it issued for the same principal and the same fiduciary, MUST set the new PCA's `supersedes` to it, and MUST NOT issue a renewal for an artefact that is `WITHDRAWN`"
+ },
+ {
+  "id": "LCY-003",
+  "tier": "lifecycle/1",
+  "section": "12.1",
+  "file": "12-extension-lifecycle.md",
+  "line": 10,
+  "text": "{pack:lifecycle/1} `CM-A` MUST append to the renewed artefact's chain an `UPDATED` event whose `details.superseded_by` names the new artefact. That event is the last in the old chain: the old PCA is no longer current"
+ },
+ {
+  "id": "LCY-004",
+  "tier": "lifecycle/1",
+  "section": "12.1",
+  "file": "12-extension-lifecycle.md",
+  "line": 11,
+  "text": "{pack:lifecycle/1} A fiduciary applies a renewal by continuing under the new `artefact_id`: its data-leg messages carry the new artefact as `basis` (DL-003). A renewal triggers no erasure"
+ },
+ {
+  "id": "LCY-005",
+  "tier": "lifecycle/1",
+  "section": "12.2",
+  "file": "12-extension-lifecycle.md",
+  "line": 14,
+  "text": "{pack:lifecycle/1} A Data Fiduciary that erases because a purpose is served, or because the principal has been inactive for the period the Rules set (Rule 8 and the Third Schedule), raises that erasure itself. It follows 6.2 to 6.4, mints its own `erasure_request_id` and signs a receipt with `trigger` `PURPOSE_SERVED` and `served_purposes`, each of which MUST be a purpose of the artefact, and optionally `inactivity_code` (Section 8, illustrative). The receipt carries no `directive_received_at`, `withdrawal_requested_at`, `expired_event_sha256` or `withdrawn_event_sha256`"
+ },
+ {
+  "id": "LCY-006",
+  "tier": "lifecycle/1",
+  "section": "12.2",
+  "file": "12-extension-lifecycle.md",
+  "line": 15,
+  "text": "{pack:lifecycle/1} `CM-A` MUST accept such a receipt for an artefact it issued and keep it with the audit trail. It changes no consent state: the consent may stay in force for other purposes. The 48-hour warning to the principal (Rule 8(2)) and the principal's contact that restarts the clock are the fiduciary's own and are outside the protocol"
+ },
+ {
+  "id": "LCY-007",
+  "tier": "lifecycle/1",
+  "section": "12.3",
+  "file": "12-extension-lifecycle.md",
+  "line": 18,
+  "text": "{pack:lifecycle/1} In a planned move the Consent Manager sets its registry `status` to `RETIRING` and then `RETIRED` and names its `successor_cm_id` (CON-005). For each artefact it signs a final `TRANSFERRED` event whose `details` carry `successor_cm_id` and `successor_iss` (the `iss` the successor's events will use). The hash of what is sent is not in the event, because the bundle contains the event; it is in the transfer (LCY-009)"
+ },
+ {
+  "id": "LCY-008",
+  "tier": "lifecycle/1",
+  "section": "12.3",
+  "file": "12-extension-lifecycle.md",
+  "line": 19,
+  "text": "{pack:lifecycle/1} A `TRANSFERRED` event ends the chain at the old Consent Manager and is the `prev_event_sha256` of the successor's first event for the same `artefact_id`, whose `seq` continues and whose `iss` MUST equal the `successor_iss`. No earlier artefact or event is re-signed. `TRANSFERRED` is not a terminal state"
+ },
+ {
+  "id": "LCY-009",
+  "tier": "lifecycle/1",
+  "section": "12.3",
+  "file": "12-extension-lifecycle.md",
+  "line": 20,
+  "text": "{pack:lifecycle/1} The old Consent Manager sends the bundles to the successor with `POST /dpdp/v1/migration/transfer` (`migration-transfer.schema.json`), in chunks. The reassembled bytes are a UTF-8 JSON array of audit bundles (CON-001), and their SHA-256 MUST equal `bundle_sha256`. The bundles cover the artefacts that have not ended; the record of an ended artefact stays with the principal's own export (CON-001). The successor MUST verify the hash and every bundle offline before it imports anything, and MUST return an import attestation (`import-attestation.schema.json`, `typ` `dpdp-import+jwt`) that names the migration, the hash and the artefacts imported. Either Consent Manager may keep the attestation in the audit bundle as `import_attestation_jws`"
+ },
+ {
+  "id": "LCY-010",
+  "tier": "lifecycle/1",
+  "section": "12.3",
+  "file": "12-extension-lifecycle.md",
+  "line": 21,
+  "text": "{pack:lifecycle/1} After the import the successor answers for the handles of the principals it imported, including handles on the retired Consent Manager's domain, and peers reach it through the registry (CON-005). A principal's earlier artefacts remain valid; only new events carry the successor's `iss`"
+ },
+ {
+  "id": "RGT-001",
+  "tier": "rights-grievance/1",
+  "section": "13.1",
+  "file": "13-extension-rights-grievance.md",
+  "line": 8,
+  "text": "{pack:rights-grievance/1} A **rights record** (`rights-record.schema.json`) is a compact JWS, `typ` `dpdp-rights+jwt`, signed by the party the request was made to, with a `type` (`ACCESS`, `CORRECTION`, `GRIEVANCE`, `ERASURE` or `REFUSAL`), an opaque `subject_ref`, a `category_code`, `received_at`, a `status` and, where it concerns a consent, the `artefact_id` (for `REFUSAL`, the `request_id` that was refused). It is **metadata only**: every member is a code, an identifier or a time, and free text is refused (`ERR_PII_IN_PAYLOAD`), because free text can carry personal data. The detail stays in the receiving party's own portal"
+ },
+ {
+  "id": "RGT-002",
+  "tier": "rights-grievance/1",
+  "section": "13.1",
+  "file": "13-extension-rights-grievance.md",
+  "line": 9,
+  "text": "{pack:rights-grievance/1} Statuses of one `record_id` form a hash-chained sequence: `seq` starts at 1 with status `RECEIVED` and `prev_record_sha256` `null`, increases by 1, and `prev_record_sha256` is the SHA-256 of the previous status's compact JWS. `received_at` is the same in every status. The permitted moves are `RECEIVED` to `IN_PROGRESS`, `COMPLETED`, `REJECTED` or `ESCALATED`; `IN_PROGRESS` to `COMPLETED`, `REJECTED` or `ESCALATED`; and `ESCALATED` to `IN_PROGRESS`, `COMPLETED` or `REJECTED`. `COMPLETED` and `REJECTED` end the record, and `REJECTED` carries a `reason_code`"
+ },
+ {
+  "id": "RGT-003",
+  "tier": "rights-grievance/1",
+  "section": "13.1",
+  "file": "13-extension-rights-grievance.md",
+  "line": 10,
+  "text": "{pack:rights-grievance/1} A party sends each status to the other side of the Consent Manager channel with `POST /dpdp/v1/rights/record`, body `{\"rights_record_jws\": \"<compact JWS>\"}` and the header `DPDP-Extension: rights-grievance/1` (EXT-002). A fiduciary sends it through `CM-B` to `CM-A`; a Consent Manager that receives a grievance from the principal sends it through `CM-B` to the fiduciary, so that the other party is told. `CM-B` returns its `RIGHTS_RECORD` attestation (RLY-004) after the next party has accepted. `CM-A` keeps every status with the principal's record and shows it with the consent (REC-002)"
+ },
+ {
+  "id": "RGT-009",
+  "tier": "rights-grievance/1",
+  "section": "13.1",
+  "file": "13-extension-rights-grievance.md",
+  "line": 11,
+  "text": "{pack:rights-grievance/1} The protocol sets **no deadline**. The signed `received_at` and the time of each status are the evidence from which the 90-day period of Rule 14(3) can be shown **[LEGAL-REVIEW]"
+ },
+ {
+  "id": "RGT-004",
+  "tier": "rights-grievance/1",
+  "section": "13.2",
+  "file": "13-extension-rights-grievance.md",
+  "line": 14,
+  "text": "{pack:rights-grievance/1} A **correction** travels from the fiduciary to each processor on the data leg, `POST <processor_base>/correction` with a body conforming to `correction-request.schema.json`. It carries the basis reference (DL-003) and the new values, which are personal data, so it never crosses a Consent Manager. The processor answers with a signed acknowledgement (`correction-ack.schema.json`, `typ` `dpdp-correction-ack+jwt`, key per RCP-002) that names the request and the artefact. The Consent Manager receives only a rights record of type `CORRECTION`, with no values"
+ },
+ {
+  "id": "RGT-005",
+  "tier": "rights-grievance/1",
+  "section": "13.2",
+  "file": "13-extension-rights-grievance.md",
+  "line": 15,
+  "text": "{pack:rights-grievance/1} **Access.** The machine-readable copy of the record the Consent Manager keeps is the audit bundle or the principal export (CON-001, REC-002). A fiduciary MAY also serve, for an artefact, a signed listing of the processors that received data under it (`access-listing.schema.json`, `typ` `dpdp-access+jwt`); the data the principal accesses at the fiduciary remains the fiduciary's own"
+ },
+ {
+  "id": "RGT-006",
+  "tier": "rights-grievance/1",
+  "section": "13.2",
+  "file": "13-extension-rights-grievance.md",
+  "line": 16,
+  "text": "{pack:rights-grievance/1} **Erasure requested at the fiduciary.** A rights record of type `ERASURE` opens the request. If the request ends a purpose, it is handled as a withdrawal (6.6). If the data is held under a consent that stays in force for other purposes, the fiduciary erases that data itself as in 6.2 to 6.4, minting an `erasure_request_id`, and signs a receipt with `trigger` `PRINCIPAL_ERASURE_REQUEST` and `rights_record_id`. The consent is unaffected and no event is signed"
+ },
+ {
+  "id": "RGT-007",
+  "tier": "rights-grievance/1",
+  "section": "13.2",
+  "file": "13-extension-rights-grievance.md",
+  "line": 17,
+  "text": "{pack:rights-grievance/1} `CM-A` MUST include the rights records for an artefact in its audit bundle as `rights_records` (`audit-bundle.schema.json`). A verifier checks each record's signature, schema, chain and moves (RGT-001, RGT-002) and, where the record names an artefact, that it is the bundle's"
+ },
+ {
+  "id": "RGT-008",
+  "tier": "rights-grievance/1",
+  "section": "13.3",
+  "file": "13-extension-rights-grievance.md",
+  "line": 20,
+  "text": "{pack:rights-grievance/1} A fiduciary that supports the pack MUST include in its notice document (NTC-001) `rights_url` and `complaint_url`, both `https`, where the principal can exercise her rights under the Act and complain to the Board (Rules, rule 3(c)(ii) and (iii)). `CM-A` copies them verbatim into the PCA's `notice` (NTC-002)"
+ },
+ {
+  "id": "REC-001",
+  "tier": "rights-grievance/1",
+  "section": "13.3",
+  "file": "13-extension-rights-grievance.md",
+  "line": 21,
+  "text": "{pack:rights-grievance/1} `CM-A` MUST keep every signed denial notice it issues (FLO-004) with the principal's record for the period in SIG-006, so that consents given, denied and withdrawn are all on record (First Schedule, Part B item 3). A refusal made at the fiduciary is recorded as a rights record of type `REFUSAL`"
+ },
+ {
+  "id": "REC-002",
+  "tier": "rights-grievance/1",
+  "section": "13.3",
+  "file": "13-extension-rights-grievance.md",
+  "line": 22,
+  "text": "{pack:rights-grievance/1} On the principal's request `CM-A` MUST provide the whole record in machine-readable form as a **principal export** (`principal-export.schema.json`): the audit bundles for every artefact (CON-001), the denial notices, the rights records and an embedded snapshot of the key sets. The export verifies offline"
+ },
+ {
+  "id": "SHR-001",
+  "tier": "fiduciary-sharing/1",
+  "section": "14",
+  "file": "14-extension-fiduciary-sharing.md",
+  "line": 7,
+  "text": "{pack:fiduciary-sharing/1} A consent that moves data between fiduciaries MUST name both in one PCA: `data_fiduciary` is the transferee that requested it and `share.source` is the source (`pca-payload.schema.json`), and the two MUST be different fiduciaries. The request carries `share.source_fiduciary_id`, `share.source_name` and, where known, `share.source_intermediary_cm_id`. `CM-A` delivers the PCA to the transferee as in 5.2 and to the source through the source's own Consent Manager with `POST /dpdp/v1/consent/artefact` and the body `{\"share_source_fiduciary_id\", \"pca_jws\", \"event_jws\"}` (the third form in `artefact-delivery.schema.json`; no `request_id`, because the source made no request) and the header `DPDP-Extension: fiduciary-sharing/1`. Each Consent Manager attests its delivery (CONSENT_DELIVERY, RLY-004; for the source, naming `artefact_id` and no `request_id`), and both fiduciaries MUST verify the PCA"
+ },
+ {
+  "id": "SHR-002",
+  "tier": "fiduciary-sharing/1",
+  "section": "14",
+  "file": "14-extension-fiduciary-sharing.md",
+  "line": 8,
+  "text": "{pack:fiduciary-sharing/1} A fiduciary-to-fiduciary data message is valid only under a live PCA that names the sender as `share.source.fiduciary_id` and the receiver as `data_fiduciary.fiduciary_id`. Its basis reference (DL-003) names that artefact, its `subject_ref` is the opaque token minted for the transferee, and its `purpose_code` is a purpose the principal granted. The data contract is authored by the transferee (DL-002). The contract and every such message end when the artefact is withdrawn or expires. A receiver MUST refuse a message that fails any of these (`ERR_INVALID_REQUEST`)"
+ },
+ {
+  "id": "SHR-003",
+  "tier": "fiduciary-sharing/1",
+  "section": "14",
+  "file": "14-extension-fiduciary-sharing.md",
+  "line": 9,
+  "text": "{pack:fiduciary-sharing/1} The Consent Managers carry the share consent and the sharing notice. They never carry, address or store the data (DL-001)"
+ },
+ {
+  "id": "SHR-004",
+  "tier": "fiduciary-sharing/1",
+  "section": "14",
+  "file": "14-extension-fiduciary-sharing.md",
+  "line": 10,
+  "text": "{pack:fiduciary-sharing/1} On a directive, or on expiry, both fiduciaries act. The source MUST stop sending, and its sharing notices MUST NOT be dated after the event that ended the consent (allowing the Section 4.3 clock skew). The transferee erases and fans out to its processors as in 6.2 to 6.4. Each receipt for such a consent carries `fiduciary_role` (`SOURCE` or `TRANSFEREE`), and the transferee's receipt covers its own holds and processors"
+ },
+ {
+  "id": "SHR-005",
+  "tier": "fiduciary-sharing/1",
+  "section": "14",
+  "file": "14-extension-fiduciary-sharing.md",
+  "line": 11,
+  "text": "{pack:fiduciary-sharing/1} The **sharing notice** (`share-notice.schema.json`) is a compact JWS, `typ` `dpdp-share-notice+jwt`, signed by the source: the artefact, the source and transferee identifiers, the `data_categories` shared and the time. It carries no personal data content (`ERR_PII_IN_PAYLOAD`). Its categories MUST be among those of the purposes the principal granted, and its identifiers MUST be those the PCA names. The source sends it with `POST /dpdp/v1/share/notice` and the header `DPDP-Extension: fiduciary-sharing/1` through its own Consent Manager to `CM-A`, which returns a `SHARE_NOTICE` attestation (RLY-004) in the same way as for a rights record"
+ },
+ {
+  "id": "REC-003",
+  "tier": "fiduciary-sharing/1",
+  "section": "14",
+  "file": "14-extension-fiduciary-sharing.md",
+  "line": 12,
+  "text": "{pack:fiduciary-sharing/1} `CM-A` MUST keep every sharing notice with the principal's record (First Schedule, Part B item 3), include it in the audit bundle as `share_notices` and in the principal export as `sharing_notices`"
  }
 ]

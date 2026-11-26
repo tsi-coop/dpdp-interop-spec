@@ -1,0 +1,35 @@
+{
+ "kind": "correction",
+ "request": {
+  "correction_request_id": "cor_4d3c2b1a-0f9e-4d8c-8b7a-6f5e4d3c2b1a",
+  "dpdp_ref": {
+   "basis": {
+    "type": "CONSENT",
+    "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+   },
+   "subject_ref": {
+    "scheme": "CM_TOKEN",
+    "id": "sub_7a91d4e2f801"
+   },
+   "purpose_code": "HOSPITALITY_CHECKIN_KYC"
+  },
+  "fields": [
+   {
+    "field_code": "SURNAME",
+    "value": "Verma"
+   }
+  ]
+ },
+ "ack_payload": {
+  "processor_id": "proc_crm_01",
+  "iss": "https://crm-01.deccanhotels.example.in",
+  "correction_request_id": "cor_00000000-0000-4000-8000-000000000000",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "applied": true,
+  "iat": 1795251605
+ },
+ "_description": "The acknowledgement names a different request.",
+ "expect_fail": [
+  "RGT-004"
+ ]
+}

@@ -1,0 +1,11 @@
+{
+  "basis": {
+    "type": "CONSENT",
+    "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+  },
+  "subject_ref": {
+    "scheme": "CM_TOKEN",
+    "id": "rohan@nidhicm.example.in"
+  },
+  "purpose_code": "HOSPITALITY_CHECKIN_KYC"
+}

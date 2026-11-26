@@ -116,7 +116,9 @@
       "description": "WITHDRAWAL: the receipt answers CM-A's directive. EXPIRY: the fiduciary erased after the consent expired, on its own initiative (EXP-003); no directive exists, and the fiduciary minted erasure_request_id.",
       "enum": [
         "WITHDRAWAL",
-        "EXPIRY"
+        "EXPIRY",
+        "PURPOSE_SERVED",
+        "PRINCIPAL_ERASURE_REQUEST"
       ]
     },
     "processing_stopped_at": {
@@ -134,6 +136,34 @@
     "expired_event_sha256": {
       "description": "SHA-256 of the compact JWS of CM-A's EXPIRED event. Present exactly when trigger is EXPIRY (EXP-003).",
       "$ref": "common.schema.json#/$defs/sha256Hex"
+    },
+    "withdrawn_event_sha256": {
+      "description": "Extension pack lawful-basis/1 (LBS-003): SHA-256 of the fiduciary's own WITHDRAWN event for a direct consent, where no directive exists. Absent for any consent that has a CM.",
+      "$ref": "common.schema.json#/$defs/sha256Hex"
+    },
+    "served_purposes": {
+      "description": "Extension pack lifecycle/1 (LCY-005): the purposes whose data was erased because the purpose is served or an inactivity period has run. Each is a purpose of the artefact.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/code"
+      }
+    },
+    "inactivity_code": {
+      "description": "Optional class from the Third Schedule of the Rules (illustrative, spec 08).",
+      "$ref": "common.schema.json#/$defs/code"
+    },
+    "rights_record_id": {
+      "description": "Extension pack rights-grievance/1 (RGT-006): the ERASURE rights record this erasure answers. Present exactly when trigger is PRINCIPAL_ERASURE_REQUEST.",
+      "$ref": "common.schema.json#/$defs/rightsRecordId"
+    },
+    "fiduciary_role": {
+      "description": "Extension pack fiduciary-sharing/1 (SHR-004): for a consent that names a source and a transferee, which of them signed this receipt.",
+      "enum": [
+        "SOURCE",
+        "TRANSFEREE"
+      ]
     }
   },
   "allOf": [
@@ -293,6 +323,116 @@
         "not": {
           "required": [
             "expired_event_sha256"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "const": "PURPOSE_SERVED"
+          }
+        },
+        "required": [
+          "trigger"
+        ]
+      },
+      "then": {
+        "required": [
+          "served_purposes"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "withdrawal_requested_at"
+              ]
+            },
+            {
+              "required": [
+                "directive_received_at"
+              ]
+            },
+            {
+              "required": [
+                "expired_event_sha256"
+              ]
+            },
+            {
+              "required": [
+                "withdrawn_event_sha256"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "served_purposes"
+              ]
+            },
+            {
+              "required": [
+                "inactivity_code"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "const": "PRINCIPAL_ERASURE_REQUEST"
+          }
+        },
+        "required": [
+          "trigger"
+        ]
+      },
+      "then": {
+        "required": [
+          "rights_record_id"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "withdrawal_requested_at"
+              ]
+            },
+            {
+              "required": [
+                "directive_received_at"
+              ]
+            },
+            {
+              "required": [
+                "expired_event_sha256"
+              ]
+            },
+            {
+              "required": [
+                "withdrawn_event_sha256"
+              ]
+            },
+            {
+              "required": [
+                "served_purposes"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "rights_record_id"
           ]
         }
       }

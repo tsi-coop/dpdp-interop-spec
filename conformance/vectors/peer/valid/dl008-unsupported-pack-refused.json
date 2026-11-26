@@ -1,0 +1,43 @@
+{
+ "kind": "data_message",
+ "contract": {
+  "contract_id": "ctr_crm_01_v1",
+  "author_id": "proc_crm_01",
+  "purpose_codes": [
+   "HOSPITALITY_CHECKIN_KYC"
+  ],
+  "fields": [
+   {
+    "name": "email",
+    "pii": "PERSONAL"
+   },
+   {
+    "name": "phone",
+    "pii": "PERSONAL"
+   },
+   {
+    "name": "room_preference",
+    "pii": "NONE"
+   }
+  ]
+ },
+ "message": {
+  "dpdp_ref": {
+   "basis": {
+    "type": "LAWFUL_BASIS",
+    "code": "LEGAL_OBLIGATION"
+   },
+   "subject_ref": {
+    "scheme": "CM_TOKEN",
+    "id": "sub_7a91d4e2f801"
+   },
+   "purpose_code": "HOSPITALITY_CHECKIN_KYC"
+  },
+  "data": {
+   "email": "x@example.com"
+  }
+ },
+ "receiver_supports": [],
+ "outcome": "ERR_EXTENSION_UNSUPPORTED",
+ "_description": "A receiver without the pack answers ERR_EXTENSION_UNSUPPORTED."
+}

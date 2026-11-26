@@ -39,6 +39,14 @@
       "alg": "EdDSA",
       "use": "sig",
       "x": "fW4B9cLNOITEX38Gmtgip_K6tG6sec9nhJNX3sG8kcQ"
+    },
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "kid": "tapti-2026-11",
+      "alg": "EdDSA",
+      "use": "sig",
+      "x": "s9ITCbdI3vx7gmtx-azwAtJOzsJRySQ2KHGYwEH3DnQ"
     }
   ]
 }

@@ -114,6 +114,12 @@
         "withdrawal_url": {
           "description": "Copied verbatim from the notice document by CM-A (NTC-002), so the artefact itself says where to withdraw.",
           "$ref": "common.schema.json#/$defs/httpsUrl"
+        },
+        "rights_url": {
+          "$ref": "common.schema.json#/$defs/httpsUrl"
+        },
+        "complaint_url": {
+          "$ref": "common.schema.json#/$defs/httpsUrl"
         }
       }
     },
@@ -158,6 +164,19 @@
     },
     "retention": {
       "$ref": "common.schema.json#/$defs/retention"
+    },
+    "share": {
+      "description": "Extension pack fiduciary-sharing/1 (SHR-001): the SOURCE fiduciary that holds the data and sends it to data_fiduciary, the TRANSFEREE that requested it. One artefact names both; both verify it.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "common.schema.json#/$defs/fiduciary"
+        }
+      }
     }
   },
   "$comment": "Cross-field rules enforced by verifiers, not by this schema: nbf <= exp; iss host equals consent_manager.domain; purpose_code values unique; notice_sha256 matches the notice text."

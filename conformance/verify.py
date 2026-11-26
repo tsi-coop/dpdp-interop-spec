@@ -115,9 +115,13 @@ def verify_bundle(b, now=None):
         try: raw_evs.append(json.loads(b64d(j_.split(".")[1])))
         except Exception: pass
     t_exp = now
-    if raw_evs and raw_evs[-1].get("type") in ("WITHDRAWN", "EXPIRED"):
+    if raw_evs and (raw_evs[-1].get("type") in ("WITHDRAWN", "EXPIRED") or (raw_evs[-1].get("type") == "UPDATED" and (raw_evs[-1].get("details") or {}).get("superseded_by"))):
         pre = [e_ for e_ in raw_evs if e_.get("type") != "EXPIRED"]
         if pre and isinstance(pre[-1].get("iat"), int): t_exp = min(now, pre[-1]["iat"])
+    if "direct_consent_jws" in b:   # extension pack lawful-basis/1: a fiduciary-issued consent, no CM and no relay
+        import packs
+        packs.verify_direct(b, {"check_jws": check_jws, "schema_errors": schema_errors, "ts": ts, "sha": sha, "SKEW": SKEW, "now": now}, res)
+        return res
     pca = cj(res, "PCA", b["pca_jws"], jwks, "dpdp-pca+jwt")
     if pca is not None:
         errs = schema_errors("pca-payload", pca)
@@ -230,6 +234,16 @@ def verify_bundle(b, now=None):
         elif hop == "ERASURE_DIRECTIVE":
             bound = bool(er) and at["erasure_request_id"] == er["erasure_request_id"] and at["artefact_id"] == er["artefact_id"] and wj is not None and at["relayed_sha256"] == sha(wj)
             item_t = wev["iat"] if wev else None; what = "the erasure directive and its WITHDRAWN event"
+        elif hop == "RIGHTS_RECORD":   # extension pack rights-grievance/1: each status is a relayed item
+            rj_ = next((j_ for j_ in b.get("rights_records", []) if sha(j_) == at["relayed_sha256"]), None)
+            pr_ = json.loads(b64d(rj_.split(".")[1])) if rj_ else None
+            bound = pr_ is not None and pr_["record_id"] == at["record_id"]
+            item_t = pr_["iat"] if pr_ else None; what = "a rights record in this bundle"
+        elif hop == "SHARE_NOTICE":   # extension pack fiduciary-sharing/1
+            sj_ = next((j_ for j_ in b.get("share_notices", []) if sha(j_) == at["relayed_sha256"]), None)
+            ps_ = json.loads(b64d(sj_.split(".")[1])) if sj_ else None
+            bound = ps_ is not None and ps_["notice_id"] == at["notice_id"] and ps_["artefact_id"] == at["artefact_id"]
+            item_t = ps_["iat"] if ps_ else None; what = "a sharing notice in this bundle"
         elif hop == "LIFECYCLE_EVENT":
             ej_ = next((j_ for j_ in b.get("events", []) if sha(j_) == at["relayed_sha256"]), None)
             pe_ = json.loads(b64d(ej_.split(".")[1])) if ej_ else None
@@ -254,10 +268,15 @@ def verify_bundle(b, now=None):
         if pca is not None and pca.get("data_fiduciary", {}).get("intermediary_cm_id"): want.append(("CONSENT_DELIVERY", sha(b["pca_jws"]), "PCA"))
         if er and er.get("withdrawn_event_jws"): want.append(("ERASURE_DIRECTIVE", sha(er["withdrawn_event_jws"]), "erasure directive"))
         want += [("LIFECYCLE_EVENT", sha(j_), "EXPIRED event") for j_, e_ in zip(b.get("events", []), evs) if e_ and e_.get("type") == "EXPIRED"]
+        want += [("RIGHTS_RECORD", sha(j_), "rights record") for j_ in b.get("rights_records", [])]
+        want += [("SHARE_NOTICE", sha(j_), "sharing notice") for j_ in b.get("share_notices", [])]
         if wrj: want.append(("WITHDRAWAL_REQUEST", sha(wrj), "withdrawal request"))
         want += [("RECEIPT_RETURN", sha(r_), f"receipt {n}") for n, r_ in enumerate(receipts, 1)]
         for hop, h, label in want:
             res.add("RLY-004", (hop, h) in atts, f"{hop} hop for the {label} is covered by a DISPATCHED attestation or a DISPATCH_FAILED statement")
+    import packs   # extension-pack checks run only for artefacts the bundle holds
+    packs.check(b, {"evs": evs, "wr": wr, "wev": wev, "via_portal": via_portal, "pca": pca, "er": er, "receipts": receipts, "ts": ts, "SKEW": SKEW, "sha": sha,
+                    "schema_errors": schema_errors, "jwks": jwks, "cj": cj, "now": now}, res)
     return res
 
 def main():

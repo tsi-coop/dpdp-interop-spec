@@ -7,7 +7,7 @@ IDs are permanent: never renumber; retire a requirement by marking it (withdrawn
 """
 import glob, json, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ID = re.compile(r"\*\*\[([A-Z]{3}-\d{3})\]\*\*")
+ID = re.compile(r"\*\*\[([A-Z]{2,3}-\d{3})\]\*\*")
 TAG = re.compile(r"\{pack:([a-z][a-z0-9-]+/[1-9][0-9]*)\}")   # a requirement that belongs to an extension pack carries {pack:name/major}; otherwise it is Core
 PACKS = ["rights-grievance", "fiduciary-sharing", "representation", "lawful-basis", "lifecycle"]
 MECHANISM = ("EXT-", "DIR-008")   # the requirements that define the extension mechanism may name packs as examples

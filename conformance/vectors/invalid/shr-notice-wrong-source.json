@@ -1,0 +1,68 @@
+{
+ "jwks": {
+  "keys": [
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "nidhi-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "5oqmI0Z_jDjAlgCD_K2U_AqeZlbLfMaq14rj6FOzlr0"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "deccan-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "1hbBcMd1G9_8vfL8P6sd-M67Mc2HVCNaJlqBvHNkRx8"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "crm-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "oYhW2wu0OELaf0QuWamfOVFJON1Z1S0l61UwufbNnCE"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "sms-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "gi7QA0_xnCeCSJOdrjzIN0CjdglmGaPJEd-ZBLVVczQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "kaveri-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "fW4B9cLNOITEX38Gmtgip_K6tG6sec9nhJNX3sG8kcQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "tapti-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "s9ITCbdI3vx7gmtx-azwAtJOzsJRySQ2KHGYwEH3DnQ"
+   }
+  ]
+ },
+ "verify_at": "2026-11-21T10:00:00Z",
+ "exported_at": "2026-11-21T10:00:00Z",
+ "pca_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6Im5pZGhpLTIwMjYtMTEiLCJ0eXAiOiJkcGRwLXBjYStqd3QifQ.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJjb25zZW50X21hbmFnZXIiOnsiY21faWQiOiJJTi1EUEItQ00tMDAxNCIsImRvbWFpbiI6Im5pZGhpY20uZXhhbXBsZS5pbiJ9LCJkYXRhX2ZpZHVjaWFyeSI6eyJmaWR1Y2lhcnlfaWQiOiJJTi1ERi1FQVNURVJOLTQ0MTAiLCJpbnRlcm1lZGlhcnlfY21faWQiOiJJTi1EUEItQ00tMDAzMSIsIm5hbWUiOiJFYXN0ZXJuIFRyYXZlbCBQdnQgTHRkIn0sImV4cCI6MTgxMDgwMzYwMCwiaWF0IjoxNzk1MTY1MjAwLCJpc3MiOiJodHRwczovL25pZGhpY20uZXhhbXBsZS5pbiIsImp0aSI6IjlmOGIyYzEwLTRlN2EtNGQyMS1iODEyLTdjOTFlMGEzNDExMiIsIm5iZiI6MTc5NTE2NTIwMCwibm90aWNlIjp7Imxhbmd1YWdlIjoiZW4iLCJub3RpY2VfaWQiOiJudGNfY2hlY2tpbl92Ml9lbiIsIm5vdGljZV9zaGEyNTYiOiJmNDFmYjFiNDQyNWNlZTg0NGYwZDE3MGY5ZjQzNzViMzQ5MDBjMTQ4MDAyNTU5YTJhMzYyZjEzNGIyNGFiODliIiwid2l0aGRyYXdhbF91cmwiOiJodHRwczovL2RlY2NhbmhvdGVscy5leGFtcGxlLmluL3ByaXZhY3kvd2l0aGRyYXcifSwicGNhX3ZlcnNpb24iOiIxLjAiLCJwcmluY2lwYWwiOnsiaGFuZGxlIjoicm9oYW5AbmlkaGljbS5leGFtcGxlLmluIiwib3BhcXVlX3N1YmplY3RfdG9rZW4iOiJzdWJfN2E5MWQ0ZTJmODAxIn0sInB1cnBvc2VzIjpbeyJkYXRhX2NhdGVnb3JpZXMiOlsiR09WRVJOTUVOVF9JRF9SRUYiLCJDT05UQUNUX05VTUJFUiJdLCJkZXNjcmlwdGlvbiI6Ikd1ZXN0IGlkZW50aXR5IHZlcmlmaWNhdGlvbiBhbmQgcm9vbSBhbGxvY2F0aW9uIiwiZ3JhbnRlZCI6dHJ1ZSwibGF3ZnVsX2Jhc2lzIjoiQ09OU0VOVCIsInB1cnBvc2VfY29kZSI6IkhPU1BJVEFMSVRZX0NIRUNLSU5fS1lDIn0seyJkYXRhX2NhdGVnb3JpZXMiOlsiRU1BSUwiLCJDT05UQUNUX05VTUJFUiJdLCJkZXNjcmlwdGlvbiI6IlByb21vdGlvbmFsIG9mZmVycyBhbmQgbG95YWx0eSBwcm9ncmFtIHVwZGF0ZXMiLCJncmFudGVkIjpmYWxzZSwibGF3ZnVsX2Jhc2lzIjoiQ09OU0VOVCIsInB1cnBvc2VfY29kZSI6IkxPWUFMVFlfTUFSS0VUSU5HIn1dLCJyZXRlbnRpb24iOnsibWF4X3JldGVudGlvbl9kYXlzX2FmdGVyX3B1cnBvc2VfZW5kIjozMCwic3RhdHV0b3J5X2hvbGRfY2F0ZWdvcmllcyI6WyJUQVhfR1NUX0lOVk9JQ0UiXX0sInNoYXJlIjp7InNvdXJjZSI6eyJmaWR1Y2lhcnlfaWQiOiJJTi1ERi1ERUNDQU4tODgyMSIsImludGVybWVkaWFyeV9jbV9pZCI6IklOLURQQi1DTS0wMDI5IiwibmFtZSI6IkRlY2NhbiBHcmFuZCBIb3RlbHMgUHZ0IEx0ZCJ9fSwic3VwZXJzZWRlcyI6bnVsbH0.faGrxYgA3Vby9AdkCPUboWtIDEzDD2CnYqcutayruSqYTb3fQg5ru222LRSDMmNtwjJIhn9FKfEJ_gSBocDYBw",
+ "events": [
+  "eyJhbGciOiJFZERTQSIsImtpZCI6Im5pZGhpLTIwMjYtMTEiLCJ0eXAiOiJkcGRwLWV2ZW50K2p3dCJ9.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZXRhaWxzIjp7fSwiZXZlbnRfaWQiOiJldnRfM2IxZjZhNTItMGM3ZC00N2E5LTlhMjEtNWQ2ZThmOTBhYjExIiwiaWF0IjoxNzk1MTY1MjAwLCJpc3MiOiJodHRwczovL25pZGhpY20uZXhhbXBsZS5pbiIsInBjYV9zaGEyNTYiOiJlOGZkMDViYmE4ZDI3MDAyMjY3MjZkZjEzNDcyZGFhMmNmZDVjNDkxYTI1NTAwNTI2ZDI3OGY0NzdjYzUxNDFhIiwicHJldl9ldmVudF9zaGEyNTYiOm51bGwsInNlcSI6MSwidHlwZSI6IkdSQU5URUQifQ.hKn7sBiPyt4iCrgqMnN70UyJsJHWgzFnY1O4kQ6BEEcuPCNK4PbwJotakA3Exaqjk9Pov-aHwB0mwfXMNB6mDg"
+ ],
+ "erasure_request": null,
+ "share_notices": [
+  "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlY2Nhbi0yMDI2LTExIiwidHlwIjoiZHBkcC1zaGFyZS1ub3RpY2Urand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkYXRhX2NhdGVnb3JpZXMiOlsiR09WRVJOTUVOVF9JRF9SRUYiLCJDT05UQUNUX05VTUJFUiJdLCJpYXQiOjE3OTUxNjUyMzAsImlzcyI6Imh0dHBzOi8vZGVjY2FuaG90ZWxzLmV4YW1wbGUuaW4iLCJub3RpY2VfaWQiOiJzaG5fMmIzYzRkNWUtNmY3MC00YTgxLTkyYjMtYzRkNWU2ZjcwODE5Iiwic2hhcmVkX2F0IjoiMjAyNi0xMS0yMFQxNDozMDozMCswNTozMCIsInNvdXJjZV9maWR1Y2lhcnlfaWQiOiJJTi1ERi1PVEhFUi0wMDAxIiwidHJhbnNmZXJlZV9maWR1Y2lhcnlfaWQiOiJJTi1ERi1FQVNURVJOLTQ0MTAifQ.jEF7l4pd2iYNni62Nr-LX7iCebd7gq1RDoNAWUhZxxKDLCgXYhtuMka_6UTUO2OoLDc4_Ps49eD7JMYJR0wnAA"
+ ],
+ "_description": "The notice names a source the PCA does not.",
+ "expect_fail": [
+  "SHR-005"
+ ]
+}

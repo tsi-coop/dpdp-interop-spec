@@ -34,9 +34,9 @@ def w(path, obj):
     with open(path, "w") as f:
         json.dump(obj, f, indent=2, ensure_ascii=False); f.write("\n")
 
-NIDHI = key("nidhi"); KAVERI = key("kaveri"); DECCAN = key("deccan"); CRM = key("crm"); SMS = key("sms")
-KID_N, KID_D, KID_C, KID_S, KID_K = "nidhi-2026-11", "deccan-2026-11", "crm-2026-11", "sms-2026-11", "kaveri-2026-11"
-w(os.path.join(EX, "demo-jwks.json"), {"keys": [jwk(NIDHI, KID_N), jwk(DECCAN, KID_D), jwk(CRM, KID_C), jwk(SMS, KID_S), jwk(KAVERI, KID_K)]})
+NIDHI = key("nidhi"); KAVERI = key("kaveri"); DECCAN = key("deccan"); CRM = key("crm"); SMS = key("sms"); TAPTI = key("tapti")
+KID_N, KID_D, KID_C, KID_S, KID_K = "nidhi-2026-11", "deccan-2026-11", "crm-2026-11", "sms-2026-11", "kaveri-2026-11"; KID_T = "tapti-2026-11"
+w(os.path.join(EX, "demo-jwks.json"), {"keys": [jwk(NIDHI, KID_N), jwk(DECCAN, KID_D), jwk(CRM, KID_C), jwk(SMS, KID_S), jwk(KAVERI, KID_K), jwk(TAPTI, KID_T)]})
 
 ART = "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
 NOTICE_DOC = {"notice_id": "ntc_checkin_v2_en", "language": "en", "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
@@ -251,4 +251,119 @@ bad = json.load(open(os.path.join(EX, "consent-request.json"))); del bad["notice
 w(os.path.join(EX, "invalid", "consent-request__notice-without-withdrawal-link.json"), bad)
 bad = json.loads(json.dumps(pca)); del bad["notice"]["withdrawal_url"]
 w(os.path.join(EX, "invalid", "pca-payload__notice-without-withdrawal-url.json"), bad)
+
+# ---- the data leg (DL-002, DL-003) ----
+DREF = {"basis": {"type": "CONSENT", "artefact_id": ART}, "subject_ref": {"scheme": "CM_TOKEN", "id": "sub_7a91d4e2f801"}, "purpose_code": "HOSPITALITY_CHECKIN_KYC"}
+w(os.path.join(EX, "data-ref.json"), DREF)
+w(os.path.join(EX, "data-contract.json"), {"contract_id": "ctr_crm_01_v1", "author_id": "proc_crm_01", "purpose_codes": ["HOSPITALITY_CHECKIN_KYC"],
+   "fields": [{"name": "email", "pii": "PERSONAL"}, {"name": "phone", "pii": "PERSONAL"}, {"name": "room_preference", "pii": "NONE"}]})
+w(os.path.join(EX, "invalid", "data-ref__handle-as-subject.json"), dict(DREF, subject_ref={"scheme": "CM_TOKEN", "id": "rohan@nidhicm.example.in"}))
+w(os.path.join(EX, "invalid", "data-ref__no-basis.json"), {k: v for k, v in DREF.items() if k != "basis"})
+w(os.path.join(EX, "data-ref__lawful-basis.json"), dict(DREF, basis={"type": "LAWFUL_BASIS", "code": "LEGAL_OBLIGATION"}))   # extension pack lawful-basis/1 (DL-008)
+w(os.path.join(EX, "invalid", "data-contract__no-purposes.json"), {"contract_id": "ctr_x", "author_id": "proc_x", "purpose_codes": [], "fields": [{"name": "email", "pii": "PERSONAL"}]})
+w(os.path.join(EX, "invalid", "data-contract__field-without-pii-class.json"), {"contract_id": "ctr_x", "author_id": "proc_x", "purpose_codes": ["HOSPITALITY_CHECKIN_KYC"], "fields": [{"name": "email"}]})
+
+# ---- extension pack representation/1 (REP-001 to REP-004) ----
+GUARD = {"role": "GUARDIAN", "ref": "act_3f9a1c7e5b20", "verification": {"method_code": "GUARDIAN_ID_CHECK", "verified_at": rfc(ev1["iat"] - 100), "evidence_sha256": sha("guardian evidence held by the fiduciary")}}
+NOM = {"role": "NOMINEE", "ref": "act_8d2b4e6f0a17"}
+w(os.path.join(EX, "acted-by.json"), GUARD)
+w(os.path.join(EX, "acted-by__nominee.json"), NOM)
+w(os.path.join(EX, "consent-event__granted-by-guardian.json"), dict(ev1, details={"acted_by": GUARD}))
+w(os.path.join(EX, "withdrawal-request__by-nominee.json"), dict(WR, acted_by=NOM))
+w(os.path.join(EX, "invalid", "acted-by__guardian-without-verification.json"), {k: v for k, v in GUARD.items() if k != "verification"})
+w(os.path.join(EX, "invalid", "acted-by__nominee-with-verification.json"), dict(NOM, verification=GUARD["verification"]))
+w(os.path.join(EX, "invalid", "acted-by__identity-as-ref.json"), dict(NOM, ref="meera.iyer@example.com"))
+w(os.path.join(EX, "invalid", "acted-by__unknown-role.json"), dict(NOM, role="AGENT"))
+w(os.path.join(EX, "invalid", "acted-by__verification-without-hash.json"), dict(GUARD, verification={k: v for k, v in GUARD["verification"].items() if k != "evidence_sha256"}))
+
+# ---- extension pack lawful-basis/1 (DL-008, LBS-001 to LBS-005) ----
+DIRECT = {"pca_version": "1.0", "artefact_id": "pca_d1c0a7e5-2b4f-4a6d-8c1e-3f5a7b9d0e24", "supersedes": None, "iss": "https://deccanhotels.example.in",
+  "jti": "d1c0a7e5-2b4f-4a6d-8c1e-3f5a7b9d0e24", "iat": 1795165200, "nbf": 1795165200, "exp": 1810803600, "issuer_role": "DF",
+  "principal": {"opaque_subject_token": "sub_c0ffee001234"}, "data_fiduciary": {"fiduciary_id": "IN-DF-DECCAN-8821", "name": "Deccan Grand Hotels Pvt Ltd"},
+  "notice": {"notice_id": "ntc_checkin_v2_en", "language": "en", "notice_sha256": NOTICE_SHA, "withdrawal_url": NOTICE_DOC["withdrawal_url"]},
+  "purposes": [pca["purposes"][0]], "retention": pca["retention"]}
+w(os.path.join(EX, "direct-consent-payload.json"), DIRECT)
+bad = json.loads(json.dumps(DIRECT)); bad["principal"]["handle"] = "rohan@nidhicm.example.in"
+w(os.path.join(EX, "invalid", "direct-consent-payload__has-handle.json"), bad)
+bad = json.loads(json.dumps(DIRECT)); bad["consent_manager"] = {"cm_id": "IN-DPB-CM-0014", "domain": "nidhicm.example.in"}
+w(os.path.join(EX, "invalid", "direct-consent-payload__has-consent-manager.json"), bad)
+w(os.path.join(EX, "invalid", "direct-consent-payload__issuer-role-cm.json"), dict(DIRECT, issuer_role="CM"))
+w(os.path.join(EX, "invalid", "direct-consent-payload__no-withdrawal-link.json"), dict(DIRECT, notice={k: v for k, v in DIRECT["notice"].items() if k != "withdrawal_url"}))
+
+# ---- extension pack lifecycle/1 (LCY-001 to LCY-010) ----
+NEW_ART = "pca_7e1d0c2b-4a3f-4b5c-9d6e-8f0a1b2c3d4e"
+TR = {"event_id": "evt_a1b2c3d4-0000-4000-8000-0000000000a2", "artefact_id": ART, "type": "TRANSFERRED", "seq": 2, "prev_event_sha256": sha(ev1_jws), "pca_sha256": sha(pca_jws), "iss": ISS,
+      "iat": ev2["iat"], "details": {"successor_cm_id": "IN-DPB-CM-0031", "successor_iss": "https://tapticm.example.in"}}
+w(os.path.join(EX, "consent-event__transferred.json"), TR)
+w(os.path.join(EX, "consent-event__updated-superseded.json"), dict(ev2, type="UPDATED", details={"superseded_by": NEW_ART}))
+w(os.path.join(EX, "consent-request__renews.json"), dict(json.load(open(os.path.join(EX, "consent-request.json"))), renews=ART))
+w(os.path.join(EX, "import-attestation.json"), {"iss": "https://tapticm.example.in", "migration_id": "mig_5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d", "successor_cm_id": "IN-DPB-CM-0031",
+   "bundle_sha256": "c" * 64, "artefacts": [ART], "imported_at": rfc(ev2["iat"] + 30), "iat": ev2["iat"] + 30})
+w(os.path.join(EX, "migration-transfer.json"), {"migration_id": "mig_5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d", "successor_cm_id": "IN-DPB-CM-0031", "bundle_sha256": "c" * 64,
+   "chunk": {"index": 0, "total": 2, "data": "W3siand6IjoiLi4uIn1d"}})
+PS = dict(receipt, receipt_id="ers_4410b9e2-119c-4a88-9012-3f8d71c00298", erasure_request_id="ers_req_9d8c7b6a-5f4e-4d3c-8b2a-1f0e9d8c7b6a", trigger="PURPOSE_SERVED",
+          served_purposes=["HOSPITALITY_CHECKIN_KYC"], inactivity_code="THIRD_SCHEDULE_ECOMMERCE", processing_stopped_at=rfc(ev2["iat"] + 2))
+PS.pop("directive_received_at", None)
+w(os.path.join(EX, "erasure-receipt__purpose-served.json"), PS)
+mt = json.load(open(os.path.join(EX, "migration-transfer.json")))
+w(os.path.join(EX, "invalid", "consent-event__transferred-without-successor.json"), dict(TR, details={"successor_iss": "https://tapticm.example.in"}))
+w(os.path.join(EX, "invalid", "migration-transfer__bad-chunk-data.json"), dict(mt, chunk={"index": 0, "total": 2, "data": "not base64!"}))
+w(os.path.join(EX, "invalid", "migration-transfer__chunk-index-past-total.json"), dict(mt, chunk={"index": 0, "total": 0, "data": "AAAA"}))
+ia = json.load(open(os.path.join(EX, "import-attestation.json")))
+w(os.path.join(EX, "invalid", "import-attestation__no-artefacts.json"), dict(ia, artefacts=[]))
+w(os.path.join(EX, "invalid", "erasure-receipt__purpose-served-without-purposes.json"), {k: v for k, v in PS.items() if k != "served_purposes"})
+w(os.path.join(EX, "invalid", "erasure-receipt__served-purposes-on-withdrawal.json"), dict(receipt, served_purposes=["HOSPITALITY_CHECKIN_KYC"]))
+w(os.path.join(EX, "invalid", "erasure-receipt__purpose-served-with-directive-time.json"), dict(PS, directive_received_at=rfc(ev2["iat"] + 2)))
+w(os.path.join(EX, "invalid", "consent-request__renews-bad-id.json"), dict(json.load(open(os.path.join(EX, "consent-request.json"))), renews="req_123"))
+
+# ---- extension pack rights-grievance/1 (RGT-001 to RGT-009, REC-001, REC-002) ----
+RR = {"record_id": "rgt_8f2a1c3d-4b5e-4f6a-9c7d-0e1f2a3b4c5d", "iss": "https://deccanhotels.example.in", "type": "GRIEVANCE", "artefact_id": ART,
+      "subject_ref": {"scheme": "CM_TOKEN", "id": "sub_7a91d4e2f801"}, "category_code": "DATA_ACCURACY", "received_at": rfc(ev1["iat"] + 10), "status": "RECEIVED",
+      "seq": 1, "prev_record_sha256": None, "iat": ev1["iat"] + 10}
+w(os.path.join(EX, "rights-record.json"), RR)
+rr1j = sign(RR, DECCAN, KID_D, "dpdp-rights+jwt")
+w(os.path.join(EX, "rights-record__rejected.json"), dict(RR, seq=2, status="REJECTED", reason_code="OUT_OF_SCOPE", prev_record_sha256=sha(rr1j), iat=RR["iat"] + 60))
+w(os.path.join(EX, "rights-record__refusal.json"), dict({k: v for k, v in RR.items() if k != "artefact_id"}, type="REFUSAL", request_id=REQ, category_code="CONSENT_REFUSED"))
+w(os.path.join(EX, "invalid", "rights-record__free-text.json"), dict(RR, note="the guest says the surname on file is misspelt"))
+w(os.path.join(EX, "invalid", "rights-record__rejected-without-reason.json"), dict(RR, seq=2, status="REJECTED", prev_record_sha256=sha(rr1j)))
+w(os.path.join(EX, "invalid", "rights-record__completed-with-reason.json"), dict(RR, seq=2, status="COMPLETED", reason_code="OUT_OF_SCOPE", prev_record_sha256=sha(rr1j)))
+w(os.path.join(EX, "invalid", "rights-record__first-status-not-received.json"), dict(RR, status="IN_PROGRESS"))
+w(os.path.join(EX, "invalid", "rights-record__seq2-null-prev.json"), dict(RR, seq=2, status="IN_PROGRESS"))
+w(os.path.join(EX, "invalid", "rights-record__erasure-without-artefact.json"), dict({k: v for k, v in RR.items() if k != "artefact_id"}, type="ERASURE"))
+w(os.path.join(EX, "invalid", "rights-record__refusal-with-artefact.json"), dict(RR, type="REFUSAL", request_id=REQ))
+w(os.path.join(EX, "invalid", "rights-record__handle-as-subject.json"), dict(RR, subject_ref={"scheme": "CM_TOKEN", "id": "rohan@nidhicm.example.in"}))
+CQ = {"correction_request_id": "cor_4d3c2b1a-0f9e-4d8c-8b7a-6f5e4d3c2b1a", "dpdp_ref": DREF, "fields": [{"field_code": "SURNAME", "value": "Verma"}]}
+w(os.path.join(EX, "correction-request.json"), CQ)
+w(os.path.join(EX, "correction-ack.json"), {"processor_id": "proc_crm_01", "iss": "https://crm-01.deccanhotels.example.in", "correction_request_id": CQ["correction_request_id"], "artefact_id": ART, "applied": True, "iat": ev2["iat"] + 5})
+w(os.path.join(EX, "access-listing.json"), {"iss": "https://deccanhotels.example.in", "artefact_id": ART, "processors": [{"processor_id": "proc_crm_01", "purposes": ["HOSPITALITY_CHECKIN_KYC"]}], "as_of": rfc(ev2["iat"]), "iat": ev2["iat"]})
+w(os.path.join(EX, "erasure-receipt__principal-erasure-request.json"), {k: v for k, v in dict(receipt, receipt_id="ers_4410b9e2-119c-4a88-9012-3f8d71c00297", erasure_request_id="ers_req_1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+   trigger="PRINCIPAL_ERASURE_REQUEST", rights_record_id="rgt_6e5d4c3b-2a19-4f8e-9d7c-6b5a49382716", retained_under_legal_hold=[], erasure_status="COMPLETED_FULL").items() if k != "directive_received_at"})
+w(os.path.join(EX, "notice__with-rights-links.json"), dict(NOTICE_DOC, rights_url="https://deccanhotels.example.in/privacy/rights", complaint_url="https://deccanhotels.example.in/privacy/complaint"))
+w(os.path.join(EX, "invalid", "notice__http-rights-link.json"), dict(NOTICE_DOC, rights_url="http://deccanhotels.example.in/privacy/rights"))
+w(os.path.join(EX, "invalid", "correction-request__no-basis.json"), {k: v for k, v in CQ.items() if k != "dpdp_ref"})
+w(os.path.join(EX, "invalid", "correction-request__no-fields.json"), dict(CQ, fields=[]))
+w(os.path.join(EX, "invalid", "correction-request__bad-id.json"), dict(CQ, correction_request_id="ers_req_123"))
+w(os.path.join(EX, "invalid", "correction-ack__not-applied.json"), dict(json.load(open(os.path.join(EX, "correction-ack.json"))), applied=False))
+w(os.path.join(EX, "invalid", "access-listing__processor-without-purposes.json"), {"iss": "https://deccanhotels.example.in", "artefact_id": ART, "processors": [{"processor_id": "proc_crm_01", "purposes": []}], "as_of": rfc(ev2["iat"]), "iat": ev2["iat"]})
+w(os.path.join(EX, "invalid", "erasure-receipt__principal-erasure-without-record.json"), {k: v for k, v in json.load(open(os.path.join(EX, "erasure-receipt__principal-erasure-request.json"))).items() if k != "rights_record_id"})
+w(os.path.join(EX, "invalid", "erasure-receipt__record-id-on-withdrawal.json"), dict(receipt, rights_record_id="rgt_6e5d4c3b-2a19-4f8e-9d7c-6b5a49382716"))
+
+# ---- extension pack fiduciary-sharing/1 (SHR-001 to SHR-005, REC-003) ----
+SRC_F = pca["data_fiduciary"]
+TRF_F = {"fiduciary_id": "IN-DF-EASTERN-4410", "name": "Eastern Travel Pvt Ltd", "intermediary_cm_id": "IN-DPB-CM-0031"}
+w(os.path.join(EX, "pca-payload__shared.json"), dict(pca, data_fiduciary=TRF_F, share={"source": SRC_F}))
+w(os.path.join(EX, "consent-request__share.json"), dict(json.load(open(os.path.join(EX, "consent-request.json"))), data_fiduciary=TRF_F, share={"source_fiduciary_id": SRC_F["fiduciary_id"], "source_name": SRC_F["name"], "source_intermediary_cm_id": SRC_F["intermediary_cm_id"]}))
+SN = {"notice_id": "shn_2b3c4d5e-6f70-4a81-92b3-c4d5e6f70819", "iss": "https://deccanhotels.example.in", "artefact_id": ART, "source_fiduciary_id": SRC_F["fiduciary_id"],
+      "transferee_fiduciary_id": TRF_F["fiduciary_id"], "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "shared_at": rfc(ev1["iat"] + 30), "iat": ev1["iat"] + 30}
+w(os.path.join(EX, "share-notice.json"), SN)
+w(os.path.join(EX, "erasure-receipt__transferee.json"), dict(receipt, fiduciary_role="TRANSFEREE"))
+w(os.path.join(EX, "invalid", "share-notice__no-categories.json"), dict(SN, data_categories=[]))
+w(os.path.join(EX, "invalid", "share-notice__bad-id.json"), dict(SN, notice_id="shn_123"))
+w(os.path.join(EX, "invalid", "share-notice__data-content.json"), dict(SN, data={"surname": "Verma"}))
+w(os.path.join(EX, "invalid", "pca-payload__share-without-source.json"), dict(pca, data_fiduciary=TRF_F, share={}))
+w(os.path.join(EX, "invalid", "consent-request__share-bad-id.json"), dict(json.load(open(os.path.join(EX, "consent-request__share.json"))), share={"source_fiduciary_id": "deccan", "source_name": "x"}))
+w(os.path.join(EX, "invalid", "erasure-receipt__unknown-role.json"), dict(receipt, fiduciary_role="BROKER"))
+w(os.path.join(EX, "artefact-delivery__source.json"), {"share_source_fiduciary_id": SRC_F["fiduciary_id"], "pca_jws": pca_jws, "event_jws": ev1_jws})
+w(os.path.join(EX, "invalid", "artefact-delivery__source-delivery-with-request-id.json"), dict(json.load(open(os.path.join(EX, "artefact-delivery__source.json"))), request_id=REQ))
+w(os.path.join(EX, "invalid", "consent-request__share-without-name.json"), dict(json.load(open(os.path.join(EX, "consent-request__share.json"))), share={"source_fiduciary_id": SRC_F["fiduciary_id"]}))
 print("examples written")

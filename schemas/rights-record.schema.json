@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/rights-record.schema.json",
+  "title": "Rights record (extension pack rights-grievance/1, RGT-001), typ dpdp-rights+jwt. Metadata only: no free text.",
+  "description": "A principal's request or complaint, recorded as a status in a hash-chained sequence. Every member is a code, an identifier or a time, because free text can carry personal data (ERR_PII_IN_PAYLOAD). Detail stays in the receiving party's own portal.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_id",
+    "iss",
+    "type",
+    "subject_ref",
+    "category_code",
+    "received_at",
+    "status",
+    "seq",
+    "prev_record_sha256",
+    "iat"
+  ],
+  "properties": {
+    "record_id": {
+      "$ref": "common.schema.json#/$defs/rightsRecordId"
+    },
+    "iss": {
+      "description": "The party that signs this status: the fiduciary or the Consent Manager the request was made to.",
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "type": {
+      "enum": [
+        "ACCESS",
+        "CORRECTION",
+        "GRIEVANCE",
+        "ERASURE",
+        "REFUSAL"
+      ]
+    },
+    "artefact_id": {
+      "$ref": "common.schema.json#/$defs/artefactId"
+    },
+    "request_id": {
+      "description": "For REFUSAL: the consent request that was refused.",
+      "$ref": "common.schema.json#/$defs/requestId"
+    },
+    "subject_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheme",
+        "id"
+      ],
+      "properties": {
+        "scheme": {
+          "enum": [
+            "CM_TOKEN",
+            "FID_ID"
+          ]
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/opaqueSubjectToken"
+        }
+      }
+    },
+    "category_code": {
+      "$ref": "common.schema.json#/$defs/code"
+    },
+    "received_at": {
+      "description": "When the request was received. The same in every status of the record.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "status": {
+      "enum": [
+        "RECEIVED",
+        "IN_PROGRESS",
+        "COMPLETED",
+        "REJECTED",
+        "ESCALATED"
+      ]
+    },
+    "reason_code": {
+      "description": "Required exactly when status is REJECTED.",
+      "$ref": "common.schema.json#/$defs/code"
+    },
+    "seq": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "prev_record_sha256": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/sha256Hex"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "iat": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "acted_by": {
+      "$ref": "common.schema.json#/$defs/actedBy"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "REJECTED"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "required": [
+          "reason_code"
+        ]
+      },
+      "else": {
+        "not": {
+          "required": [
+            "reason_code"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "seq": {
+            "const": 1
+          }
+        },
+        "required": [
+          "seq"
+        ]
+      },
+      "then": {
+        "properties": {
+          "prev_record_sha256": {
+            "type": "null"
+          },
+          "status": {
+            "const": "RECEIVED"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "prev_record_sha256": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "ERASURE",
+              "CORRECTION",
+              "ACCESS"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "artefact_id"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "REFUSAL"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "required": [
+          "request_id"
+        ],
+        "not": {
+          "required": [
+            "artefact_id"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -27,7 +27,8 @@
         "GRANTED",
         "UPDATED",
         "WITHDRAWN",
-        "EXPIRED"
+        "EXPIRED",
+        "TRANSFERRED"
       ]
     },
     "seq": {
@@ -75,6 +76,21 @@
         "requested_at": {
           "description": "When the principal withdrew at the fiduciary (copied from the withdrawal request).",
           "$ref": "common.schema.json#/$defs/timestamp"
+        },
+        "acted_by": {
+          "$ref": "common.schema.json#/$defs/actedBy"
+        },
+        "superseded_by": {
+          "description": "Extension pack lifecycle/1 (LCY-003): on an UPDATED event, the artefact that replaces this one.",
+          "$ref": "common.schema.json#/$defs/artefactId"
+        },
+        "successor_cm_id": {
+          "description": "Extension pack lifecycle/1 (LCY-008): on a TRANSFERRED event, the Consent Manager taking over the chain.",
+          "$ref": "common.schema.json#/$defs/cmId"
+        },
+        "successor_iss": {
+          "description": "On a TRANSFERRED event, the issuer (iss) the successor's events will carry.",
+          "$ref": "common.schema.json#/$defs/httpsUrl"
         }
       },
       "allOf": [
@@ -149,6 +165,28 @@
           "details": {
             "required": [
               "withdrawn_purposes"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "TRANSFERRED"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "details": {
+            "required": [
+              "successor_cm_id",
+              "successor_iss"
             ]
           }
         }

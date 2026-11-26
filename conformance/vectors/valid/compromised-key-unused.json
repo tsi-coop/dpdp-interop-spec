@@ -44,6 +44,14 @@
    {
     "kty": "OKP",
     "crv": "Ed25519",
+    "kid": "tapti-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "s9ITCbdI3vx7gmtx-azwAtJOzsJRySQ2KHGYwEH3DnQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
     "kid": "nidhi-2026-05",
     "alg": "EdDSA",
     "use": "sig",

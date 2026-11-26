@@ -311,6 +311,182 @@
     "NTC-002": {
       "schema": "pca-payload (notice.withdrawal_url required)",
       "test": "conformance/vectors/peer/invalid/notice-pca-link-differs, notice-pca-language-differs, notice-pca-hash-differs; examples/invalid/pca-payload__notice-without-withdrawal-url.json; demo (the PCA carries the fiduciary's link; CM-A refuses a bad notice)"
+    },
+    "DL-001": {
+      "schema": "",
+      "test": "demo step 'Negative cases' (no CM node holds or logs personal data); data-contract and data-ref carry no data fields"
+    },
+    "DL-002": {
+      "schema": "data-contract",
+      "test": "examples/data-contract.json; examples/invalid/data-contract__*.json; conformance/vectors/peer/invalid/dl-contract-without-purposes; demo (processor contract)"
+    },
+    "DL-003": {
+      "schema": "data-ref (basis, subject_ref, purpose_code); error ERR_BASIS_MISSING",
+      "test": "examples/data-ref.json; examples/invalid/data-ref__*.json; conformance/vectors/peer/{valid/dl-*-refused, invalid/dl-*-accepted}; demo (processor refuses no basis, outside-contract purpose, handle as subject)"
+    },
+    "DL-004": {
+      "schema": "",
+      "test": "FAN/ERQ duties tested at steps 3 to 4; the receiver does not judge consent state (no vector)"
+    },
+    "DL-005": {
+      "schema": "",
+      "test": "not tested separately"
+    },
+    "DL-006": {
+      "schema": "",
+      "test": "batch carries the same reference; not tested separately"
+    },
+    "DL-007": {
+      "schema": "",
+      "test": "policy statement"
+    },
+    "DL-008": {
+      "schema": "data-ref (basis LAWFUL_BASIS)",
+      "test": "examples/data-ref__lawful-basis.json; conformance/vectors/peer/{valid/dl008-*, invalid/dl008-*-accepted}; demo (CRM accepts, SMS refuses with ERR_EXTENSION_UNSUPPORTED)"
+    },
+    "LBS-001": {
+      "schema": "direct-consent-payload",
+      "test": "examples/direct-consent-payload.json; examples/invalid/direct-consent-payload__*.json; conformance/vectors/{valid/direct-consent-*, invalid/lbs-artefact-*}; demo lawful-basis step"
+    },
+    "LBS-002": {
+      "schema": "",
+      "test": "vectors invalid/lbs-event-signed-by-other-issuer, lbs-event-binds-other-artefact; demo lawful-basis step"
+    },
+    "LBS-003": {
+      "schema": "erasure-receipt (withdrawn_event_sha256)",
+      "test": "vectors valid/direct-consent-withdrawn-erased, direct-consent-expired-erased; invalid/lbs-receipt-unbound, lbs-receipt-wrong-trigger; demo"
+    },
+    "LBS-004": {
+      "schema": "data-ref (subject_ref scheme FID_ID)",
+      "test": "demo lawful-basis step (processors hold data under the FID_ID)"
+    },
+    "LBS-005": {
+      "schema": "audit-bundle (direct_consent_jws)",
+      "test": "demo lawful-basis step (the direct bundle verifies offline); the retention period is not tested"
+    },
+    "REP-001": {
+      "schema": "common#/$defs/actedBy; acted-by",
+      "test": "examples/acted-by*.json; examples/invalid/acted-by__*.json; vectors invalid/rep-acted-by-identity; valid/rep-guardian-grant"
+    },
+    "REP-002": {
+      "schema": "common#/$defs/actedBy (guardian requires verification)",
+      "test": "vectors invalid/rep-guardian-without-verification, rep-guardian-verified-after-event, rep-nominee-with-verification; demo (guardian without verification refused)"
+    },
+    "REP-003": {
+      "schema": "withdrawal-request (acted_by)",
+      "test": "vectors valid/rep-portal-withdrawal-by-nominee; invalid/rep-acted-by-not-copied, rep-event-invents-acted-by; demo representation step"
+    },
+    "REP-004": {
+      "schema": "consent-event (details.acted_by)",
+      "test": "vectors valid/rep-guardian-grant"
+    },
+    "LCY-001": {
+      "schema": "",
+      "test": "vectors peer/{valid/renewal-ok, invalid/lcy-renewal-*}; demo lifecycle step (renewal pair checked)"
+    },
+    "LCY-002": {
+      "schema": "consent-request (renews)",
+      "test": "examples/consent-request__renews.json; examples/invalid/consent-request__renews-bad-id.json; demo (another principal's artefact is treated like an unknown handle)"
+    },
+    "LCY-003": {
+      "schema": "consent-event (details.superseded_by)",
+      "test": "vectors valid/renewal-old-chain-ends-updated; invalid/lcy-updated-not-last, lcy-updated-names-itself; demo"
+    },
+    "LCY-004": {
+      "schema": "",
+      "test": "demo lifecycle step (the fiduciary continues under the new artefact)"
+    },
+    "LCY-005": {
+      "schema": "erasure-receipt (trigger PURPOSE_SERVED, served_purposes)",
+      "test": "vectors valid/purpose-served-erasure; invalid/lcy-served-purpose-not-in-artefact; examples/invalid/erasure-receipt__purpose-served-*; demo"
+    },
+    "LCY-006": {
+      "schema": "",
+      "test": "demo lifecycle step (CM-A records it and changes no consent state)"
+    },
+    "LCY-007": {
+      "schema": "consent-event (TRANSFERRED, successor_cm_id, successor_iss)",
+      "test": "vectors invalid/lcy-transferred-signed-by-other; valid/migration-transferred-then-withdrawn; examples/invalid/consent-event__transferred-without-successor.json; demo migration step"
+    },
+    "LCY-008": {
+      "schema": "",
+      "test": "vectors invalid/lcy-successor-event-wrong-iss, lcy-successor-chain-not-linked; demo migration step"
+    },
+    "LCY-009": {
+      "schema": "migration-transfer; import-attestation",
+      "test": "vectors peer/{valid/migration-transfer-ok, invalid/lcy-transfer-*}; invalid/lcy-import-attestation-*; examples/invalid/migration-transfer__*, import-attestation__*; demo migration step (2 chunks)"
+    },
+    "LCY-010": {
+      "schema": "",
+      "test": "demo migration step (a new consent for the old handle is served by the successor)"
+    },
+    "RGT-001": {
+      "schema": "rights-record (closed, metadata only)",
+      "test": "examples/rights-record*.json; examples/invalid/rights-record__*.json; vectors invalid/rgt-free-text-field; demo"
+    },
+    "RGT-002": {
+      "schema": "rights-record (status rules)",
+      "test": "vectors valid/rights-grievance-chain, rights-grievance-rejected; invalid/rgt-record-seq-gap, rgt-record-prev-hash-mismatch, rgt-illegal-transition, rgt-received-at-changes; demo (a reopened record is refused)"
+    },
+    "RGT-003": {
+      "schema": "relay-attestation (RIGHTS_RECORD)",
+      "test": "demo rights step (fiduciary to CM-B to CM-A, with attestation); the CM-to-fiduciary direction is not exercised"
+    },
+    "RGT-004": {
+      "schema": "correction-request; correction-ack",
+      "test": "vectors peer/{valid/correction-ok, invalid/rgt-correction-*}; examples/invalid/correction-*.json; demo (processor acknowledges)"
+    },
+    "RGT-005": {
+      "schema": "access-listing",
+      "test": "examples/access-listing.json; examples/invalid/access-listing__*.json. No vector or demo for the listing itself"
+    },
+    "RGT-006": {
+      "schema": "erasure-receipt (PRINCIPAL_ERASURE_REQUEST, rights_record_id)",
+      "test": "vectors valid/principal-erasure-at-fiduciary; invalid/rgt-erasure-receipt-*; examples/invalid/erasure-receipt__principal-erasure-*, __record-id-on-withdrawal. Not in the demo"
+    },
+    "RGT-007": {
+      "schema": "audit-bundle (rights_records)",
+      "test": "vectors invalid/rgt-record-other-artefact; demo rights step"
+    },
+    "RGT-008": {
+      "schema": "notice, pca-payload (rights_url, complaint_url)",
+      "test": "vectors peer/{valid/notice-rights-links-ok, invalid/rgt-notice-*}; examples/notice__with-rights-links.json; demo (PCA carries both links)"
+    },
+    "RGT-009": {
+      "schema": "",
+      "test": "policy statement: no deadlines"
+    },
+    "REC-001": {
+      "schema": "principal-export (denials)",
+      "test": "vectors peer/invalid/rec-export-tampered-denial; demo (the export includes the denial notice)"
+    },
+    "REC-002": {
+      "schema": "principal-export",
+      "test": "vectors peer/{valid/principal-export-ok, invalid/rec-export-*}; demo"
+    },
+    "REC-003": {
+      "schema": "audit-bundle (share_notices), principal-export (sharing_notices)",
+      "test": "demo sharing step (CM-A keeps the notice in the bundle); the principal export field is not exercised"
+    },
+    "SHR-001": {
+      "schema": "pca-payload (share); consent-request (share); artefact-delivery (source form)",
+      "test": "examples/pca-payload__shared.json, consent-request__share.json, artefact-delivery__source.json; vectors invalid/shr-source-is-transferee, shr-notice-for-plain-pca; demo sharing step"
+    },
+    "SHR-002": {
+      "schema": "data-ref",
+      "test": "vectors peer/{valid/share-message-*, invalid/shr-message-accepted-*}; demo (a stranger is refused)"
+    },
+    "SHR-003": {
+      "schema": "",
+      "test": "demo (data goes source to transferee directly; no CM state holds it)"
+    },
+    "SHR-004": {
+      "schema": "erasure-receipt (fiduciary_role)",
+      "test": "vectors valid/sharing-withdrawn-with-role; invalid/shr-notice-after-withdrawal, shr-receipt-without-role. Withdrawal reaching both fiduciaries is not in the demo"
+    },
+    "SHR-005": {
+      "schema": "share-notice",
+      "test": "examples/share-notice.json; examples/invalid/share-notice__*.json; vectors invalid/shr-notice-wrong-source, shr-notice-wrong-artefact, shr-notice-category-not-consented; demo"
     }
   }
 }

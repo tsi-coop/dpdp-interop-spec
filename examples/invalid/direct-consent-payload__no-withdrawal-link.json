@@ -1,0 +1,41 @@
+{
+  "pca_version": "1.0",
+  "artefact_id": "pca_d1c0a7e5-2b4f-4a6d-8c1e-3f5a7b9d0e24",
+  "supersedes": null,
+  "iss": "https://deccanhotels.example.in",
+  "jti": "d1c0a7e5-2b4f-4a6d-8c1e-3f5a7b9d0e24",
+  "iat": 1795165200,
+  "nbf": 1795165200,
+  "exp": 1810803600,
+  "issuer_role": "DF",
+  "principal": {
+    "opaque_subject_token": "sub_c0ffee001234"
+  },
+  "data_fiduciary": {
+    "fiduciary_id": "IN-DF-DECCAN-8821",
+    "name": "Deccan Grand Hotels Pvt Ltd"
+  },
+  "notice": {
+    "notice_id": "ntc_checkin_v2_en",
+    "language": "en",
+    "notice_sha256": "f41fb1b4425cee844f0d170f9f4375b34900c148002559a2a362f134b24ab89b"
+  },
+  "purposes": [
+    {
+      "purpose_code": "HOSPITALITY_CHECKIN_KYC",
+      "description": "Guest identity verification and room allocation",
+      "data_categories": [
+        "GOVERNMENT_ID_REF",
+        "CONTACT_NUMBER"
+      ],
+      "lawful_basis": "CONSENT",
+      "granted": true
+    }
+  ],
+  "retention": {
+    "max_retention_days_after_purpose_end": 30,
+    "statutory_hold_categories": [
+      "TAX_GST_INVOICE"
+    ]
+  }
+}

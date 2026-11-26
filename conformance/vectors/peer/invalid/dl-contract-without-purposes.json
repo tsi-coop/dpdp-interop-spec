@@ -1,0 +1,101 @@
+{
+ "kind": "data_message",
+ "contract": {
+  "contract_id": "ctr_crm_01_v1",
+  "author_id": "proc_crm_01",
+  "purpose_codes": [],
+  "fields": [
+   {
+    "name": "email",
+    "pii": "PERSONAL"
+   },
+   {
+    "name": "phone",
+    "pii": "PERSONAL"
+   },
+   {
+    "name": "room_preference",
+    "pii": "NONE"
+   }
+  ]
+ },
+ "message": {
+  "dpdp_ref": {
+   "basis": {
+    "type": "CONSENT",
+    "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+   },
+   "subject_ref": {
+    "scheme": "CM_TOKEN",
+    "id": "sub_7a91d4e2f801"
+   },
+   "purpose_code": "HOSPITALITY_CHECKIN_KYC"
+  },
+  "data": {
+   "email": "rohan.verma@example.com",
+   "phone": "+91 98000 00000"
+  }
+ },
+ "outcome": "ACCEPTED",
+ "pca": {
+  "pca_version": "1.0",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "supersedes": null,
+  "iss": "https://nidhicm.example.in",
+  "jti": "9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "iat": 1795165200,
+  "nbf": 1795165200,
+  "exp": 1810803600,
+  "principal": {
+   "handle": "rohan@nidhicm.example.in",
+   "opaque_subject_token": "sub_7a91d4e2f801"
+  },
+  "consent_manager": {
+   "cm_id": "IN-DPB-CM-0014",
+   "domain": "nidhicm.example.in"
+  },
+  "data_fiduciary": {
+   "fiduciary_id": "IN-DF-DECCAN-8821",
+   "name": "Deccan Grand Hotels Pvt Ltd",
+   "intermediary_cm_id": "IN-DPB-CM-0029"
+  },
+  "notice": {
+   "notice_id": "ntc_checkin_v2_en",
+   "language": "en",
+   "notice_sha256": "f41fb1b4425cee844f0d170f9f4375b34900c148002559a2a362f134b24ab89b",
+   "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw"
+  },
+  "purposes": [
+   {
+    "purpose_code": "HOSPITALITY_CHECKIN_KYC",
+    "description": "Guest identity verification and room allocation",
+    "data_categories": [
+     "GOVERNMENT_ID_REF",
+     "CONTACT_NUMBER"
+    ],
+    "lawful_basis": "CONSENT",
+    "granted": true
+   },
+   {
+    "purpose_code": "LOYALTY_MARKETING",
+    "description": "Promotional offers and loyalty program updates",
+    "data_categories": [
+     "EMAIL",
+     "CONTACT_NUMBER"
+    ],
+    "lawful_basis": "CONSENT",
+    "granted": false
+   }
+  ],
+  "retention": {
+   "max_retention_days_after_purpose_end": 30,
+   "statutory_hold_categories": [
+    "TAX_GST_INVOICE"
+   ]
+  }
+ },
+ "_description": "A contract that names no purpose.",
+ "expect_fail": [
+  "DL-002"
+ ]
+}

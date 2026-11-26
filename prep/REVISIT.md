@@ -27,3 +27,7 @@ A gap in `GAPS.md` is **closed** only when all of these exist: schema, requireme
 2. Implement the core: spec text, schemas, openapi, vectors, demo.
 3. Extensions, one at a time, each closed by the working rule.
 4. R2 external review, R6, R8, and the document fine-tuning pass.
+
+## Status after the extension packs (26 November 2026)
+
+All five packs in `CORE-EXTENSION-SPLIT.md` are specified (`spec/10` to `spec/14`), with schemas, verifier checks, vectors and demo scenarios, and the Core data leg (spec 3.6) that was missing is written. The four non-protocol rows are proposals in [`SCOPE-DECISIONS.md`](SCOPE-DECISIONS.md) awaiting your decision. Open items are listed against each row in `GAPS.md`. Still to do before the document pass: ROL and REG (B1), and reconciling the whitepaper and system design with what was built (R8), including the deviations noted in `GAPS.md` (DG1 and the `DL`, `REC`, `NTC`, `LCY`, `RGT`, `SHR` shapes).

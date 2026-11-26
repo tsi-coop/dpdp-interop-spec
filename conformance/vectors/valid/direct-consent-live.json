@@ -1,0 +1,61 @@
+{
+ "jwks": {
+  "keys": [
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "nidhi-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "5oqmI0Z_jDjAlgCD_K2U_AqeZlbLfMaq14rj6FOzlr0"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "deccan-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "1hbBcMd1G9_8vfL8P6sd-M67Mc2HVCNaJlqBvHNkRx8"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "crm-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "oYhW2wu0OELaf0QuWamfOVFJON1Z1S0l61UwufbNnCE"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "sms-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "gi7QA0_xnCeCSJOdrjzIN0CjdglmGaPJEd-ZBLVVczQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "kaveri-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "fW4B9cLNOITEX38Gmtgip_K6tG6sec9nhJNX3sG8kcQ"
+   },
+   {
+    "kty": "OKP",
+    "crv": "Ed25519",
+    "kid": "tapti-2026-11",
+    "alg": "EdDSA",
+    "use": "sig",
+    "x": "s9ITCbdI3vx7gmtx-azwAtJOzsJRySQ2KHGYwEH3DnQ"
+   }
+  ]
+ },
+ "verify_at": "2026-11-21T10:00:00Z",
+ "exported_at": "2026-11-21T10:00:00Z",
+ "direct_consent_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlY2Nhbi0yMDI2LTExIiwidHlwIjoiZHBkcC1kaXJlY3Qrand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV9kMWMwYTdlNS0yYjRmLTRhNmQtOGMxZS0zZjVhN2I5ZDBlMjQiLCJkYXRhX2ZpZHVjaWFyeSI6eyJmaWR1Y2lhcnlfaWQiOiJJTi1ERi1ERUNDQU4tODgyMSIsIm5hbWUiOiJEZWNjYW4gR3JhbmQgSG90ZWxzIFB2dCBMdGQifSwiZXhwIjoxODEwODAzNjAwLCJpYXQiOjE3OTUxNjUyMDAsImlzcyI6Imh0dHBzOi8vZGVjY2FuaG90ZWxzLmV4YW1wbGUuaW4iLCJpc3N1ZXJfcm9sZSI6IkRGIiwianRpIjoiZDFjMGE3ZTUtMmI0Zi00YTZkLThjMWUtM2Y1YTdiOWQwZTI0IiwibmJmIjoxNzk1MTY1MjAwLCJub3RpY2UiOnsibGFuZ3VhZ2UiOiJlbiIsIm5vdGljZV9pZCI6Im50Y19jaGVja2luX3YyX2VuIiwibm90aWNlX3NoYTI1NiI6ImY0MWZiMWI0NDI1Y2VlODQ0ZjBkMTcwZjlmNDM3NWIzNDkwMGMxNDgwMDI1NTlhMmEzNjJmMTM0YjI0YWI4OWIiLCJ3aXRoZHJhd2FsX3VybCI6Imh0dHBzOi8vZGVjY2FuaG90ZWxzLmV4YW1wbGUuaW4vcHJpdmFjeS93aXRoZHJhdyJ9LCJwY2FfdmVyc2lvbiI6IjEuMCIsInByaW5jaXBhbCI6eyJvcGFxdWVfc3ViamVjdF90b2tlbiI6InN1Yl9jMGZmZWUwMDEyMzQifSwicHVycG9zZXMiOlt7ImRhdGFfY2F0ZWdvcmllcyI6WyJHT1ZFUk5NRU5UX0lEX1JFRiIsIkNPTlRBQ1RfTlVNQkVSIl0sImRlc2NyaXB0aW9uIjoiR3Vlc3QgaWRlbnRpdHkgdmVyaWZpY2F0aW9uIGFuZCByb29tIGFsbG9jYXRpb24iLCJncmFudGVkIjp0cnVlLCJsYXdmdWxfYmFzaXMiOiJDT05TRU5UIiwicHVycG9zZV9jb2RlIjoiSE9TUElUQUxJVFlfQ0hFQ0tJTl9LWUMifV0sInJldGVudGlvbiI6eyJtYXhfcmV0ZW50aW9uX2RheXNfYWZ0ZXJfcHVycG9zZV9lbmQiOjMwLCJzdGF0dXRvcnlfaG9sZF9jYXRlZ29yaWVzIjpbIlRBWF9HU1RfSU5WT0lDRSJdfSwic3VwZXJzZWRlcyI6bnVsbH0.aOKHiiWeiYjO71AVBsaE0g9_FJGEACkd2upMaoyBOYWPzlfGoFORR7zPcGD2YSXgOpHvNXQHXGjQi8jV8LRNAA",
+ "events": [
+  "eyJhbGciOiJFZERTQSIsImtpZCI6ImRlY2Nhbi0yMDI2LTExIiwidHlwIjoiZHBkcC1ldmVudCtqd3QifQ.eyJhcnRlZmFjdF9pZCI6InBjYV9kMWMwYTdlNS0yYjRmLTRhNmQtOGMxZS0zZjVhN2I5ZDBlMjQiLCJkZXRhaWxzIjp7fSwiZXZlbnRfaWQiOiJldnRfYTFiMmMzZDQtMDAwMC00MDAwLTgwMDAtMDAwMDAwMDAwMDAxIiwiaWF0IjoxNzk1MTY1MjAwLCJpc3MiOiJodHRwczovL2RlY2NhbmhvdGVscy5leGFtcGxlLmluIiwicGNhX3NoYTI1NiI6IjMzM2MxN2Q1OGE2ZmViNmJkMDg5MGNlM2JmNWFmZTZjM2FkMTIyODBjMjIzZWY3NjQ0NDFjNGM3NDJiOWMzMzUiLCJwcmV2X2V2ZW50X3NoYTI1NiI6bnVsbCwic2VxIjoxLCJ0eXBlIjoiR1JBTlRFRCJ9.lwvjOh7pHUhufTXaDXfWbDweKH2A4Xgihj2iXQV4hcXrqlynNCv_3ix0r4qFfjp6ET3uuDv456Q6WY3BlGx1CA"
+ ],
+ "_description": "A live direct consent: artefact and GRANTED event only."
+}

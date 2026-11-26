@@ -1,0 +1,27 @@
+{
+ "kind": "notice",
+ "rights_pack": true,
+ "request_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "notice_sha256": "cabc04ea5e985eb30c2bd09f0ecc4ead570c5c17923cafeeb84ce8a4536a9280",
+  "document": {
+   "notice_id": "ntc_checkin_v2_en",
+   "language": "en",
+   "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+   "text": "Deccan Grand Hotels check-in privacy notice v2 (en)",
+   "rights_url": "https://deccanhotels.example.in/privacy/rights"
+  }
+ },
+ "pca_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "language": "en",
+  "notice_sha256": "f41fb1b4425cee844f0d170f9f4375b34900c148002559a2a362f134b24ab89b",
+  "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+  "rights_url": "https://deccanhotels.example.in/privacy/rights",
+  "complaint_url": "https://deccanhotels.example.in/privacy/complaint"
+ },
+ "_description": "No complaint link in the notice (Rules, rule 3(c)(iii)).",
+ "expect_fail": [
+  "RGT-008"
+ ]
+}

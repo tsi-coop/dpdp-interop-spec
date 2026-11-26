@@ -1,0 +1,15 @@
+{
+  "record_id": "rgt_8f2a1c3d-4b5e-4f6a-9c7d-0e1f2a3b4c5d",
+  "iss": "https://deccanhotels.example.in",
+  "type": "ERASURE",
+  "subject_ref": {
+    "scheme": "CM_TOKEN",
+    "id": "sub_7a91d4e2f801"
+  },
+  "category_code": "DATA_ACCURACY",
+  "received_at": "2026-11-20T14:30:10+05:30",
+  "status": "RECEIVED",
+  "seq": 1,
+  "prev_record_sha256": null,
+  "iat": 1795165210
+}

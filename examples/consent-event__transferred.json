@@ -1,0 +1,14 @@
+{
+  "event_id": "evt_a1b2c3d4-0000-4000-8000-0000000000a2",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "type": "TRANSFERRED",
+  "seq": 2,
+  "prev_event_sha256": "612a14142b401782d28528e9adca75a8b47e3c1388b10e07a1eae9d58f29876d",
+  "pca_sha256": "afc248ade0885c6c9fea34de487d1c4a95ccadf602937bb0558553e08f4abf19",
+  "iss": "https://nidhicm.example.in",
+  "iat": 1795251600,
+  "details": {
+    "successor_cm_id": "IN-DPB-CM-0031",
+    "successor_iss": "https://tapticm.example.in"
+  }
+}

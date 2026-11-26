@@ -22,6 +22,14 @@
     "withdrawal_url": {
       "description": "The communication link of the fiduciary's website or app at which the principal can withdraw consent, with ease comparable to giving it (Rules, rule 3(c)(i)). Must be an https URL.",
       "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "rights_url": {
+      "description": "Extension pack rights-grievance/1 (RGT-008): where the principal can exercise her rights under the Act (rule 3(c)(ii)). https.",
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "complaint_url": {
+      "description": "Extension pack rights-grievance/1 (RGT-008): where the principal can complain to the Board (rule 3(c)(iii)). https.",
+      "$ref": "common.schema.json#/$defs/httpsUrl"
     }
   }
 }

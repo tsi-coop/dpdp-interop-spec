@@ -1,0 +1,10 @@
+{
+  "migration_id": "mig_5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d",
+  "successor_cm_id": "IN-DPB-CM-0031",
+  "bundle_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "chunk": {
+    "index": 0,
+    "total": 2,
+    "data": "W3siand6IjoiLi4uIn1d"
+  }
+}

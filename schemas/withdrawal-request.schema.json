@@ -53,6 +53,9 @@
     },
     "iat": {
       "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "acted_by": {
+      "$ref": "common.schema.json#/$defs/actedBy"
     }
   }
 }

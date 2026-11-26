@@ -7,7 +7,6 @@
   "additionalProperties": false,
   "required": [
     "jwks",
-    "pca_jws",
     "events",
     "exported_at"
   ],
@@ -74,6 +73,57 @@
           "type": "null"
         }
       ]
+    },
+    "direct_consent_jws": {
+      "description": "Extension pack lawful-basis/1: the fiduciary-issued consent artefact, in place of pca_jws.",
+      "$ref": "common.schema.json#/$defs/jwsCompact"
+    },
+    "import_attestation_jws": {
+      "description": "Extension pack lifecycle/1 (LCY-009): a successor's signed attestation that it imported this artefact's record.",
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/jwsCompact"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rights_records": {
+      "description": "Extension pack rights-grievance/1 (RGT-007): the signed rights records for this artefact.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/jwsCompact"
+      }
+    },
+    "share_notices": {
+      "description": "Extension pack fiduciary-sharing/1 (REC-003): the source's signed sharing notices for this artefact.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/jwsCompact"
+      }
     }
-  }
+  },
+  "oneOf": [
+    {
+      "required": [
+        "pca_jws"
+      ],
+      "not": {
+        "required": [
+          "direct_consent_jws"
+        ]
+      }
+    },
+    {
+      "required": [
+        "direct_consent_jws"
+      ],
+      "not": {
+        "required": [
+          "pca_jws"
+        ]
+      }
+    }
+  ]
 }

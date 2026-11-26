@@ -26,7 +26,9 @@
         "ERASURE_DIRECTIVE",
         "RECEIPT_RETURN",
         "WITHDRAWAL_REQUEST",
-        "LIFECYCLE_EVENT"
+        "LIFECYCLE_EVENT",
+        "RIGHTS_RECORD",
+        "SHARE_NOTICE"
       ]
     },
     "outcome": {
@@ -36,7 +38,7 @@
       ]
     },
     "request_id": {
-      "description": "The consent request id (CONSENT_DELIVERY) or the withdrawal request id (WITHDRAWAL_REQUEST).",
+      "description": "The consent request id (CONSENT_DELIVERY) or the withdrawal request id (WITHDRAWAL_REQUEST). A CONSENT_DELIVERY to a source fiduciary (fiduciary-sharing/1) has no request: it names artefact_id instead.",
       "oneOf": [
         {
           "$ref": "common.schema.json#/$defs/requestId"
@@ -80,6 +82,14 @@
     "last_attempt_at": {
       "description": "DISPATCH_FAILED only. Time of the last attempt, by CM-B's clock.",
       "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "record_id": {
+      "description": "RIGHTS_RECORD: the rights record id.",
+      "$ref": "common.schema.json#/$defs/rightsRecordId"
+    },
+    "notice_id": {
+      "description": "SHARE_NOTICE: the sharing notice id.",
+      "$ref": "common.schema.json#/$defs/shareNoticeId"
     }
   },
   "allOf": [
@@ -155,8 +165,17 @@
         ]
       },
       "then": {
-        "required": [
-          "request_id"
+        "anyOf": [
+          {
+            "required": [
+              "request_id"
+            ]
+          },
+          {
+            "required": [
+              "artefact_id"
+            ]
+          }
         ]
       },
       "else": {
@@ -193,10 +212,45 @@
             ]
           },
           "else": {
-            "required": [
-              "erasure_request_id",
-              "artefact_id"
-            ]
+            "if": {
+              "properties": {
+                "hop": {
+                  "const": "RIGHTS_RECORD"
+                }
+              },
+              "required": [
+                "hop"
+              ]
+            },
+            "then": {
+              "required": [
+                "record_id"
+              ]
+            },
+            "else": {
+              "if": {
+                "properties": {
+                  "hop": {
+                    "const": "SHARE_NOTICE"
+                  }
+                },
+                "required": [
+                  "hop"
+                ]
+              },
+              "then": {
+                "required": [
+                  "notice_id",
+                  "artefact_id"
+                ]
+              },
+              "else": {
+                "required": [
+                  "erasure_request_id",
+                  "artefact_id"
+                ]
+              }
+            }
           }
         }
       }

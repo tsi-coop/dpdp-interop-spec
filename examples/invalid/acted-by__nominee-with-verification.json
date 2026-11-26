@@ -1,0 +1,9 @@
+{
+  "role": "NOMINEE",
+  "ref": "act_8d2b4e6f0a17",
+  "verification": {
+    "method_code": "GUARDIAN_ID_CHECK",
+    "verified_at": "2026-11-20T14:28:20+05:30",
+    "evidence_sha256": "4f79cada5ba0cf80a7db02f6fdec4c31291f93afdefb90be7eec67362e5e734d"
+  }
+}

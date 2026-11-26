@@ -1,6 +1,6 @@
 """Illustrative Consent Manager. One binary plays CM-A (principal's CM) or CM-B (fiduciary's CM)
 per request, depending on whether the handle's domain is its own."""
-import hashlib, json, threading
+import base64, hashlib, json, threading
 from urllib.parse import urlparse
 from common import *  # noqa
 from common import (App, Signer, ApiError, call, resolve_cm, jwks_for_iss, validate_body, verify_chain,
@@ -8,22 +8,25 @@ from common import (App, Signer, ApiError, call, resolve_cm, jwks_for_iss, valid
 import uuid
 
 a = main_args([("--domain", {"required": True}), ("--cm-id", {"required": True}), ("--principal", {"action": "append", "default": [],
-                "help": "alias (a principal registered with this CM)"})])
+                "help": "alias (a principal registered with this CM)"}), ("--fiduciary", {"action": "append", "default": [], "help": "fiduciary_id=https://host: a fiduciary connected to this CM (as CM-B)"})])
+connected, share_relay = dict(x.split("=", 1) for x in a.fiduciary), {}   # fiduciary-sharing/1: source fiduciaries reached through this CM
 DOMAIN, API = a.domain, f"https://{a.domain}/dpdp/v1"
 sg, app = Signer(a.cm_id), App(a.cm_id, a.port)
+app.extensions = a.extension   # DIR-008: the packs this CM supports
 principals = {al: "sub_" + uuid.uuid4().hex[:16] for al in a.principal}
 pending, artefacts = {}, {}      # CM-A state
 relay_req, relay_art = {}, {}    # CM-B state: request_id -> fiduciary callback; artefact_id -> fiduciary base
 erasure_relay = {}               # CM-B: erasure_request_id -> CM-A domain
 erasures = {}                    # CM-A: erasure_request_id -> artefact_id
+imported_domains, transfers, denials = set(), {}, {}   # lifecycle/1: handle domains this CM took over (LCY-010); chunks being received (LCY-009)
 
 def entry_doc():
     return {"cm_id": a.cm_id, "legal_name": f"{a.cm_id} (demo)", "domain": DOMAIN, "status": "ACTIVE", "api_base_url": API,
             "jwks_uri": f"https://{DOMAIN}/.well-known/jwks.json", "supported_spec_versions": ["1.0"], "extensions": app.extensions,
             "registered_at": "2026-11-18T10:00:00+05:30", "updated_at": "2026-11-18T10:00:00+05:30"}
 
-def post(url, body):
-    try: st, out = call("POST", url, body)
+def post(url, body, ext=None):
+    try: st, out = call("POST", url, body, ext=ext)
     except ConnectionError as e: raise ApiError(502, "ERR_CM_NOT_REGISTERED", "peer unreachable")
     if st >= 400: raise ApiError(st, (out or {}).get("error", "ERR_INVALID_REQUEST"), (out or {}).get("message", "peer error"))
     return out
@@ -37,6 +40,13 @@ def _(b, q): return 200, entry_doc()
 @app.route("GET", "/.well-known/jwks.json")
 def _(b, q): return 200, sg.jwks
 
+def cm_a_domains(rel):
+    """The domains whose events/artefacts CM-B accepts for this artefact: the CM that was CM-A, and its successor after a move (CON-005, LCY-008)."""
+    doms = {rel["cm_a"]}
+    try: doms.add(resolve_cm(rel["cm_a"])[0]["domain"])
+    except ApiError: pass
+    return doms
+
 # ---- 5.1 consent request ---------------------------------------------------------------
 @app.route("POST", "/dpdp/v1/consent/request")
 def consent_request(b, q):
@@ -45,11 +55,13 @@ def consent_request(b, q):
     if V.schema_errors("notice", n["document"]) or n["document"]["notice_id"] != n["notice_id"] or hashlib.sha256(V.jcs(n["document"])).hexdigest() != n["notice_sha256"]:
         raise ApiError(400, "ERR_NOTICE_HASH_MISMATCH" if not V.schema_errors("notice", n["document"]) else "ERR_INVALID_REQUEST", "notice document does not match its hash, or is not a valid notice")
     alias, _, dom = b["handle"].rpartition("@")
-    if dom != DOMAIN:  # act as CM-B: resolve CM-A and forward
+    if dom != DOMAIN and dom not in imported_domains:  # act as CM-B: resolve CM-A and forward
         entry, _ = resolve_cm(dom)
         relay_req[b["request_id"]] = {"callback": b["callback_url"], "cm_a": dom}
         fwd = dict(b); fwd["callback_url"] = f"{API}/consent/artefact"
-        post(entry["api_base_url"] + "/consent/request", fwd)
+        ext = "lifecycle/1" if "renews" in b else ("fiduciary-sharing/1" if "share" in b else None)   # a pack message: only to a peer that advertises the pack (EXT-001)
+        if ext and ext not in entry.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", f"CM-A does not advertise {ext}")
+        post(entry["api_base_url"] + "/consent/request", fwd, ext=ext)
         return 202, {"status": "ACCEPTED"}
     # act as CM-A. Anti-enumeration (SEC-003): identical response whether or not the alias exists.
     fid = b["data_fiduciary"]
@@ -60,6 +72,12 @@ def consent_request(b, q):
         cm_b_base = entry_b["api_base_url"]
     else:
         cm_b_base = "https://" + urlparse(b["callback_url"]).hostname + "/dpdp/v1"
+    if "renews" in b and alias in principals:   # LCY-002: anything but a current artefact of this principal and fiduciary with the same terms is treated like an unknown handle (SEC-003)
+        old = artefacts.get(b["renews"]); opca = peek(old["pca_jws"]) if old else None
+        terms = lambda ps: [(x["purpose_code"], x["description"], x["data_categories"]) for x in ps]
+        if not (old and old["subject"] == principals[alias] and opca["data_fiduciary"]["fiduciary_id"] == fid["fiduciary_id"] and peek(old["events"][-1])["type"] not in ("WITHDRAWN", "EXPIRED", "UPDATED", "TRANSFERRED")
+                and terms(opca["purposes"]) == terms(b["purposes"]) and opca["retention"] == b["retention"]):
+            return 202, {"status": "ACCEPTED"}
     if alias in principals: pending[b["request_id"]] = {"req": b, "subject": principals[alias], "cm_b_base": cm_b_base}
     return 202, {"status": "ACCEPTED"}
 
@@ -73,6 +91,16 @@ def relay_att(hop, outcome="DISPATCHED", **kw):
 def artefact_delivery(b, q):
     validate_body("artefact-delivery", b)
     if "relay_attestation_jws" in b: raise ApiError(400, "ERR_INVALID_REQUEST", "relay_attestation_jws is added by CM-B, not sent to it")
+    if "share_source_fiduciary_id" in b:   # fiduciary-sharing/1: delivery to a source fiduciary that made no request
+        base = connected.get(b["share_source_fiduciary_id"]); received = rfc3339()
+        if not base: raise ApiError(404, "ERR_INVALID_REQUEST", "no such connected fiduciary")
+        pca = peek(b["pca_jws"]); iss_dom = urlparse(pca.get("iss", "")).hostname; _, jwks = resolve_cm(iss_dom); verify_chain(b["pca_jws"], [b["event_jws"]], jwks)
+        src = (pca.get("share") or {}).get("source", {})
+        if src.get("fiduciary_id") != b["share_source_fiduciary_id"] or src.get("intermediary_cm_id") != a.cm_id: raise ApiError(403, "ERR_INVALID_REQUEST", "the artefact does not name this fiduciary as source through this CM")
+        share_relay[pca["artefact_id"]] = {"cm_a": iss_dom, "fiduciary_base": base + "/dpdp/v1"}
+        post(base + "/dpdp/v1/consent/artefact", dict(b, relay_attestation_jws=relay_att("CONSENT_DELIVERY", artefact_id=pca["artefact_id"], relayed_sha256=sha(b["pca_jws"]),
+                                                                                  received_from_origin_at=received, dispatched_at=rfc3339())), ext="fiduciary-sharing/1")
+        return 204, None
     rel = relay_req.get(b["request_id"])
     if not rel: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown request_id")
     received = rfc3339()
@@ -84,7 +112,7 @@ def artefact_delivery(b, q):
         post(rel["callback"], dict(b, relay_attestation_jws=relay_att("CONSENT_DELIVERY", request_id=b["request_id"], relayed_sha256=sha(b["denial_jws"]),
                                                                       received_from_origin_at=received, dispatched_at=rfc3339()))); return 204, None
     pca = peek(b["pca_jws"]); iss_dom = urlparse(pca.get("iss", "")).hostname
-    if iss_dom != rel["cm_a"]: raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "issuer is not the CM the request was sent to")
+    if iss_dom not in cm_a_domains(rel): raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "issuer is not the CM the request was sent to")
     entry, jwks = resolve_cm(iss_dom)
     verify_chain(b["pca_jws"], [b["event_jws"]], jwks)
     base = rel["callback"].rsplit("/consent/artefact", 1)[0]
@@ -99,7 +127,7 @@ def erasure_request(b, q):
     validate_body("erasure-request", b)
     ev = peek(b["withdrawn_event_jws"]); dom = urlparse(ev.get("iss", "")).hostname
     rel = relay_art.get(b["artefact_id"])
-    if not rel or ev.get("artefact_id") != b["artefact_id"] or dom != rel["cm_a"]:
+    if not rel or ev.get("artefact_id") != b["artefact_id"] or dom not in cm_a_domains(rel):
         raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact for this erasure directive")
     _, jwks = resolve_cm(dom)
     r = V.Res(); V.check_jws(r, "event", b["withdrawn_event_jws"], jwks, "dpdp-event+jwt")
@@ -125,7 +153,7 @@ def lifecycle_event(b, q):
     ev = peek(b["event_jws"]); rel = relay_art.get(ev.get("artefact_id")); received = rfc3339()
     if not rel: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
     dom = urlparse(ev.get("iss", "")).hostname
-    if dom != rel["cm_a"]: raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "event not from the CM that issued the artefact")
+    if dom not in cm_a_domains(rel): raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "event not from the CM that issued the artefact")
     _, jwks = resolve_cm(dom); r = V.Res(); V.check_jws(r, "event", b["event_jws"], jwks, "dpdp-event+jwt")
     if r.failed_ids() or ev.get("type") != "EXPIRED": raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "event failed verification")
     post(rel["fiduciary_base"] + "/consent/event", dict(b, relay_attestation_jws=relay_att("LIFECYCLE_EVENT", artefact_id=ev["artefact_id"], relayed_sha256=sha(b["event_jws"]),
@@ -137,13 +165,15 @@ def erasure_receipt(b, q):
     if not isinstance(b, dict) or not isinstance(b.get("receipt_jws"), str) or not set(b) <= {"receipt_jws", "relay_attestation_jws"}:
         raise ApiError(400, "ERR_PII_IN_PAYLOAD" if isinstance(b, dict) and len(b) > 2 else "ERR_INVALID_REQUEST", "expected receipt_jws (and, from CM-B to CM-A, relay_attestation_jws)")
     rc = peek(b["receipt_jws"]); rid = rc.get("erasure_request_id")
-    if rid not in erasure_relay and rc.get("trigger") == "EXPIRY" and rc.get("artefact_id") in relay_art and "relay_attestation_jws" not in b:
+    if rid not in erasure_relay and rc.get("trigger") in ("EXPIRY", "PURPOSE_SERVED") and rc.get("artefact_id") in relay_art and "relay_attestation_jws" not in b:
         erasure_relay[rid] = relay_art[rc["artefact_id"]]["cm_a"]   # a receipt the fiduciary raised itself after expiry (EXP-003)
     if rid in erasure_relay:  # CM-B
         if "relay_attestation_jws" in b: raise ApiError(400, "ERR_INVALID_REQUEST", "relay_attestation_jws is added by CM-B, not sent to it")
         received = rfc3339(); entry, _ = resolve_cm(erasure_relay[rid])
         kw = dict(erasure_request_id=rid, artefact_id=rc["artefact_id"], relayed_sha256=sha(b["receipt_jws"]), received_from_origin_at=received)
-        try: post(entry["api_base_url"] + "/erasure/receipt", dict(b, relay_attestation_jws=relay_att("RECEIPT_RETURN", dispatched_at=rfc3339(), **kw)))  # RLY-004
+        ext = "lifecycle/1" if rc.get("trigger") == "PURPOSE_SERVED" else None
+        if ext and ext not in entry.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", f"CM-A does not advertise {ext}")
+        try: post(entry["api_base_url"] + "/erasure/receipt", dict(b, relay_attestation_jws=relay_att("RECEIPT_RETURN", dispatched_at=rfc3339(), **kw)), ext=ext)  # RLY-004
         except ApiError as e:  # RLY-005
             return 502, {"status": "DISPATCH_FAILED", "relay_attestation_jws": relay_att("RECEIPT_RETURN", "DISPATCH_FAILED", attempts=1, last_attempt_at=rfc3339(),
                          reason_code="RECIPIENT_UNREACHABLE" if e.status == 502 else "RECIPIENT_REJECTED", **kw)}
@@ -152,6 +182,9 @@ def erasure_receipt(b, q):
     if not art and rc.get("trigger") == "EXPIRY":   # EXP-004: accepted only against the EXPIRED event this CM signed
         cand = artefacts.get(rc.get("artefact_id")); last = cand["events"][-1] if cand else None
         if last and peek(last)["type"] == "EXPIRED" and rc.get("expired_event_sha256") == sha(last): art = cand; erasures[rid] = cand["artefact_id"]
+    if not art and rc.get("trigger") == "PURPOSE_SERVED":   # LCY-006: accepted for an artefact this CM issued; it changes no consent state
+        cand = artefacts.get(rc.get("artefact_id"))
+        if cand and set(rc.get("served_purposes", [])) <= {x["purpose_code"] for x in peek(cand["pca_jws"])["purposes"]}: art = cand; erasures[rid] = cand["artefact_id"]
     if not art: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown erasure request")
     aj = b.get("relay_attestation_jws")  # RLY-004: CM-A requires CM-B's attestation of the return path
     if not aj: raise ApiError(400, "ERR_INVALID_REQUEST", "CM-B returned the receipt without its relay attestation (RLY-004)")
@@ -186,24 +219,39 @@ def admin_respond(b, q):
     req, t = p["req"], now(); grants = b.get("grants", {})
     if b.get("deny") or any(pu["required"] and grants.get(pu["purpose_code"]) is False for pu in req["purposes"]):
         dj = sg.sign({"request_id": req["request_id"], "decision": "DENIED", "iss": f"https://{DOMAIN}", "iat": t}, "dpdp-denial+jwt")
+        denials.setdefault(p["subject"], []).append(dj)   # REC-001: CM-A keeps every denial notice it issues
         post(req["callback_url"], {"request_id": req["request_id"], "denial_jws": dj}); return 200, {"denied": True}
     # FLO-002: terms copied verbatim from the fiduciary's request; only `granted` is ours to set
+    old = artefacts.get(req["renews"]) if req.get("renews") else None   # lifecycle/1: LCY-001, same terms and same decisions
+    oldp = {x["purpose_code"]: x["granted"] for x in peek(old["pca_jws"])["purposes"]} if old else {}
     purposes = [{"purpose_code": pu["purpose_code"], "description": pu["description"], "data_categories": pu["data_categories"],
-                 "lawful_basis": "CONSENT", "granted": True if pu["required"] else bool(grants.get(pu["purpose_code"]))} for pu in req["purposes"]]
+                 "lawful_basis": "CONSENT", "granted": oldp[pu["purpose_code"]] if old else (True if pu["required"] else bool(grants.get(pu["purpose_code"])))} for pu in req["purposes"]]
     aid = uid("pca")
-    pca = {"pca_version": "1.0", "artefact_id": aid, "supersedes": None, "iss": f"https://{DOMAIN}", "jti": str(uuid.uuid4()),
-           "iat": t, "nbf": t, "exp": t + (b.get("ttl") or 180 * 86400), "principal": {"handle": req["handle"], "opaque_subject_token": p["subject"]},
+    pca = {"pca_version": "1.0", "artefact_id": aid, "supersedes": req.get("renews") if old else None, "iss": f"https://{DOMAIN}", "jti": str(uuid.uuid4()),
+           "iat": t, "nbf": t, "exp": (peek(old["pca_jws"])["exp"] if old else t) + (b.get("ttl") or 180 * 86400),   # a renewal extends from the current expiry (LCY-001)
+            "principal": {"handle": req["handle"], "opaque_subject_token": p["subject"]},
            "consent_manager": {"cm_id": a.cm_id, "domain": DOMAIN}, "data_fiduciary": req["data_fiduciary"],
            "notice": {"notice_id": req["notice"]["notice_id"], "language": req["notice"]["document"]["language"], "notice_sha256": req["notice"]["notice_sha256"],
-                      "withdrawal_url": req["notice"]["document"]["withdrawal_url"]},   # NTC-002: copied verbatim
+                      "withdrawal_url": req["notice"]["document"]["withdrawal_url"],   # NTC-002: copied verbatim
+                      **{k_: req["notice"]["document"][k_] for k_ in ("rights_url", "complaint_url") if k_ in req["notice"]["document"]}},   # RGT-008
            "purposes": purposes, "retention": req["retention"]}
+    sh = req.get("share")   # fiduciary-sharing/1 (SHR-001): one artefact names the source and the transferee
+    if sh: pca["share"] = {"source": {"fiduciary_id": sh["source_fiduciary_id"], "name": sh["source_name"], **({"intermediary_cm_id": sh["source_intermediary_cm_id"]} if sh.get("source_intermediary_cm_id") else {})}}
     pj = sg.sign(pca, "dpdp-pca+jwt")
     ev = {"event_id": uid("evt"), "artefact_id": aid, "type": "GRANTED", "seq": 1, "prev_event_sha256": None, "pca_sha256": sha(pj),
           "iss": f"https://{DOMAIN}", "iat": t, "details": {}}
     ej = sg.sign(ev, "dpdp-event+jwt")
     artefacts[aid] = {"artefact_id": aid, "pca_jws": pj, "events": [ej], "callback": req["callback_url"], "request_id": req["request_id"],
                       "subject": p["subject"], "cm_b_base": p["cm_b_base"], "receipts": [], "relay_attestations": [], "erasure_request": None, "erasure_status": None}
+    if old:   # LCY-003: the old chain ends in UPDATED, naming the renewal
+        uev = {"event_id": uid("evt"), "artefact_id": old["artefact_id"], "type": "UPDATED", "seq": len(old["events"]) + 1, "prev_event_sha256": sha(old["events"][-1]),
+               "pca_sha256": sha(old["pca_jws"]), "iss": f"https://{DOMAIN}", "iat": t, "details": {"superseded_by": aid}}
+        old["events"].append(sg.sign(uev, "dpdp-event+jwt"))
     post(req["callback_url"], {"request_id": req["request_id"], "pca_jws": pj, "event_jws": ej, "chain_head": {"seq": 1, "hash": sha(ej)}})  # EVT-002
+    if sh:   # SHR-001: the source gets the PCA through its own CM, in the form that has no request_id
+        entry_s, _ = resolve_cm(cm_id=sh["source_intermediary_cm_id"])
+        if "fiduciary-sharing/1" not in entry_s.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", "the source's CM does not advertise fiduciary-sharing/1")
+        post(entry_s["api_base_url"] + "/consent/artefact", {"share_source_fiduciary_id": sh["source_fiduciary_id"], "pca_jws": pj, "event_jws": ej, "chain_head": {"seq": 1, "hash": sha(ej)}}, ext="fiduciary-sharing/1")
     return 200, {"artefact_id": aid}
 
 def record_withdrawal(art, purposes, extra=None):
@@ -243,6 +291,8 @@ def dispatch_directive(art, ej, er, t):
 def admin_withdraw(b, q):
     art = artefacts.get(b["artefact_id"])
     if not art: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    last_ev = peek(art["events"][-1])
+    if last_ev["type"] == "TRANSFERRED" and last_ev["iss"] == f"https://{DOMAIN}": raise ApiError(409, "ERR_INVALID_REQUEST", "this artefact has moved to a successor Consent Manager (LCY-008)")
     pca = peek(art["pca_jws"]); purposes = b.get("purposes") or [p["purpose_code"] for p in pca["purposes"] if p["granted"]]
     ej, er, t = record_withdrawal(art, purposes)
     return dispatch_directive(art, ej, er, t)
@@ -258,7 +308,9 @@ def withdrawal_request(b, q):
         if not host_on(rel["fiduciary_base"], urlparse(wr.get("iss", "")).hostname or ""): raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "request not from the fiduciary of this artefact")
         entry, _ = resolve_cm(rel["cm_a"])
         kw = dict(request_id=wr["request_id"], artefact_id=wr["artefact_id"], relayed_sha256=sha(wj), received_from_origin_at=received)
-        try: post(entry["api_base_url"] + "/withdrawal/request", b)
+        ext = "representation/1" if "acted_by" in wr else None   # a pack message: only to a peer that advertises the pack (EXT-001)
+        if ext and ext not in entry.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", f"CM-A does not advertise {ext}")
+        try: post(entry["api_base_url"] + "/withdrawal/request", b, ext=ext)
         except ApiError as e:  # RLY-005
             return 502, {"status": "DISPATCH_FAILED", "relay_attestation_jws": relay_att("WITHDRAWAL_REQUEST", "DISPATCH_FAILED", attempts=1, last_attempt_at=rfc3339(),
                          reason_code="RECIPIENT_UNREACHABLE" if e.status == 502 else "RECIPIENT_REJECTED", **kw)}
@@ -277,7 +329,9 @@ def withdrawal_request(b, q):
     if last["type"] == "WITHDRAWN":  # WFD-006: already recorded; return the existing event, change nothing
         return 200, {"status": "ACCEPTED", "event_jws": art["events"][-1]}
     art["withdrawal_request_jws"] = wj
-    ej, er, t = record_withdrawal(art, wr["withdrawn_purposes"], {"initiated_via": "FIDUCIARY_PORTAL", "requested_at": wr["requested_at"]})
+    extra = {"initiated_via": "FIDUCIARY_PORTAL", "requested_at": wr["requested_at"]}
+    if "acted_by" in wr: extra["acted_by"] = wr["acted_by"]   # REP-003: copied verbatim
+    ej, er, t = record_withdrawal(art, wr["withdrawn_purposes"], extra)
     def later():
         try: dispatch_directive(art, ej, er, t)
         except ApiError as e: app.log.append({"t": rfc3339(), "note": "directive escalated", "error": e.code})
@@ -297,11 +351,139 @@ def admin_expire(b, q):
     post(art["cm_b_base"] + "/consent/event", {"event_jws": ej, "chain_head": {"seq": ev["seq"], "hash": sha(ej)}})
     return 200, {"status": "EXPIRED", "event_id": ev["event_id"]}
 
+@app.route("POST", "/admin/migrate")   # test hook for a planned move (LCY-007, LCY-009): this CM hands its live artefacts to a successor
+def admin_migrate(b, q):
+    entry, _ = resolve_cm(cm_id=b["successor_cm_id"])
+    if "lifecycle/1" not in entry.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", "the successor does not advertise lifecycle/1")
+    moved, t = [], now()
+    for aid, art in artefacts.items():
+        last = peek(art["events"][-1])
+        if last["type"] in ("WITHDRAWN", "EXPIRED", "TRANSFERRED") or (last["type"] == "UPDATED" and last["details"].get("superseded_by")): continue   # ended records stay with the principal's export (CON-001)
+        ev = {"event_id": uid("evt"), "artefact_id": aid, "type": "TRANSFERRED", "seq": len(art["events"]) + 1, "prev_event_sha256": sha(art["events"][-1]), "pca_sha256": sha(art["pca_jws"]),
+              "iss": f"https://{DOMAIN}", "iat": t, "details": {"successor_cm_id": entry["cm_id"], "successor_iss": f"https://{entry['domain']}"}}
+        art["events"].append(sg.sign(ev, "dpdp-event+jwt")); moved.append(aid)
+    bundles = [{"jwks": sg.jwks, "pca_jws": artefacts[x]["pca_jws"], "events": artefacts[x]["events"], "exported_at": rfc3339()} for x in moved]
+    raw = json.dumps(bundles, sort_keys=True, separators=(",", ":")).encode(); bsha = hashlib.sha256(raw).hexdigest(); mid = uid("mig")
+    size = 3000; parts = [raw[i:i + size] for i in range(0, len(raw), size)] or [b""]; att = None
+    for i, part in enumerate(parts):
+        st, out = call("POST", entry["api_base_url"] + "/migration/transfer", {"migration_id": mid, "successor_cm_id": entry["cm_id"], "bundle_sha256": bsha,
+                       "chunk": {"index": i, "total": len(parts), "data": base64.b64encode(part).decode()}}, ext="lifecycle/1")
+        if st >= 400: raise ApiError(st, (out or {}).get("error", "ERR_INVALID_REQUEST"), (out or {}).get("message", "successor refused the transfer"))
+        att = (out or {}).get("import_attestation_jws") or att
+    at = peek(att) if att else {}; r = V.Res(); V.check_jws(r, "import", att or "", jwks_for_iss(at.get("iss", "")), "dpdp-import+jwt")
+    if not att or r.failed_ids() or V.schema_errors("import-attestation", at) or at["bundle_sha256"] != bsha or set(at["artefacts"]) != set(moved):   # LCY-009
+        raise ApiError(502, "ERR_INVALID_REQUEST", "the successor did not return a valid import attestation")
+    for x in moved: artefacts[x]["import_attestation_jws"] = att
+    return 200, {"migration_id": mid, "artefacts": moved, "chunks": len(parts), "import_attestation_jws": att}
+
+@app.route("POST", "/dpdp/v1/migration/transfer")
+def migration_transfer(b, q):
+    errs = V.schema_errors("migration-transfer", b)   # schema only: the chunk is opaque bytes
+    if errs: raise ApiError(400, "ERR_INVALID_REQUEST", errs[0][:200])
+    if b["successor_cm_id"] != a.cm_id: raise ApiError(400, "ERR_INVALID_REQUEST", "this transfer names a different successor")
+    m = transfers.setdefault(b["migration_id"], {"chunks": {}, "total": b["chunk"]["total"], "sha": b["bundle_sha256"]})
+    if m["total"] != b["chunk"]["total"] or m["sha"] != b["bundle_sha256"] or b["chunk"]["index"] >= m["total"]: raise ApiError(400, "ERR_INVALID_REQUEST", "inconsistent chunk")
+    m["chunks"][b["chunk"]["index"]] = b["chunk"]["data"]
+    if len(m["chunks"]) < m["total"]: return 202, {"status": "RECEIVING"}
+    raw = b"".join(base64.b64decode(m["chunks"][i]) for i in range(m["total"]))
+    if hashlib.sha256(raw).hexdigest() != m["sha"]: raise ApiError(400, "ERR_INVALID_REQUEST", "the reassembled bytes do not match bundle_sha256")
+    bundles = json.loads(raw); staged = []
+    for bun in bundles:   # LCY-009: verify every bundle offline before importing anything
+        if V.verify_bundle(bun).failed_ids(): raise ApiError(400, "ERR_INVALID_REQUEST", "a bundle failed offline verification")
+        last = peek(bun["events"][-1]); pca = peek(bun["pca_jws"])
+        if last["type"] != "TRANSFERRED" or last["details"]["successor_cm_id"] != a.cm_id or last["details"]["successor_iss"] != f"https://{DOMAIN}": raise ApiError(400, "ERR_INVALID_REQUEST", "a bundle does not end in a TRANSFERRED event naming this CM")
+        staged.append((bun, pca))
+    ids = [pca["artefact_id"] for _, pca in staged]
+    att = sg.sign({"iss": f"https://{DOMAIN}", "migration_id": b["migration_id"], "successor_cm_id": a.cm_id, "bundle_sha256": m["sha"], "artefacts": ids, "imported_at": rfc3339(), "iat": now()}, "dpdp-import+jwt")
+    for bun, pca in staged:
+        alias, _, hdom = pca["principal"]["handle"].rpartition("@")
+        entry_b, _ = resolve_cm(cm_id=pca["data_fiduciary"]["intermediary_cm_id"])
+        artefacts[pca["artefact_id"]] = {"artefact_id": pca["artefact_id"], "pca_jws": bun["pca_jws"], "events": list(bun["events"]), "callback": None, "request_id": None,
+                                         "subject": pca["principal"]["opaque_subject_token"], "cm_b_base": entry_b["api_base_url"], "receipts": [], "relay_attestations": [],
+                                         "erasure_request": None, "erasure_status": None, "import_attestation_jws": att}
+        principals[alias] = pca["principal"]["opaque_subject_token"]; imported_domains.add(hdom)   # LCY-010: this CM now answers for the handle
+    return 200, {"status": "IMPORTED", "import_attestation_jws": att}
+
+@app.route("POST", "/dpdp/v1/rights/record")
+def rights_record(b, q):
+    """extension pack rights-grievance/1 (RGT-003): CM-B relays a fiduciary's rights record to CM-A and attests; CM-A checks and keeps it."""
+    if not isinstance(b, dict) or set(b) != {"rights_record_jws"} or not isinstance(b["rights_record_jws"], str):
+        raise ApiError(400, "ERR_PII_IN_PAYLOAD" if isinstance(b, dict) and len(b) > 1 else "ERR_INVALID_REQUEST", "expected only rights_record_jws")
+    rj = b["rights_record_jws"]; rec = peek(rj); received = rfc3339()
+    rel = relay_art.get(rec.get("artefact_id"))
+    if rel:   # CM-B
+        if not host_on(rel["fiduciary_base"], urlparse(rec.get("iss", "")).hostname or ""): raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "record not from the fiduciary of this artefact")
+        entry, _ = resolve_cm(rel["cm_a"])
+        if "rights-grievance/1" not in entry.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", "CM-A does not advertise rights-grievance/1")
+        kw = dict(record_id=rec["record_id"], artefact_id=rec["artefact_id"], relayed_sha256=sha(rj), received_from_origin_at=received)
+        try: post(entry["api_base_url"] + "/rights/record", b, ext="rights-grievance/1")
+        except ApiError as e:   # RLY-005
+            return 502, {"status": "DISPATCH_FAILED", "relay_attestation_jws": relay_att("RIGHTS_RECORD", "DISPATCH_FAILED", attempts=1, last_attempt_at=rfc3339(),
+                         reason_code="RECIPIENT_UNREACHABLE" if e.status == 502 else "RECIPIENT_REJECTED", **kw)}
+        return 202, {"status": "RECORDED", "relay_attestation_jws": relay_att("RIGHTS_RECORD", dispatched_at=rfc3339(), **kw)}
+    art = artefacts.get(rec.get("artefact_id"))   # CM-A
+    if not art: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    import packs
+    jwks = jwks_for_iss(rec.get("iss", "")); res = V.Res()
+    same = [j for j in art.get("rights_records", []) if peek(j)["record_id"] == rec.get("record_id")] + [rj]
+    packs.rights_chain(same, jwks, lambda r_, lab, j, jw, typ: V.check_jws(r_, lab, j, jw, typ), V.schema_errors, sha, res, artefact_id=art["artefact_id"])
+    if res.failed_ids() or rec["subject_ref"]["id"] != art["subject"]: raise ApiError(400, "ERR_INVALID_REQUEST", "rights record failed verification (RGT-001, RGT-002)")
+    art.setdefault("rights_records", []).append(rj)
+    return 202, {"status": "RECORDED"}
+
+@app.route("POST", "/dpdp/v1/share/notice")
+def share_notice(b, q):
+    """fiduciary-sharing/1 (SHR-005, REC-003): CM-B relays the source's sharing notice to CM-A and attests; CM-A checks and keeps it."""
+    if not isinstance(b, dict) or set(b) != {"share_notice_jws"} or not isinstance(b["share_notice_jws"], str):
+        raise ApiError(400, "ERR_PII_IN_PAYLOAD" if isinstance(b, dict) and len(b) > 1 else "ERR_INVALID_REQUEST", "expected only share_notice_jws")
+    sj = b["share_notice_jws"]; sn = peek(sj); received = rfc3339(); rel = share_relay.get(sn.get("artefact_id"))
+    if rel:   # CM-B of the source
+        if not host_on(rel["fiduciary_base"], urlparse(sn.get("iss", "")).hostname or ""): raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "notice not from the source of this artefact")
+        entry, _ = resolve_cm(rel["cm_a"])
+        if "fiduciary-sharing/1" not in entry.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", "CM-A does not advertise fiduciary-sharing/1")
+        kw = dict(notice_id=sn["notice_id"], artefact_id=sn["artefact_id"], relayed_sha256=sha(sj), received_from_origin_at=received)
+        try: post(entry["api_base_url"] + "/share/notice", b, ext="fiduciary-sharing/1")
+        except ApiError as e:   # RLY-005
+            return 502, {"status": "DISPATCH_FAILED", "relay_attestation_jws": relay_att("SHARE_NOTICE", "DISPATCH_FAILED", attempts=1, last_attempt_at=rfc3339(),
+                         reason_code="RECIPIENT_UNREACHABLE" if e.status == 502 else "RECIPIENT_REJECTED", **kw)}
+        return 202, {"status": "RECORDED", "relay_attestation_jws": relay_att("SHARE_NOTICE", dispatched_at=rfc3339(), **kw)}
+    art = artefacts.get(sn.get("artefact_id"))   # CM-A
+    if not art: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    import packs
+    res = V.Res(); pca = peek(art["pca_jws"])
+    cx = {"cj": lambda r_, lab, j, jw, typ: V.check_jws(r_, lab, j, jw, typ), "schema_errors": V.schema_errors, "pca": pca, "evs": [peek(e) for e in art["events"]], "receipts": [], "ts": V.ts, "SKEW": 300}
+    packs.sharing({"jwks": jwks_for_iss(sn.get("iss", "")), "share_notices": [sj]}, cx, res)
+    if res.failed_ids() or not (pca.get("share")): raise ApiError(400, "ERR_INVALID_REQUEST", "sharing notice failed verification (SHR-001, SHR-004, SHR-005)")
+    art.setdefault("share_notices", []).append(sj)
+    return 202, {"status": "RECORDED"}
+
+@app.route("GET", "/admin/export")   # REC-002: the whole record of one principal, machine readable
+def admin_export(b, q):
+    alias = q.get("alias", [""])[0]; subject = principals.get(alias)
+    if not subject: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown principal")
+    mine = [x for x in artefacts.values() if x["subject"] == subject]
+    issuers = {f"https://{DOMAIN}"}
+    def decode_all(art):
+        for j in [art["pca_jws"]] + art["events"] + art["receipts"] + art.get("rights_records", []):
+            yield peek(j)
+        for j in art["receipts"]:
+            for ak in peek(j).get("processor_acks", []):
+                if ak.get("ack_jws"): yield peek(ak["ack_jws"])
+    for art in mine:
+        for pl in decode_all(art):
+            if pl.get("iss", "").startswith("https://"): issuers.add(pl["iss"])
+    keys = []
+    for iss in sorted(issuers):
+        keys += (sg.jwks if iss == f"https://{DOMAIN}" else jwks_for_iss(iss))["keys"]
+    stamp = rfc3339(); bundles = [{"jwks": {"keys": keys}, "pca_jws": x["pca_jws"], "events": x["events"], "erasure_request": x["erasure_request"], "receipts": x["receipts"],
+                                   "rights_records": x.get("rights_records", []), "exported_at": stamp} for x in mine]
+    return 200, {"exported_at": stamp, "jwks": {"keys": keys}, "bundles": bundles, "denials": denials.get(subject, []), "rights_records": [j for x in mine for j in x.get("rights_records", [])]}
+
 @app.route("GET", "/admin/bundle")
 def _(b, q):
     art = artefacts.get(q.get("artefact_id", [""])[0])
     if not art: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
-    return 200, {"pca_jws": art["pca_jws"], "events": art["events"], "erasure_request": art["erasure_request"], "withdrawal_request_jws": art.get("withdrawal_request_jws"),
+    return 200, {"pca_jws": art["pca_jws"], "events": art["events"], "erasure_request": art["erasure_request"], "withdrawal_request_jws": art.get("withdrawal_request_jws"), "import_attestation_jws": art.get("import_attestation_jws"), "rights_records": art.get("rights_records", []), "share_notices": art.get("share_notices", []),
                  "receipts": art["receipts"], "relay_attestations": art["relay_attestations"], "erasure_status": art["erasure_status"]}
 
 @app.route("GET", "/admin/resolve")   # test hook: how this CM would route to a cm_id (CON-005)

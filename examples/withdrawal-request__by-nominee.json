@@ -1,0 +1,17 @@
+{
+  "request_id": "wdr_5b0f1c2d-3e4a-4b5c-8d6e-7f8091a2b3c4",
+  "iss": "https://deccanhotels.example.in",
+  "fiduciary_id": "IN-DF-DECCAN-8821",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "opaque_subject_token": "sub_7a91d4e2f801",
+  "withdrawn_purposes": [
+    "HOSPITALITY_CHECKIN_KYC"
+  ],
+  "requested_at": "2026-11-21T14:29:55+05:30",
+  "initiated_via": "FIDUCIARY_PORTAL",
+  "iat": 1795251595,
+  "acted_by": {
+    "role": "NOMINEE",
+    "ref": "act_8d2b4e6f0a17"
+  }
+}

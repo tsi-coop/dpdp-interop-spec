@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/data-ref.schema.json",
+  "title": "Basis reference carried by every data-leg message (spec 3.6, DL-003)",
+  "description": "The data itself is the sender's and the receiver's business, under their data contract. What the protocol fixes is this reference: why the data may move (a consent artefact), whose data it is (an opaque subject reference, never the handle), and for which purpose.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "basis",
+    "subject_ref",
+    "purpose_code"
+  ],
+  "properties": {
+    "basis": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "artefact_id"
+          ],
+          "properties": {
+            "type": {
+              "const": "CONSENT"
+            },
+            "artefact_id": {
+              "$ref": "common.schema.json#/$defs/artefactId"
+            }
+          }
+        },
+        {
+          "description": "Extension pack lawful-basis/1 (DL-008): the use does not rest on consent. No artefact exists, no CM is involved and the withdrawal path does not apply.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "code"
+          ],
+          "properties": {
+            "type": {
+              "const": "LAWFUL_BASIS"
+            },
+            "code": {
+              "$ref": "common.schema.json#/$defs/code"
+            }
+          }
+        }
+      ]
+    },
+    "subject_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scheme",
+        "id"
+      ],
+      "properties": {
+        "scheme": {
+          "description": "CM_TOKEN: the opaque subject token minted for this principal and fiduciary (PCA principal.opaque_subject_token). FID_ID (lawful-basis/1): an opaque id the fiduciary mints for a principal who consented directly or whose use rests on a lawful basis.",
+          "enum": [
+            "CM_TOKEN",
+            "FID_ID"
+          ]
+        },
+        "id": {
+          "$ref": "common.schema.json#/$defs/opaqueSubjectToken"
+        }
+      }
+    },
+    "purpose_code": {
+      "$ref": "common.schema.json#/$defs/code"
+    }
+  }
+}

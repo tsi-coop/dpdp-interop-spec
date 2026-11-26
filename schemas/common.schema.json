@@ -169,6 +169,91 @@
     "withdrawalRequestId": {
       "type": "string",
       "pattern": "^wdr_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "actedBy": {
+      "description": "Who acted, when someone acts for the principal (extension pack representation/1, REP-001). Opaque: no identity appears in a CM-channel payload.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "role",
+        "ref"
+      ],
+      "properties": {
+        "role": {
+          "enum": [
+            "PRINCIPAL",
+            "NOMINEE",
+            "GUARDIAN"
+          ]
+        },
+        "ref": {
+          "type": "string",
+          "pattern": "^act_[0-9a-f]{12,64}$"
+        },
+        "verification": {
+          "description": "The fiduciary's verification of a guardian (Rules 10 and 11). The evidence stays with the fiduciary; only its hash is carried (REP-002).",
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "method_code",
+            "verified_at",
+            "evidence_sha256"
+          ],
+          "properties": {
+            "method_code": {
+              "$ref": "#/$defs/code"
+            },
+            "verified_at": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "evidence_sha256": {
+              "$ref": "#/$defs/sha256Hex"
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "role": {
+                "const": "GUARDIAN"
+              }
+            },
+            "required": [
+              "role"
+            ]
+          },
+          "then": {
+            "required": [
+              "verification"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "verification"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "migrationId": {
+      "type": "string",
+      "pattern": "^mig_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "rightsRecordId": {
+      "type": "string",
+      "pattern": "^rgt_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "correctionRequestId": {
+      "type": "string",
+      "pattern": "^cor_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "shareNoticeId": {
+      "type": "string",
+      "pattern": "^shn_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     }
   }
 }

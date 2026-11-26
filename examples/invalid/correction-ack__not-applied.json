@@ -1,0 +1,8 @@
+{
+  "processor_id": "proc_crm_01",
+  "iss": "https://crm-01.deccanhotels.example.in",
+  "correction_request_id": "cor_4d3c2b1a-0f9e-4d8c-8b7a-6f5e4d3c2b1a",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "applied": false,
+  "iat": 1795251605
+}

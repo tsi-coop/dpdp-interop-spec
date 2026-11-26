@@ -1,0 +1,11 @@
+{
+  "basis": {
+    "type": "LAWFUL_BASIS",
+    "code": "LEGAL_OBLIGATION"
+  },
+  "subject_ref": {
+    "scheme": "CM_TOKEN",
+    "id": "sub_7a91d4e2f801"
+  },
+  "purpose_code": "HOSPITALITY_CHECKIN_KYC"
+}

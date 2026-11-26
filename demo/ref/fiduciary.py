@@ -3,18 +3,21 @@ import hashlib, threading, time
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
 from common import *  # noqa
-from common import (App, Signer, ApiError, call, resolve_cm, jwks_for_iss, validate_body, verify_chain, peek, now, rfc3339,
+from common import (App, Signer, ApiError, call, pack_call, resolve_cm, jwks_for_iss, validate_body, verify_chain, peek, now, rfc3339,
                     uid, sha, main_args, V)
 
 a = main_args([("--domain", {"required": True}), ("--fid", {"required": True}), ("--name", {"required": True}),
                ("--cm-domain", {"required": True}), ("--cm-id", {"required": True}),
                ("--processor", {"action": "append", "default": [], "help": "id=https://host"})])
 sg, app = Signer("fiduciary"), App("fiduciary", a.port)
+app.extensions = a.extension
 PROCS = dict(p.split("=", 1) for p in a.processor)
 NOTICE_DOC = {"notice_id": "ntc_checkin_v2_en", "language": "en", "withdrawal_url": f"https://{a.domain}/privacy/withdraw",   # NTC-001: the link is the fiduciary's own
+              "rights_url": f"https://{a.domain}/privacy/rights", "complaint_url": f"https://{a.domain}/privacy/complaint",   # RGT-008
               "text": "Deccan Grand Hotels check-in privacy notice v2 (en)"}
 NOTICE = {"notice_id": NOTICE_DOC["notice_id"], "notice_sha256": hashlib.sha256(V.jcs(NOTICE_DOC)).hexdigest(), "document": NOTICE_DOC}
 customers, by_req, by_art, erasures, escalations = {}, {}, {}, {}, []
+shares = {}   # fiduciary-sharing/1, as source: artefact_id -> {"pca": payload, "attestations": [...]}
 RETRIES, BACKOFF = 3, 0.2
 
 @app.route("GET", "/healthz")
@@ -26,9 +29,14 @@ def _(b, q): return 200, sg.jwks
 # ---- front desk: starts a consent request via our CM (CM-B). PII stays here. ---------------------
 @app.route("POST", "/ops/checkin")
 def checkin(b, q):
-    rid = uid("req"); cid = uid("cust")
-    customers[cid] = {"name": b["name"], "email": b["email"], "phone": b["phone"], "id_ref": b["id_ref"], "loyalty": True,
-                      "invoices": [{"no": "INV-1001", "amount": 8400}], "ceased": False, "subject": None, "artefact": None}
+    rid = uid("req")
+    if b.get("renews"):   # lifecycle/1: the same customer, a renewal request
+        cid = by_art.get(b["renews"])
+        if not cid: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact to renew")
+    else:
+        cid = uid("cust")
+        customers[cid] = {"name": b["name"], "email": b["email"], "phone": b["phone"], "id_ref": b["id_ref"], "loyalty": True,
+                          "invoices": [{"no": "INV-1001", "amount": 8400}], "ceased": False, "subject": None, "artefact": None}
     by_req[rid] = cid
     req = {"request_id": rid, "handle": b["handle"],
            "data_fiduciary": {"fiduciary_id": a.fid, "name": a.name, "intermediary_cm_id": a.cm_id},
@@ -39,7 +47,9 @@ def checkin(b, q):
                          "data_categories": ["EMAIL", "CONTACT_NUMBER"], "required": False}],
            "callback_url": f"https://{a.domain}/dpdp/v1/consent/artefact"}
     entry, _ = resolve_cm(a.cm_domain)
-    st, out = call("POST", entry["api_base_url"] + "/consent/request", req)
+    if b.get("share"): req["share"] = b["share"]; st, out = pack_call(entry, "fiduciary-sharing/1", "/consent/request", req)   # SHR-001: a pack message
+    elif b.get("renews"): req["renews"] = b["renews"]; st, out = pack_call(entry, "lifecycle/1", "/consent/request", req)   # EXT-001, EXT-002
+    else: st, out = call("POST", entry["api_base_url"] + "/consent/request", req)
     return (202, {"request_id": rid, "customer_id": cid}) if st < 300 else (st, out)
 
 @app.route("POST", "/ops/checkin-raw")  # test hook: forward an arbitrary body (used for negative cases)
@@ -64,7 +74,9 @@ def check_relay(b, relayed_jws, c, artefact_id=None):
 
 @app.route("GET", "/ops/relay")
 def ops_relay(b, q):
-    c = customers.get(by_art.get(q.get("artefact_id", [""])[0]))
+    aid_ = q.get("artefact_id", [""])[0]
+    if aid_ in shares: return 200, {"relay_attestations": shares[aid_]["attestations"], "withdrawal_request_jws": None}
+    c = customers.get(by_art.get(aid_))
     if not c: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
     return 200, {"relay_attestations": c.get("relay_attestations", []), "withdrawal_request_jws": c.get("withdrawal_request_jws")}
 
@@ -72,6 +84,15 @@ def ops_relay(b, q):
 @app.route("POST", "/dpdp/v1/consent/artefact")
 def artefact(b, q):
     validate_body("artefact-delivery", b)
+    if "share_source_fiduciary_id" in b:   # fiduciary-sharing/1 (SHR-001): this fiduciary is the SOURCE named in a shared consent
+        pca = peek(b["pca_jws"]); _, jwks = resolve_cm(urlparse(pca.get("iss", "")).hostname or ""); verify_chain(b["pca_jws"], [b["event_jws"]], jwks)
+        if (pca.get("share") or {}).get("source", {}).get("fiduciary_id") != a.fid: raise ApiError(403, "ERR_INVALID_REQUEST", "this fiduciary is not the source named in the artefact")
+        aj = b.get("relay_attestation_jws")
+        if not aj: raise ApiError(400, "ERR_INVALID_REQUEST", "decision delivered without CM-B's relay attestation (RLY-004)")
+        at = peek(aj); r = V.Res(); V.check_jws(r, "relay", aj, jwks_for_iss(at.get("iss", "")), "dpdp-relay+jwt")
+        if r.failed_ids() or V.schema_errors("relay-attestation", at) or urlparse(at["iss"]).hostname != a.cm_domain or at["hop"] != "CONSENT_DELIVERY" or at["relayed_sha256"] != sha(b["pca_jws"]) or at.get("artefact_id") != pca["artefact_id"]:
+            raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "relay attestation failed verification (RLY-002)")
+        shares[pca["artefact_id"]] = {"pca": pca, "attestations": [aj]}; return 204, None
     cid = by_req.get(b["request_id"])
     if not cid: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown request_id")
     if "denial_jws" in b:  # FLO-004
@@ -86,11 +107,12 @@ def artefact(b, q):
     c = customers[cid]; c["subject"], c["artefact"] = pca["principal"]["opaque_subject_token"], pca["artefact_id"]  # FLO-001
     c["granted"] = [p["purpose_code"] for p in pca["purposes"] if p["granted"]]
     c["holds"] = pca["retention"]["statutory_hold_categories"]; by_art[pca["artefact_id"]] = cid
-    c["exp"] = pca["exp"]
+    c["exp"] = pca["exp"]; c["pca_payload"] = pca
     if pca["exp"] - now() <= 3600:   # EXP-002: stop at exp whether or not an EXPIRED event arrives. A real fiduciary checks exp on every use; the demo schedules it.
         threading.Timer(max(pca["exp"] - now(), 0), lambda: (c.setdefault("stopped_at", rfc3339()), c.__setitem__("ceased", True))).start()
     for pid, base in PROCS.items():  # out-of-band data transfer fiduciary -> processor (not via any CM)
-        call("POST", base + "/store", {"subject_token": c["subject"], "data": {"email": c["email"], "phone": c["phone"]}})
+        call("POST", base + "/store", {"dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": pca["artefact_id"]}, "subject_ref": {"scheme": "CM_TOKEN", "id": c["subject"]},   # DL-003
+                                                      "purpose_code": c["granted"][0]}, "data": {"email": c["email"], "phone": c["phone"]}})
     return 204, None
 
 # ---- 6.1 - 6.4 ----------------------------------------------------------------------------------
@@ -131,11 +153,18 @@ def issue_receipt(rid):
           "erasure_status": status, "completed_at": rfc3339(), "purged_categories": e["purged"], "processor_acks": acks,
           "retained_under_legal_hold": holds, "processing_stopped_at": c["stopped_at"], "directive_received_at": e["directive_at"]}
     if c.get("wd_requested_at"): rc["withdrawal_requested_at"] = c["wd_requested_at"]   # WFD-004: both times
+    if er.get("direct"):   # LBS-003: no directive and no CM; the receipt binds to the fiduciary's own event
+        rc.pop("directive_received_at"); rc["withdrawn_event_sha256"] = sha(c["direct"]["events"][-1])
+    if er["trigger"] == "PURPOSE_SERVED":   # LCY-005: raised by the fiduciary, no directive
+        rc.pop("directive_received_at"); rc["served_purposes"] = er["served_purposes"]
+        if er.get("inactivity_code"): rc["inactivity_code"] = er["inactivity_code"]
     if er["trigger"] == "EXPIRY":   # EXP-003: no directive exists; the receipt binds to CM-A's EXPIRED event
         rc.pop("directive_received_at"); rc["expired_event_sha256"] = sha(c["expired_event_jws"])
     rj = sg.sign(rc, "dpdp-receipt+jwt"); e["chain"].append(rj)
+    if er.get("direct"): return status   # LBS-003: a direct consent has no Consent Manager to send the receipt to
     entry, _ = resolve_cm(a.cm_domain)
-    call("POST", entry["api_base_url"] + "/erasure/receipt", {"receipt_jws": rj})
+    if er["trigger"] == "PURPOSE_SERVED": pack_call(entry, "lifecycle/1", "/erasure/receipt", {"receipt_jws": rj})   # EXT-001, EXT-002
+    else: call("POST", entry["api_base_url"] + "/erasure/receipt", {"receipt_jws": rj})
     return status
 
 def begin_erasure(cid, er):
@@ -186,6 +215,136 @@ def lifecycle_event(b, q):
     begin_erasure(cid, {"erasure_request_id": uid("ers_req"), "artefact_id": ev["artefact_id"], "opaque_subject_token": c["subject"], "trigger": "EXPIRY"})
     return 204, None
 
+@app.route("POST", "/ops/direct-consent")   # extension pack lawful-basis/1 (LBS-001): consent obtained without any Consent Manager
+def direct_consent(b, q):
+    t = now(); aid = "pca_" + str(uuid.uuid4()); sub = "sub_" + uuid.uuid4().hex[:16]; cid = uid("cust")
+    art = {"pca_version": "1.0", "artefact_id": aid, "supersedes": None, "iss": f"https://{a.domain}", "jti": str(uuid.uuid4()), "iat": t, "nbf": t, "exp": t + 180 * 86400, "issuer_role": "DF",
+           "principal": {"opaque_subject_token": sub}, "data_fiduciary": {"fiduciary_id": a.fid, "name": a.name},
+           "notice": {"notice_id": NOTICE_DOC["notice_id"], "language": NOTICE_DOC["language"], "notice_sha256": NOTICE["notice_sha256"], "withdrawal_url": NOTICE_DOC["withdrawal_url"]},
+           "purposes": [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation", "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "lawful_basis": "CONSENT", "granted": True}],
+           "retention": {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": []}}
+    if V.schema_errors("direct-consent-payload", art): raise ApiError(500, "ERR_INVALID_REQUEST", "internal: direct consent artefact invalid")
+    dj = sg.sign(art, "dpdp-direct+jwt")
+    ev = {"event_id": uid("evt"), "artefact_id": aid, "type": "GRANTED", "seq": 1, "prev_event_sha256": None, "pca_sha256": sha(dj), "iss": art["iss"], "iat": t, "details": {}}
+    customers[cid] = {"name": b["name"], "email": b["email"], "phone": b["phone"], "invoices": [], "ceased": False, "subject": sub, "artefact": aid, "granted": ["HOSPITALITY_CHECKIN_KYC"],
+                      "holds": [], "exp": art["exp"], "direct": {"jws": dj, "events": [sg.sign(ev, "dpdp-event+jwt")]}}
+    by_art[aid] = cid
+    for pid, base in PROCS.items():   # LBS-004: the basis is the direct artefact, the subject scheme is FID_ID
+        call("POST", base + "/store", {"dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": aid}, "subject_ref": {"scheme": "FID_ID", "id": sub}, "purpose_code": "HOSPITALITY_CHECKIN_KYC"},
+                                       "data": {"email": b["email"], "phone": b["phone"]}})
+    return 200, {"artefact_id": aid}
+
+@app.route("POST", "/ops/direct-withdraw")
+def direct_withdraw(b, q):
+    cid = by_art.get(b["artefact_id"]); c = customers.get(cid)
+    if not c or "direct" not in c or c.get("ceased"): raise ApiError(404, "ERR_INVALID_REQUEST", "no live direct consent for this artefact")
+    t = now(); c["ceased"] = True; c["stopped_at"] = rfc3339()   # WFD-001, LBS-003
+    last = c["direct"]["events"][-1]
+    ev = {"event_id": uid("evt"), "artefact_id": b["artefact_id"], "type": "WITHDRAWN", "seq": len(c["direct"]["events"]) + 1, "prev_event_sha256": sha(last),
+          "pca_sha256": sha(c["direct"]["jws"]), "iss": f"https://{a.domain}", "iat": t, "details": {"withdrawn_purposes": c["granted"]}}
+    c["direct"]["events"].append(sg.sign(ev, "dpdp-event+jwt"))   # LBS-002: the fiduciary signs its own events
+    begin_erasure(cid, {"erasure_request_id": uid("ers_req"), "artefact_id": b["artefact_id"], "opaque_subject_token": c["subject"], "trigger": "WITHDRAWAL", "direct": True})
+    return 202, {"status": "ACCEPTED"}
+
+@app.route("GET", "/ops/direct-bundle")
+def direct_bundle(b, q):
+    cid = by_art.get(q.get("artefact_id", [""])[0]); c = customers.get(cid)
+    if not c or "direct" not in c: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown direct consent")
+    chain = next((v["chain"] for v in erasures.values() if v["cid"] == cid), [])
+    return 200, {"direct_consent_jws": c["direct"]["jws"], "events": c["direct"]["events"], "receipts": chain}
+
+@app.route("POST", "/ops/purpose-served")   # lifecycle/1 (LCY-005): the fiduciary erases because a purpose is served or the principal is inactive
+def purpose_served(b, q):
+    cid = by_art.get(b["artefact_id"]); c = customers.get(cid)
+    if not c or c.get("ceased"): raise ApiError(404, "ERR_INVALID_REQUEST", "no live consent for this artefact")
+    er = {"erasure_request_id": uid("ers_req"), "artefact_id": b["artefact_id"], "opaque_subject_token": c["subject"], "trigger": "PURPOSE_SERVED",
+          "served_purposes": b.get("purposes") or c["granted"]}
+    if b.get("inactivity_code"): er["inactivity_code"] = b["inactivity_code"]
+    begin_erasure(cid, er)
+    return 202, {"status": "ACCEPTED"}
+
+rights = {}   # record_id -> {"cid": ..., "chain": [jws]}
+
+def send_rights(c, rec):
+    """Sign a rights record status and send it through CM-B (RGT-001, RGT-003), keeping CM-B's attestation or failure statement (RLY-004, RLY-005)."""
+    rj = sg.sign(rec, "dpdp-rights+jwt"); entry, _ = resolve_cm(a.cm_domain)
+    try: st, out = pack_call(entry, "rights-grievance/1", "/rights/record", {"rights_record_jws": rj})
+    except ConnectionError: st, out = 502, {}
+    aj = (out or {}).get("relay_attestation_jws")
+    if aj:
+        at = peek(aj); r = V.Res(); V.check_jws(r, "relay", aj, jwks_for_iss(at.get("iss", "")), "dpdp-relay+jwt")
+        if r.failed_ids() or V.schema_errors("relay-attestation", at) or at["hop"] != "RIGHTS_RECORD" or at["relayed_sha256"] != sha(rj) or at["record_id"] != rec["record_id"]:
+            raise ApiError(502, "ERR_INVALID_JWS_SIGNATURE", "relay attestation failed verification (RLY-003)")
+        c.setdefault("relay_attestations", []).append(aj)
+    if st >= 300: escalations.append({"code": "RGT-003", "record_id": rec["record_id"], "note": "CM-A did not record the status"}); return rj, "ESCALATED"
+    return rj, "RECORDED"
+
+def next_status(cid, c, b):
+    rid = b.get("record_id") or "rgt_" + str(uuid.uuid4()); first = rid not in rights
+    chain = rights.setdefault(rid, {"cid": cid, "chain": []})["chain"]; prev = peek(chain[-1]) if chain else None
+    rec = {"record_id": rid, "iss": f"https://{a.domain}", "type": b["type"] if first else prev["type"], "artefact_id": b["artefact_id"],
+           "subject_ref": {"scheme": "CM_TOKEN", "id": c["subject"]}, "category_code": b["category_code"] if first else prev["category_code"],
+           "received_at": rfc3339() if first else prev["received_at"], "status": "RECEIVED" if first else b["status"],
+           "seq": len(chain) + 1, "prev_record_sha256": sha(chain[-1]) if chain else None, "iat": now()}
+    if rec["status"] == "REJECTED": rec["reason_code"] = b.get("reason_code", "OUT_OF_SCOPE")
+    return rid, rec
+
+@app.route("POST", "/ops/rights-record")   # extension pack rights-grievance/1: a principal's request or complaint at the fiduciary
+def ops_rights(b, q):
+    cid = by_art.get(b["artefact_id"]); c = customers.get(cid)
+    if not c: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    rid, rec = next_status(cid, c, b)
+    rj, outcome = send_rights(c, rec)
+    if outcome == "RECORDED": rights[rid]["chain"].append(rj)
+    return 200, {"record_id": rid, "status": rec["status"], "outcome": outcome}
+
+@app.route("POST", "/ops/correct")   # RGT-004: correction on the data leg; the CM sees only a CORRECTION rights record
+def ops_correct(b, q):
+    cid = by_art.get(b["artefact_id"]); c = customers.get(cid)
+    if not c: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    rid, rec = next_status(cid, c, {"artefact_id": b["artefact_id"], "type": "CORRECTION", "category_code": "DATA_ACCURACY"})
+    rj, outcome = send_rights(c, rec)
+    if outcome == "RECORDED": rights[rid]["chain"].append(rj)
+    creq = {"correction_request_id": "cor_" + str(uuid.uuid4()), "fields": b["fields"],
+            "dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": b["artefact_id"]}, "subject_ref": {"scheme": "CM_TOKEN", "id": c["subject"]}, "purpose_code": c["granted"][0]}}
+    acks = {}
+    for pid, base in PROCS.items():
+        st, out = call("POST", base + "/correction", creq, ext="rights-grievance/1")
+        if st == 200:
+            ap = peek(out["ack_jws"]); r = V.Res(); V.check_jws(r, "ack", out["ack_jws"], jwks_for_iss(ap["iss"]), "dpdp-correction-ack+jwt")
+            ok = not r.failed_ids() and not V.schema_errors("correction-ack", ap) and ap["correction_request_id"] == creq["correction_request_id"] and ap["artefact_id"] == b["artefact_id"]
+            acks[pid] = "CONFIRMED" if ok else "INVALID"
+        else: acks[pid] = out.get("error", "ERROR") if isinstance(out, dict) else "ERROR"
+    if all(v_ == "CONFIRMED" for v_ in acks.values()) or any(v_ == "CONFIRMED" for v_ in acks.values()):
+        rec2 = dict(rec, seq=2, status="COMPLETED", prev_record_sha256=sha(rights[rid]["chain"][-1]), iat=now())
+        rj2, out2 = send_rights(c, rec2)
+        if out2 == "RECORDED": rights[rid]["chain"].append(rj2)
+    return 200, {"record_id": rid, "acks": acks}
+
+@app.route("POST", "/dpdp/v1/data")   # fiduciary-sharing/1 (SHR-002): the transferee's end of a fiduciary-to-fiduciary data message
+def share_data(b, q):
+    import peer
+    ref = (b or {}).get("dpdp_ref"); c = customers.get(by_art.get(((ref or {}).get("basis") or {}).get("artefact_id")))
+    if not c or "pca_payload" not in c: raise ApiError(400, "ERR_BASIS_MISSING", "no basis reference for an artefact this fiduciary holds")
+    case = {"pca": c["pca_payload"], "sender": b.get("sender_fiduciary_id"), "receiver": a.fid, "state": "WITHDRAWN" if c.get("ceased") else "LIVE", "message": {"dpdp_ref": ref}}
+    if peer.reference_share_message(case) != "ACCEPTED": raise ApiError(400, "ERR_INVALID_REQUEST", "not sent by the source, or not under a live share artefact for a granted purpose (SHR-002)")
+    c.setdefault("shared_data", []).append(b["data"]); return 200, {"stored": True}
+
+@app.route("POST", "/ops/share-send")   # SHR-002, SHR-005: as source, send data to the transferee and tell CM-A
+def share_send(b, q):
+    sh = shares.get(b["artefact_id"])
+    if not sh: raise ApiError(404, "ERR_INVALID_REQUEST", "no shared consent names this fiduciary as source")
+    pca = sh["pca"]; granted = [x for x in pca["purposes"] if x["granted"]]
+    ref = {"basis": {"type": "CONSENT", "artefact_id": pca["artefact_id"]}, "subject_ref": {"scheme": "CM_TOKEN", "id": pca["principal"]["opaque_subject_token"]}, "purpose_code": granted[0]["purpose_code"]}
+    st, out = call("POST", b["transferee_base"] + "/data", {"sender_fiduciary_id": a.fid, "dpdp_ref": ref, "data": b["data"]})
+    if st >= 300: return st, out
+    t = now(); sn = {"notice_id": "shn_" + str(uuid.uuid4()), "iss": f"https://{a.domain}", "artefact_id": pca["artefact_id"], "source_fiduciary_id": a.fid,
+                     "transferee_fiduciary_id": pca["data_fiduciary"]["fiduciary_id"], "data_categories": sorted({c_ for x in granted for c_ in x["data_categories"]}), "shared_at": rfc3339(), "iat": t}
+    sj = sg.sign(sn, "dpdp-share-notice+jwt"); entry, _ = resolve_cm(a.cm_domain)
+    st2, out2 = pack_call(entry, "fiduciary-sharing/1", "/share/notice", {"share_notice_jws": sj}); aj = (out2 or {}).get("relay_attestation_jws")
+    if aj: sh["attestations"].append(aj)
+    return 200, {"sent": True, "notice": "RECORDED" if st2 < 300 else "ESCALATED"}
+
 @app.route("POST", "/ops/withdraw")   # the fiduciary's own portal: the principal withdraws here (Rule 14), not at her CM
 def portal_withdraw(b, q):
     cid = by_art.get(b["artefact_id"]); c = customers.get(cid)
@@ -194,9 +353,12 @@ def portal_withdraw(b, q):
     t = rfc3339(); c["ceased"] = True; c["stopped_at"] = t; c["wd_requested_at"] = t   # WFD-001: stop first, at once, without waiting for CM-A
     req = {"request_id": uid("wdr"), "iss": f"https://{a.domain}", "fiduciary_id": a.fid, "artefact_id": b["artefact_id"], "opaque_subject_token": c["subject"],
            "withdrawn_purposes": purposes, "requested_at": t, "initiated_via": "FIDUCIARY_PORTAL", "iat": now()}
+    if b.get("acted_by"): req["acted_by"] = b["acted_by"]   # REP-001: a nominee or guardian acted
     wj = sg.sign(req, "dpdp-withdrawal+jwt"); c["withdrawal_request_jws"] = wj   # WFD-002: a request, never a consent event
     entry, _ = resolve_cm(a.cm_domain)
-    try: st, out = call("POST", entry["api_base_url"] + "/withdrawal/request", {"withdrawal_request_jws": wj})
+    try:
+        if "acted_by" in req: st, out = pack_call(entry, "representation/1", "/withdrawal/request", {"withdrawal_request_jws": wj})   # EXT-001, EXT-002
+        else: st, out = call("POST", entry["api_base_url"] + "/withdrawal/request", {"withdrawal_request_jws": wj})
     except ConnectionError: st, out = 502, {}
     aj = (out or {}).get("relay_attestation_jws"); failed = st == 502
     if aj:

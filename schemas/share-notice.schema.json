@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/share-notice.schema.json",
+  "title": "Sharing notice from the source fiduciary to the Consent Manager (extension pack fiduciary-sharing/1, SHR-005), typ dpdp-share-notice+jwt. Metadata only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "notice_id",
+    "iss",
+    "artefact_id",
+    "source_fiduciary_id",
+    "transferee_fiduciary_id",
+    "data_categories",
+    "shared_at",
+    "iat"
+  ],
+  "properties": {
+    "notice_id": {
+      "$ref": "common.schema.json#/$defs/shareNoticeId"
+    },
+    "iss": {
+      "description": "The source fiduciary.",
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "artefact_id": {
+      "$ref": "common.schema.json#/$defs/artefactId"
+    },
+    "source_fiduciary_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+    },
+    "transferee_fiduciary_id": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+    },
+    "data_categories": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/code"
+      }
+    },
+    "shared_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "iat": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    }
+  }
+}

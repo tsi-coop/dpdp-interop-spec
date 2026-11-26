@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/principal-export.schema.json",
+  "title": "A principal's whole record at a Consent Manager, machine readable (extension pack rights-grievance/1, REC-001, REC-002)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "exported_at",
+    "jwks",
+    "bundles",
+    "denials"
+  ],
+  "properties": {
+    "exported_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "jwks": {
+      "$ref": "jwks.schema.json"
+    },
+    "bundles": {
+      "type": "array",
+      "items": {
+        "$ref": "audit-bundle.schema.json"
+      }
+    },
+    "denials": {
+      "description": "Every signed denial notice the CM issued for this principal (REC-001).",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/jwsCompact"
+      }
+    },
+    "rights_records": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/jwsCompact"
+      }
+    },
+    "sharing_notices": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/jwsCompact"
+      }
+    }
+  }
+}

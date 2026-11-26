@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/direct-consent-payload.schema.json",
+  "title": "Direct consent artefact (extension pack lawful-basis/1, LBS-001), typ dpdp-direct+jwt. Issued and signed by the Data Fiduciary, no Consent Manager.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pca_version",
+    "artefact_id",
+    "supersedes",
+    "iss",
+    "jti",
+    "iat",
+    "nbf",
+    "exp",
+    "principal",
+    "data_fiduciary",
+    "notice",
+    "purposes",
+    "retention",
+    "issuer_role"
+  ],
+  "properties": {
+    "pca_version": {
+      "const": "1.0"
+    },
+    "artefact_id": {
+      "$ref": "common.schema.json#/$defs/artefactId"
+    },
+    "supersedes": {
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/artefactId"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "iss": {
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "jti": {
+      "type": "string",
+      "minLength": 8,
+      "maxLength": 128
+    },
+    "iat": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "nbf": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "exp": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "principal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "opaque_subject_token"
+      ],
+      "properties": {
+        "opaque_subject_token": {
+          "description": "Minted by the fiduciary (subject scheme FID_ID). There is no handle: the principal has none.",
+          "$ref": "common.schema.json#/$defs/opaqueSubjectToken"
+        }
+      }
+    },
+    "data_fiduciary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fiduciary_id",
+        "name"
+      ],
+      "properties": {
+        "fiduciary_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      }
+    },
+    "notice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "notice_id",
+        "language",
+        "notice_sha256",
+        "withdrawal_url"
+      ],
+      "properties": {
+        "notice_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "language": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+        },
+        "notice_sha256": {
+          "$ref": "common.schema.json#/$defs/sha256Hex"
+        },
+        "withdrawal_url": {
+          "description": "Copied verbatim from the notice document by CM-A (NTC-002), so the artefact itself says where to withdraw.",
+          "$ref": "common.schema.json#/$defs/httpsUrl"
+        }
+      }
+    },
+    "purposes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "purpose_code",
+          "description",
+          "data_categories",
+          "lawful_basis",
+          "granted"
+        ],
+        "properties": {
+          "purpose_code": {
+            "$ref": "common.schema.json#/$defs/code"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "data_categories": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.schema.json#/$defs/code"
+            }
+          },
+          "lawful_basis": {
+            "const": "CONSENT"
+          },
+          "granted": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    "retention": {
+      "$ref": "common.schema.json#/$defs/retention"
+    },
+    "issuer_role": {
+      "const": "DF"
+    }
+  }
+}

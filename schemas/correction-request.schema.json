@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/correction-request.schema.json",
+  "title": "Correction directive, fiduciary to processor, on the data leg (extension pack rights-grievance/1, RGT-004). Never crosses a Consent Manager: the new values are personal data.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "correction_request_id",
+    "dpdp_ref",
+    "fields"
+  ],
+  "properties": {
+    "correction_request_id": {
+      "$ref": "common.schema.json#/$defs/correctionRequestId"
+    },
+    "dpdp_ref": {
+      "$ref": "data-ref.schema.json"
+    },
+    "fields": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "field_code",
+          "value"
+        ],
+        "properties": {
+          "field_code": {
+            "$ref": "common.schema.json#/$defs/code"
+          },
+          "value": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      }
+    }
+  }
+}

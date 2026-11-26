@@ -12,7 +12,7 @@ jcs = lambda o: json.dumps(o, sort_keys=True, separators=(",", ":"), ensure_asci
 sha = lambda s: hashlib.sha256(s.encode()).hexdigest()
 load = lambda n: json.load(open(os.path.join(EX, n)))
 key = lambda l: Ed25519PrivateKey.from_private_bytes(hashlib.sha256(b"dpdp-interop-demo:" + l.encode()).digest())
-K = {"nidhi": (key("nidhi"), "nidhi-2026-11"), "deccan": (key("deccan"), "deccan-2026-11"), "crm": (key("crm"), "crm-2026-11"), "kaveri": (key("kaveri"), "kaveri-2026-11")}
+K = {"nidhi": (key("nidhi"), "nidhi-2026-11"), "deccan": (key("deccan"), "deccan-2026-11"), "crm": (key("crm"), "crm-2026-11"), "kaveri": (key("kaveri"), "kaveri-2026-11"), "tapti": (key("tapti"), "tapti-2026-11")}
 
 def sign(payload, who, typ, canonical=True, alg="EdDSA", kid=None):
     k, kid0 = K[who]
@@ -251,6 +251,7 @@ WR = load("withdrawal-request.json"); EVP = load("consent-event__withdrawn-via-p
 def portal(wr_over=None, details_over=None, rc_over=None, drop_wr=False, drop_att=False, second_event=False, event_iat=None):
     wr = dict(WR, **(wr_over or {}))
     details = dict(EVP["details"], **(details_over or {}))
+    for k_ in [k_ for k_, v_ in (details_over or {}).items() if v_ is None]: details.pop(k_)   # an override of None removes the member
     evp = dict(EVP, details=details, **({"iat": event_iat} if event_iat else {}))
     erp = dict(er, withdrawn_purposes=details["withdrawn_purposes"])
     rcp = dict(rc, processing_stopped_at=wr["requested_at"], withdrawal_requested_at=wr["requested_at"], directive_received_at=rfc(ts_(wr["requested_at"]) + 7))
@@ -326,4 +327,233 @@ notice("notice-http-link", dict(NREQ, document=nh, notice_sha256=nsha(nh)), expe
 notice("notice-pca-link-differs", pca_notice=dict(PN, withdrawal_url="https://phishing.example.com/withdraw"), expect=["NTC-002"], desc="CM-A put a different link in the PCA from the one in the notice.")
 notice("notice-pca-language-differs", pca_notice=dict(PN, language="hi"), expect=["NTC-002"], desc="CM-A put a different language in the PCA.")
 notice("notice-pca-hash-differs", pca_notice=dict(PN, notice_sha256="0" * 64), expect=["NTC-002"], desc="The PCA commits to a different notice from the one in the request.")
+
+# ---- the data leg (DL-002, DL-003) ----
+DC = load("data-contract.json"); DR = load("data-ref.json")
+def dmsg(name, message, outcome, expect=None, desc="", contract=None, with_pca=True):
+    case = {"kind": "data_message", "contract": contract or DC, "message": message, "outcome": outcome}
+    if with_pca: case["pca"] = pca
+    write_peer(name, case, expect, desc)
+GOOD = {"dpdp_ref": DR, "data": {"email": "rohan.verma@example.com", "phone": "+91 98000 00000"}}
+dmsg("dl-message-accepted", GOOD, "ACCEPTED", desc="A message with a basis reference for a purpose in the contract and a granted purpose in the PCA is accepted. The data itself (an email) is allowed here: this is the data leg, not the CM channel.")
+dmsg("dl-no-basis-refused", {"data": {"email": "rohan.verma@example.com"}}, "ERR_BASIS_MISSING", desc="A message with no basis reference is refused.")
+dmsg("dl-purpose-outside-contract-refused", {"dpdp_ref": dict(DR, purpose_code="LOYALTY_MARKETING"), "data": {}}, "ERR_BASIS_MISSING", desc="A purpose the contract does not serve is refused.")
+dmsg("dl-ungranted-purpose-refused", {"dpdp_ref": dict(DR, purpose_code="LOYALTY_MARKETING"), "data": {}}, "ERR_INVALID_REQUEST", contract=dict(DC, purpose_codes=["HOSPITALITY_CHECKIN_KYC", "LOYALTY_MARKETING"]), desc="The purpose is in the contract but was not granted in the PCA (granted: false).")
+dmsg("dl-handle-as-subject-refused", {"dpdp_ref": dict(DR, subject_ref={"scheme": "CM_TOKEN", "id": "rohan@nidhicm.example.in"}), "data": {}}, "ERR_BASIS_MISSING", desc="The handle used as the subject reference is a malformed basis reference: the handle never leaves the CM channel (PRI-002).")
+dmsg("dl-no-basis-accepted", {"data": {"email": "x@example.com"}}, "ACCEPTED", ["DL-003"], "An implementation accepted a message with no basis reference.")
+dmsg("dl-purpose-outside-contract-accepted", {"dpdp_ref": dict(DR, purpose_code="LOYALTY_MARKETING"), "data": {}}, "ACCEPTED", ["DL-003"], "An implementation accepted a purpose outside its own contract.")
+dmsg("dl-handle-accepted", {"dpdp_ref": dict(DR, subject_ref={"scheme": "CM_TOKEN", "id": "rohan@nidhicm.example.in"}), "data": {}}, "ACCEPTED", ["DL-003"], "An implementation accepted the handle as subject reference.")
+dmsg("dl-wrong-subject-accepted", {"dpdp_ref": dict(DR, subject_ref={"scheme": "CM_TOKEN", "id": "sub_000000000000"}), "data": {}}, "ACCEPTED", ["DL-003"], "A subject token that is not the artefact's was accepted.")
+dmsg("dl-contract-without-purposes", GOOD, "ACCEPTED", ["DL-002"], "A contract that names no purpose.", contract=dict(DC, purpose_codes=[]))
+
+# ---- extension pack representation/1 (REP-001 to REP-004) ----
+GUARD = load("acted-by.json"); NOM = load("acted-by__nominee.json")
+def granted_by(ab): return build(ev1=dict(ev1, details={"acted_by": ab}))
+write("rep-guardian-grant", granted_by(GUARD), desc="A parent or guardian consents for a child: the GRANTED event carries acted_by GUARDIAN with the fiduciary's verification (method, time, evidence hash). No identity appears.")
+write("rep-guardian-without-verification", granted_by({k: v for k, v in GUARD.items() if k != "verification"}), ["REP-002"], "A guardian acts with no verification.")
+write("rep-guardian-verified-after-event", granted_by(dict(GUARD, verification=dict(GUARD["verification"], verified_at=rfc(ev1["iat"] + 3600)))), ["REP-002"], "The guardian was verified an hour after the event that relies on it.")
+write("rep-nominee-with-verification", granted_by(dict(NOM, verification=GUARD["verification"])), ["REP-002"], "Verification is for guardians only.")
+write("rep-acted-by-identity", granted_by(dict(NOM, ref="meera.iyer@example.com")), ["REP-001"], "An identity where an opaque reference belongs (ERR_PII_IN_PAYLOAD).")
+write("rep-portal-withdrawal-by-nominee", portal(wr_over={"acted_by": NOM}, details_over={"acted_by": NOM}), desc="A nominee withdraws at the fiduciary's portal; CM-A copies acted_by verbatim into the WITHDRAWN event.")
+write("rep-acted-by-not-copied", portal(wr_over={"acted_by": NOM}), ["REP-003"], "The request carries acted_by but the WITHDRAWN event does not.")
+write("rep-event-invents-acted-by", portal(details_over={"acted_by": NOM}), ["REP-003"], "The event records an acted_by the request did not carry.")
+
+# ---- extension pack lawful-basis/1 ----
+DIRECT = load("direct-consent-payload.json")
+def direct(ev_over=None, w_over=None, rc_over=None, art_over=None, receipt=True, expire=False):
+    dj = sign(dict(DIRECT, **(art_over or {})), "deccan", "dpdp-direct+jwt")
+    g = {"event_id": "evt_a1b2c3d4-0000-4000-8000-000000000001", "artefact_id": DIRECT["artefact_id"], "type": "GRANTED", "seq": 1, "prev_event_sha256": None,
+         "pca_sha256": sha(dj), "iss": DIRECT["iss"], "iat": DIRECT["iat"], "details": {}}
+    g.update(ev_over or {}); gj = sign(g, "deccan", "dpdp-event+jwt")
+    if expire: e2 = {"event_id": "evt_a1b2c3d4-0000-4000-8000-000000000002", "artefact_id": DIRECT["artefact_id"], "type": "EXPIRED", "seq": 2, "prev_event_sha256": sha(gj),
+                     "pca_sha256": sha(dj), "iss": DIRECT["iss"], "iat": DIRECT["exp"] + 5, "details": {}}
+    else: e2 = {"event_id": "evt_a1b2c3d4-0000-4000-8000-000000000002", "artefact_id": DIRECT["artefact_id"], "type": "WITHDRAWN", "seq": 2, "prev_event_sha256": sha(gj),
+                "pca_sha256": sha(dj), "iss": DIRECT["iss"], "iat": DIRECT["iat"] + 86400, "details": {"withdrawn_purposes": ["HOSPITALITY_CHECKIN_KYC"]}}
+    e2.update(w_over or {}); wj = sign(e2, "deccan", "dpdp-event+jwt")
+    out = {"jwks": copy.deepcopy(jwks), "verify_at": "2027-06-01T00:00:00Z" if expire else VERIFY_AT, "exported_at": VERIFY_AT, "direct_consent_jws": dj, "events": [gj, wj]}
+    if receipt:
+        stop = rfc(DIRECT["exp"]) if expire else rfc(e2["iat"])
+        rcp = {k_: v_ for k_, v_ in dict(rc, artefact_id=DIRECT["artefact_id"], erasure_request_id="ers_req_6c2d1e0f-5a4b-4c3d-9e8f-7a6b5c4d3e2f",
+               trigger="EXPIRY" if expire else "WITHDRAWAL", processing_stopped_at=stop, completed_at=rfc(e2["iat"] + 3600)).items() if k_ != "directive_received_at"}
+        rcp["expired_event_sha256" if expire else "withdrawn_event_sha256"] = sha(wj)
+        rcp.update(rc_over or {}); out["receipts"] = [sign(rcp, "deccan", "dpdp-receipt+jwt")]
+    else: out["events"] = [gj]
+    return out
+write("direct-consent-withdrawn-erased", direct(), desc="A principal with no handle consented directly. The fiduciary signed the artefact and every event, erased on withdrawal, and signed a receipt bound to its own WITHDRAWN event. No Consent Manager, no relay.")
+write("direct-consent-expired-erased", direct(expire=True), desc="Direct consent that expired: the fiduciary stopped at exp and erased; the receipt (trigger EXPIRY) binds to its own EXPIRED event.")
+write("direct-consent-live", direct(receipt=False), desc="A live direct consent: artefact and GRANTED event only.")
+write("lbs-event-signed-by-other-issuer", direct(w_over={"iss": "https://evilfiduciary.example.in"}), ["LBS-002"], "A WITHDRAWN event whose iss is not the artefact's issuer.")
+write("lbs-event-binds-other-artefact", direct(w_over={"pca_sha256": "0" * 64}), ["LBS-002"], "An event that does not bind to this direct consent artefact.")
+write("lbs-receipt-unbound", direct(rc_over={"withdrawn_event_sha256": "0" * 64}), ["LBS-003"], "The receipt does not bind to the fiduciary's WITHDRAWN event.")
+write("lbs-receipt-wrong-trigger", direct(rc_over={"trigger": "EXPIRY", "expired_event_sha256": "0" * 64, "withdrawn_event_sha256": None}), ["LBS-003"], "A receipt with trigger EXPIRY for a chain that ends WITHDRAWN.")
+write("lbs-artefact-has-handle", direct(art_over={"principal": {"opaque_subject_token": "sub_c0ffee001234", "handle": "rohan@nidhicm.example.in"}}), ["LBS-001"], "A direct consent artefact that carries a handle.")
+write("lbs-artefact-issuer-role-cm", direct(art_over={"issuer_role": "CM"}), ["LBS-001"], "A direct consent artefact claiming a CM as issuer.")
+LB = {"dpdp_ref": dict(DR, basis={"type": "LAWFUL_BASIS", "code": "LEGAL_OBLIGATION"}), "data": {"email": "x@example.com"}}
+def lbmsg(name, code, supports, outcome, expect=None, desc=""):
+    write_peer(name, {"kind": "data_message", "contract": DC, "message": {"dpdp_ref": dict(DR, basis={"type": "LAWFUL_BASIS", "code": code}), "data": {"email": "x@example.com"}},
+                      "receiver_supports": supports, "outcome": outcome}, expect, desc)
+lbmsg("dl008-lawful-basis-accepted", "LEGAL_OBLIGATION", ["lawful-basis/1"], "ACCEPTED", desc="A use that does not rest on consent carries a lawful-basis code to a receiver that supports the pack.")
+lbmsg("dl008-unsupported-pack-refused", "LEGAL_OBLIGATION", [], "ERR_EXTENSION_UNSUPPORTED", desc="A receiver without the pack answers ERR_EXTENSION_UNSUPPORTED.")
+lbmsg("dl008-unknown-code-refused", "WHIM", ["lawful-basis/1"], "ERR_BASIS_MISSING", desc="A code outside the enumeration is not a basis.")
+lbmsg("dl008-unsupported-pack-accepted", "LEGAL_OBLIGATION", [], "ACCEPTED", ["DL-008"], "An implementation without the pack accepted a lawful-basis message.")
+lbmsg("dl008-unknown-code-accepted", "WHIM", ["lawful-basis/1"], "ACCEPTED", ["DL-008"], "An implementation accepted an unknown lawful-basis code.")
+
+# ---- extension pack lifecycle/1 ----
+TRX = load("consent-event__transferred.json"); IA = load("import-attestation.json"); TISS = TRX["details"]["successor_iss"]
+def migrated(t_over=None, w_over=None, ia_over=None, no_ia=False, ia_key="tapti"):
+    b = build(); pj = b["pca_jws"]; e1j = b["events"][0]
+    t = dict(TRX, pca_sha256=sha(pj), prev_event_sha256=sha(e1j)); t.update(t_over or {}); tj = sign(t, "nidhi", "dpdp-event+jwt")
+    wv = {"event_id": "evt_a1b2c3d4-0000-4000-8000-0000000000a3", "artefact_id": ev1["artefact_id"], "type": "WITHDRAWN", "seq": 3, "prev_event_sha256": sha(tj), "pca_sha256": sha(pj),
+          "iss": TISS, "iat": t["iat"] + 60, "details": {"withdrawn_purposes": ["HOSPITALITY_CHECKIN_KYC"]}}
+    wv.update(w_over or {}); wj = sign(wv, "tapti", "dpdp-event+jwt")
+    out = {k_: v_ for k_, v_ in b.items() if k_ not in ("erasure_request", "receipt_jws", "events")}
+    out.update(events=[e1j, tj, wj])
+    if not no_ia: out["import_attestation_jws"] = sign(dict(IA, **(ia_over or {})), ia_key, "dpdp-import+jwt")
+    return out
+write("migration-transferred-then-withdrawn", migrated(), desc="The principal's record moved from Nidhi to Tapti. Nidhi signed a final TRANSFERRED event; the successor's first event chains from it with its own issuer; the successor's signed import attestation is in the bundle. Nothing earlier was re-signed.")
+write("lcy-successor-event-wrong-iss", migrated(w_over={"iss": "https://evilcm.example.in"}), ["LCY-008"], "The first event after TRANSFERRED is not issued by the named successor_iss.")
+write("lcy-transferred-signed-by-other", migrated(t_over={"iss": "https://kavericm.example.in"}), ["LCY-007"], "TRANSFERRED signed by an issuer that did not sign the chain so far.")
+write("lcy-successor-chain-not-linked", migrated(w_over={"prev_event_sha256": "0" * 64}), ["EVT-001"], "The successor's first event does not chain from TRANSFERRED.")
+write("lcy-import-attestation-wrong-successor", migrated(ia_over={"successor_cm_id": "IN-DPB-CM-0099"}), ["LCY-009"], "The attestation names a different successor from the TRANSFERRED event.")
+write("lcy-import-attestation-other-artefact", migrated(ia_over={"artefacts": ["pca_00000000-0000-4000-8000-000000000000"]}), ["LCY-009"], "The attestation does not cover this artefact.")
+
+def renewed(extra=None, upd_over=None):
+    b = build(); e1j = b["events"][0]
+    u = {"event_id": "evt_a1b2c3d4-0000-4000-8000-0000000000b2", "artefact_id": ev1["artefact_id"], "type": "UPDATED", "seq": 2, "prev_event_sha256": sha(e1j), "pca_sha256": sha(b["pca_jws"]),
+         "iss": ev1["iss"], "iat": ev2["iat"], "details": {"superseded_by": "pca_7e1d0c2b-4a3f-4b5c-9d6e-8f0a1b2c3d4e"}}
+    u.update(upd_over or {}); uj = sign(u, "nidhi", "dpdp-event+jwt")
+    out = {k_: v_ for k_, v_ in b.items() if k_ not in ("erasure_request", "receipt_jws", "events")}; out["events"] = [e1j, uj]
+    if extra: out["events"].append(sign(dict(u, event_id="evt_a1b2c3d4-0000-4000-8000-0000000000b3", type="WITHDRAWN", seq=3, prev_event_sha256=sha(uj), details={"withdrawn_purposes": ["HOSPITALITY_CHECKIN_KYC"]}), "nidhi", "dpdp-event+jwt"))
+    return out
+write("renewal-old-chain-ends-updated", dict(renewed(), verify_at="2027-06-01T00:00:00Z"), desc="A renewed artefact's chain ends in UPDATED naming the new artefact; verified after the old PCA's exp, because that event ends the record.")
+write("lcy-updated-not-last", renewed(extra=True), ["LCY-003"], "A WITHDRAWN event follows the UPDATED event that superseded the artefact.")
+write("lcy-updated-names-itself", renewed(upd_over={"details": {"superseded_by": ev1["artefact_id"]}}), ["LCY-003"], "UPDATED says the artefact was superseded by itself.")
+
+def served(rc_over=None, drop_ret=False):
+    b = build(relay={}); consent_att = parts(b)[0]; e1j = b["events"][0]
+    rcp = dict(PSR, **(rc_over or {}))
+    for k_ in [k_ for k_, v_ in (rc_over or {}).items() if v_ is None]: rcp.pop(k_)
+    rj = sign(rcp, "deccan", "dpdp-receipt+jwt")
+    rr = dict(RA_BASE, hop="RECEIPT_RETURN", erasure_request_id=rcp["erasure_request_id"], artefact_id=rcp["artefact_id"], relayed_sha256=sha(rj),
+              received_from_origin_at=rfc(ts_(rcp["completed_at"]) + 1), dispatched_at=rfc(ts_(rcp["completed_at"]) + 2))
+    out = {k_: v_ for k_, v_ in b.items() if k_ not in ("erasure_request", "receipt_jws", "relay_attestations", "events")}
+    out.update(events=[e1j], relay_attestations=[resign(consent_att), resign(rr)], receipts=[rj])
+    return out
+PSR = load("erasure-receipt__purpose-served.json")
+write("purpose-served-erasure", served(), desc="The fiduciary erased the data of a purpose that is served (Third Schedule inactivity) on its own initiative. No directive, no consent state change; the receipt returns through CM-B.")
+write("lcy-served-purpose-not-in-artefact", served(rc_over={"served_purposes": ["NEWSLETTER_X"]}), ["LCY-005"], "A purpose the artefact never had.")
+
+# peer-level: renewal terms and chunked hand-over
+NEWP = dict(pca, artefact_id="pca_7e1d0c2b-4a3f-4b5c-9d6e-8f0a1b2c3d4e", supersedes=pca["artefact_id"], jti="7e1d0c2b-4a3f-4b5c-9d6e-8f0a1b2c3d4e", exp=pca["exp"] + 180 * 86400)
+UPD = load("consent-event__updated-superseded.json")
+def renewal(name, new=None, upd=None, expect=None, desc=""):
+    write_peer(name, {"kind": "renewal", "old_pca": pca, "new_pca": new or NEWP, "old_update_event": upd or UPD}, expect, desc)
+renewal("renewal-ok", desc="A renewal: supersedes the old artefact, expires later, identical terms; the old chain ends in UPDATED naming it.")
+renewal("lcy-renewal-expires-earlier", dict(NEWP, exp=pca["exp"] - 1), expect=["LCY-001"], desc="The renewal does not extend the consent.")
+renewal("lcy-renewal-changes-purposes", dict(NEWP, purposes=[dict(NEWP["purposes"][0], granted=False)] + NEWP["purposes"][1:]), expect=["LCY-001"], desc="A change of terms is a new consent, not a renewal.")
+renewal("lcy-renewal-wrong-supersedes", dict(NEWP, supersedes="pca_00000000-0000-4000-8000-000000000000"), expect=["LCY-001"], desc="The renewal does not name the artefact it renews.")
+renewal("lcy-renewal-update-names-other", upd=dict(UPD, details={"superseded_by": "pca_00000000-0000-4000-8000-000000000000"}), expect=["LCY-003"], desc="The old chain's UPDATED event names a different artefact.")
+
+import base64 as _b64
+BUN = [migrated()]; RAW = json.dumps(BUN, sort_keys=True, separators=(",", ":")).encode(); BSHA = hashlib.sha256(RAW).hexdigest()
+def chunks(raw, n=3):
+    sz = -(-len(raw) // n); parts_ = [raw[i:i + sz] for i in range(0, len(raw), sz)]
+    return [{"index": i, "total": len(parts_), "data": _b64.b64encode(x).decode()} for i, x in enumerate(parts_)]
+def transfer(name, chunk_list=None, bsha=None, att_sha=None, bundles=None, expect=None, desc=""):
+    ch = chunk_list or chunks(RAW)
+    write_peer(name, {"kind": "migration_transfer", "bundles": BUN, "bundle_sha256": bsha or BSHA, "chunks": ch,
+                      "attestation": dict(IA, bundle_sha256=att_sha or bsha or BSHA)}, expect, desc)
+transfer("migration-transfer-ok", desc="Three chunks reassemble to the bundle array whose hash is announced; every bundle verifies offline; the attestation names the same hash.")
+transfer("lcy-transfer-missing-chunk", chunk_list=chunks(RAW)[:-1], expect=["LCY-009"], desc="The last chunk never arrived.")
+transfer("lcy-transfer-hash-mismatch", bsha="0" * 64, att_sha="0" * 64, expect=["LCY-009"], desc="The reassembled bytes do not hash to the announced bundle_sha256.")
+transfer("lcy-transfer-attestation-other-hash", att_sha="0" * 64, expect=["LCY-009"], desc="The import attestation names a different hash from the transfer.")
+BAD = [migrated(w_over={"iss": "https://evilcm.example.in"})]; BRAW = json.dumps(BAD, sort_keys=True, separators=(",", ":")).encode(); BBS = hashlib.sha256(BRAW).hexdigest()
+write_peer("lcy-transfer-bundle-fails-verification", {"kind": "migration_transfer", "bundles": BAD, "bundle_sha256": BBS, "chunks": chunks(BRAW), "attestation": dict(IA, bundle_sha256=BBS)}, ["LCY-009"],
+           "The hash matches, but a bundle in it does not verify: the successor must verify before it imports, so it must not attest.")
+
+# ---- extension pack rights-grievance/1 ----
+RR = load("rights-record.json")
+def rec_chain(steps, base=None, **kw):
+    """steps: list of (status, overrides). Returns signed JWS list; each status chains from the previous."""
+    out, prev_j = [], None
+    for n, (st, ov) in enumerate(steps, 1):
+        rec = dict(base or RR, seq=n, status=st, prev_record_sha256=sha(prev_j) if prev_j else None, iat=RR["iat"] + 60 * (n - 1))
+        if st == "REJECTED": rec["reason_code"] = "OUT_OF_SCOPE"
+        rec.update(ov); rj = sign(rec, "deccan", "dpdp-rights+jwt"); out.append(rj); prev_j = rj
+    return out
+def rbundle(records, **kw):
+    b = live_chain(**kw); b["rights_records"] = records; return b
+write("rights-grievance-chain", rbundle(rec_chain([("RECEIVED", {}), ("IN_PROGRESS", {}), ("COMPLETED", {})])), desc="A grievance made at the fiduciary: three chained statuses, each signed, each moving legally, the same received_at throughout. Metadata only.")
+write("rights-grievance-rejected", rbundle(rec_chain([("RECEIVED", {}), ("REJECTED", {})])), desc="A rejected request carries a reason code and no free text.")
+write("rgt-record-seq-gap", rbundle(rec_chain([("RECEIVED", {}), ("IN_PROGRESS", {"seq": 3})])), ["RGT-002"], "The second status claims seq 3.")
+write("rgt-record-prev-hash-mismatch", rbundle(rec_chain([("RECEIVED", {}), ("IN_PROGRESS", {"prev_record_sha256": "0" * 64})])), ["RGT-002"], "prev_record_sha256 does not match the previous status.")
+write("rgt-illegal-transition", rbundle(rec_chain([("RECEIVED", {}), ("COMPLETED", {}), ("IN_PROGRESS", {})])), ["RGT-002"], "A completed record is reopened.")
+write("rgt-received-at-changes", rbundle(rec_chain([("RECEIVED", {}), ("IN_PROGRESS", {"received_at": rfc(ev1["iat"] + 99999)})])), ["RGT-002"], "received_at differs between statuses: the 90-day clock was moved.")
+write("rgt-record-other-artefact", rbundle(rec_chain([("RECEIVED", {"artefact_id": "pca_00000000-0000-4000-8000-000000000000"})])), ["RGT-007"], "A record in the bundle names a different artefact.")
+write("rgt-free-text-field", rbundle(rec_chain([("RECEIVED", {"note": "the guest says the surname on file is misspelt"})])), ["RGT-001"], "A free-text member: refused, because free text can carry personal data.")
+
+ER_ID = "rgt_6e5d4c3b-2a19-4f8e-9d7c-6b5a49382716"; ERR_BASE = dict(RR, record_id=ER_ID, type="ERASURE", category_code="ERASURE_OF_CONTACT_DATA")
+PER = load("erasure-receipt__principal-erasure-request.json")
+def perase(records, rc_over=None):
+    b = rbundle(records); rcp = dict(PER, artefact_id=ev1["artefact_id"], processing_stopped_at=rfc(RR["iat"] + 100), completed_at=rfc(RR["iat"] + 3700)); rcp.update(rc_over or {})
+    b["receipts"] = [sign(rcp, "deccan", "dpdp-receipt+jwt")]; return b
+write("principal-erasure-at-fiduciary", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=ERR_BASE)), desc="The principal asked the fiduciary to erase data held under a consent that stays in force: an ERASURE rights record, then a receipt (trigger PRINCIPAL_ERASURE_REQUEST) naming it. No event, no directive.")
+write("rgt-erasure-receipt-unknown-record", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=ERR_BASE), {"rights_record_id": "rgt_00000000-0000-4000-8000-000000000000"}), ["RGT-006"], "The receipt names a rights record that is not in the bundle.")
+write("rgt-erasure-receipt-wrong-type", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=dict(ERR_BASE, type="GRIEVANCE"))), ["RGT-006"], "The record the receipt names is a grievance, not an erasure request.")
+
+# peer-level: correction, notice links, principal export
+CQ = load("correction-request.json"); CA = load("correction-ack.json")
+def corr(name, rq=None, ak=None, expect=None, desc=""): write_peer(name, {"kind": "correction", "request": rq or CQ, "ack_payload": ak or CA}, expect, desc)
+corr("correction-ok", desc="A correction directive on the data leg with its basis reference, and the processor's acknowledgement naming the request and the artefact.")
+corr("rgt-correction-ack-other-request", ak=dict(CA, correction_request_id="cor_00000000-0000-4000-8000-000000000000"), expect=["RGT-004"], desc="The acknowledgement names a different request.")
+corr("rgt-correction-ack-other-artefact", ak=dict(CA, artefact_id="pca_00000000-0000-4000-8000-000000000000"), expect=["RGT-004"], desc="The acknowledgement names a different artefact.")
+corr("rgt-correction-without-basis", rq={k: v for k, v in CQ.items() if k != "dpdp_ref"}, expect=["RGT-004"], desc="A correction with no basis reference (DL-003).")
+ND2 = load("notice__with-rights-links.json"); PN2 = dict(pca["notice"], rights_url=ND2["rights_url"], complaint_url=ND2["complaint_url"])
+write_peer("notice-rights-links-ok", {"kind": "notice", "rights_pack": True, "request_notice": dict(NREQ, document=ND2, notice_sha256=nsha(ND2)), "pca_notice": dict(PN2, notice_sha256=nsha(ND2))}, desc="A fiduciary that supports the pack: the notice carries both https links and CM-A copied them.")
+NO_COMPLAINT = {k: v for k, v in ND2.items() if k != "complaint_url"}
+write_peer("rgt-notice-missing-complaint-link", {"kind": "notice", "rights_pack": True, "request_notice": dict(NREQ, document=NO_COMPLAINT, notice_sha256=nsha(NO_COMPLAINT)), "pca_notice": dict(PN2)}, ["RGT-008"], "No complaint link in the notice (Rules, rule 3(c)(iii)).")
+write_peer("rgt-notice-pca-drops-rights-link", {"kind": "notice", "rights_pack": True, "request_notice": dict(NREQ, document=ND2, notice_sha256=nsha(ND2)), "pca_notice": dict(pca["notice"], notice_sha256=nsha(ND2))}, ["RGT-008"], "CM-A did not copy the links into the PCA.")
+
+DENIAL = sign(load("consent-denial.json"), "nidhi", "dpdp-denial+jwt")
+def export(bundles=None, denials=None, records=None, drop=None):
+    e = {"exported_at": VERIFY_AT, "jwks": copy.deepcopy(jwks), "bundles": bundles if bundles is not None else [build(), live_chain()], "denials": denials if denials is not None else [DENIAL]}
+    if records is not None: e["rights_records"] = records
+    for k_ in (drop or []): e.pop(k_)
+    return e
+write_peer("principal-export-ok", {"kind": "export", "export": export(records=rec_chain([("RECEIVED", {}), ("COMPLETED", {})]))}, desc="The whole record at CM-A in one machine-readable export: every artefact's bundle, the denial notice, the rights records and the key sets. It verifies offline.")
+write_peer("rec-export-without-denials", {"kind": "export", "export": export(drop=["denials"])}, ["REC-002"], "An export that omits the denials (REC-001) cannot be a complete record of consents given, denied and withdrawn.")
+h_, p_, s_ = DENIAL.split("."); TAMP = f"{h_}.{b64u(jcs({'request_id': 'req_00000000-0000-4000-8000-000000000000', 'decision': 'DENIED', 'iss': ev1['iss'], 'iat': 1}))}.{s_}"
+write_peer("rec-export-tampered-denial", {"kind": "export", "export": export(denials=[TAMP])}, ["REC-001"], "A denial notice altered after signing.")
+write_peer("rec-export-bundle-fails", {"kind": "export", "export": export(bundles=[mut(lambda b: b.update(pca_jws=tamper(b["pca_jws"])))])}, ["REC-002"], "A bundle in the export does not verify.")
+
+# ---- extension pack fiduciary-sharing/1 ----
+SRC_F = pca["data_fiduciary"]; TRF_F = {"fiduciary_id": "IN-DF-EASTERN-4410", "name": "Eastern Travel Pvt Ltd", "intermediary_cm_id": "IN-DPB-CM-0031"}
+SPCA = dict(pca, data_fiduciary=TRF_F, share={"source": SRC_F}); SN = load("share-notice.json")
+def snotice(**ov): return sign(dict(SN, **ov), "deccan", "dpdp-share-notice+jwt")
+def sbundle(notices, p=None, chain="live", rc_over=None):
+    b = live_chain(pca=p or SPCA) if chain == "live" else build(pca=p or SPCA, rc=dict(rc, **(rc_over or {})))
+    b["share_notices"] = notices; return b
+write("sharing-notices-recorded", sbundle([snotice(), snotice(notice_id="shn_2b3c4d5e-6f70-4a81-92b3-c4d5e6f70820", shared_at=rfc(ev1["iat"] + 90), iat=ev1["iat"] + 90)]), desc="One PCA names the source and the transferee; the source's signed, metadata-only sharing notices are in the record.")
+write("sharing-withdrawn-with-role", sbundle([snotice()], chain="ended", rc_over={"fiduciary_role": "TRANSFEREE"}), desc="After withdrawal, the transferee's receipt says it is the transferee; the source's only notice predates the withdrawal.")
+write("shr-source-is-transferee", sbundle([], p=dict(SPCA, share={"source": TRF_F})), ["SHR-001"], "A shared consent whose source and transferee are the same fiduciary.")
+write("shr-notice-for-plain-pca", sbundle([snotice()], p=pca), ["SHR-001"], "A sharing notice for a PCA that names no source.")
+write("shr-notice-wrong-source", sbundle([snotice(source_fiduciary_id="IN-DF-OTHER-0001")]), ["SHR-005"], "The notice names a source the PCA does not.")
+write("shr-notice-wrong-artefact", sbundle([snotice(artefact_id="pca_00000000-0000-4000-8000-000000000000")]), ["SHR-005"], "The notice names a different artefact.")
+write("shr-notice-category-not-consented", sbundle([snotice(data_categories=["EMAIL"])]), ["SHR-005"], "EMAIL belongs only to LOYALTY_MARKETING, which the principal declined.")
+write("shr-notice-after-withdrawal", sbundle([snotice(shared_at=rfc(ev2["iat"] + 3600))], chain="ended", rc_over={"fiduciary_role": "TRANSFEREE"}), ["SHR-004"], "The source reports sending data an hour after the withdrawal.")
+write("shr-receipt-without-role", sbundle([snotice()], chain="ended"), ["SHR-004"], "A receipt for a shared consent does not say which fiduciary signed it.")
+
+def smsg(name, outcome, expect=None, desc="", **ov):
+    case = {"kind": "share_message", "pca": SPCA, "sender": SRC_F["fiduciary_id"], "receiver": TRF_F["fiduciary_id"], "state": "LIVE",
+            "message": {"dpdp_ref": dict(DR, basis={"type": "CONSENT", "artefact_id": pca["artefact_id"]})}, "outcome": outcome}; case.update(ov)
+    write_peer(name, case, expect, desc)
+smsg("share-message-accepted", "ACCEPTED", desc="The source sends data to the transferee under the live share artefact, for a granted purpose, with the transferee's subject token.")
+smsg("share-message-wrong-sender-refused", "ERR_INVALID_REQUEST", sender="IN-DF-OTHER-0001", desc="Only the source named in the artefact may send.")
+smsg("share-message-wrong-receiver-refused", "ERR_INVALID_REQUEST", receiver="IN-DF-OTHER-0001", desc="Only the transferee named in the artefact may receive.")
+smsg("share-message-after-withdrawal-refused", "ERR_INVALID_REQUEST", state="WITHDRAWN", desc="The contract and its messages end with the artefact.")
+smsg("share-message-ungranted-purpose-refused", "ERR_INVALID_REQUEST", message={"dpdp_ref": dict(DR, purpose_code="LOYALTY_MARKETING", basis={"type": "CONSENT", "artefact_id": pca["artefact_id"]})}, desc="LOYALTY_MARKETING was declined.")
+smsg("share-message-plain-pca-refused", "ERR_INVALID_REQUEST", pca=pca, desc="A PCA that does not name a source authorises no fiduciary-to-fiduciary sharing.")
+smsg("shr-message-accepted-after-withdrawal", "ACCEPTED", ["SHR-002"], "An implementation kept accepting data after the consent was withdrawn.", state="WITHDRAWN")
+smsg("shr-message-accepted-from-stranger", "ACCEPTED", ["SHR-002"], "An implementation accepted data from a fiduciary the artefact does not name.", sender="IN-DF-OTHER-0001")
+smsg("shr-message-accepted-wrong-subject", "ACCEPTED", ["SHR-002"], "An implementation accepted a subject token that is not the artefact's.", message={"dpdp_ref": dict(DR, subject_ref={"scheme": "CM_TOKEN", "id": "sub_000000000000"}, basis={"type": "CONSENT", "artefact_id": pca["artefact_id"]})})
 print("vectors written")

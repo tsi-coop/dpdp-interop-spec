@@ -49,6 +49,36 @@
           "$ref": "common.schema.json#/$defs/jwsCompact"
         }
       }
+    },
+    {
+      "description": "Extension pack fiduciary-sharing/1 (SHR-001): delivery of a shared consent to the SOURCE fiduciary, which made no request.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "share_source_fiduciary_id",
+        "pca_jws",
+        "event_jws"
+      ],
+      "properties": {
+        "share_source_fiduciary_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+        },
+        "pca_jws": {
+          "$ref": "common.schema.json#/$defs/jwsCompact"
+        },
+        "event_jws": {
+          "$ref": "common.schema.json#/$defs/jwsCompact"
+        },
+        "chain_head": {
+          "$ref": "common.schema.json#/$defs/chainHead"
+        },
+        "relay_attestation_jws": {
+          "$ref": "common.schema.json#/$defs/jwsCompact"
+        }
+      }
     }
   ]
 }

@@ -21,7 +21,8 @@
         "ERR_PROCESSOR_UNREACHABLE",
         "ERR_PII_IN_PAYLOAD",
         "ERR_INVALID_REQUEST",
-        "ERR_EXTENSION_UNSUPPORTED"
+        "ERR_EXTENSION_UNSUPPORTED",
+        "ERR_BASIS_MISSING"
       ]
     },
     "message": {

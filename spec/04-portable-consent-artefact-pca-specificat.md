@@ -100,7 +100,7 @@ Every lifecycle change is a signed Consent Event, JWS-signed under the rules of 
 }
 ```
 
-**[EVT-001]** `type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event.
+**[EVT-001]** `type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`, or a type an extension defines. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event.
 
 **[EVT-002]** **Chain head (optional).** A message that carries `chain_head` (`erasure-request.schema.json`; the grant branch of `artefact-delivery.schema.json`) states the `seq` and the SHA-256 of the compact JWS of the latest event `CM-A` has signed for the artefact when it sends. A `CM-A` that includes it MUST set it correctly. Receivers MUST accept the field and MAY ignore it. A verifier that holds the chain MUST reject a `chain_head` that does not match the event at that `seq` (`ERR_EVENT_CHAIN_BROKEN`). Version 0.1 does not compare heads across parties (see 7.3); the field is reserved so that later revisions can.
 

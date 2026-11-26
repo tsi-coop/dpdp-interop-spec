@@ -45,13 +45,13 @@ def peek(jws):
 # ---- outbound HTTP (demo dialer) -------------------------------------------------
 HOSTS = dict(p.split("=", 1) for p in os.environ.get("DPDP_HOSTS", "").split(",") if "=" in p)
 
-def call(method, url, body=None, timeout=5):
+def call(method, url, body=None, timeout=5, ext=None):
     u = urlparse(url)
     if u.hostname not in HOSTS: raise ConnectionError(f"cannot resolve {u.hostname}")
     real = f"http://{HOSTS[u.hostname]}{u.path}" + (f"?{u.query}" if u.query else "")
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(real, data=data, method=method, headers={
-        "Content-Type": "application/json", "X-Request-ID": str(uuid.uuid4()), "X-Timestamp": rfc3339()})
+        "Content-Type": "application/json", "X-Request-ID": str(uuid.uuid4()), "X-Timestamp": rfc3339(), **({"DPDP-Extension": ext} if ext else {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r: raw, status = r.read(), r.status
     except urllib.error.HTTPError as e: raw, status = e.read(), e.code
@@ -181,8 +181,14 @@ def verify_chain(pca_jws, event_jwss, jwks):
     if bad & {"EVT-001", "STA-001"}: raise ApiError(409, "ERR_EVENT_CHAIN_BROKEN", "event chain invalid")
     if bad: raise ApiError(401, "ERR_INVALID_JWS_SIGNATURE", "artefact failed verification: " + ",".join(sorted(bad)))
 
+def pack_call(entry, ext, path, body, method="POST"):
+    """EXT-001: never send a pack's message to a peer whose directory entry does not list the pack."""
+    if ext not in entry.get("extensions", []): raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", f"peer does not advertise {ext}")
+    return call(method, entry["api_base_url"] + path, body, ext=ext)
+
 def main_args(extra):
     import argparse
     ap = argparse.ArgumentParser(); ap.add_argument("--port", type=int, required=True)
+    ap.add_argument("--extension", action="append", default=[], help="an extension pack this service implements, name/major")
     for a in extra: ap.add_argument(a[0], **a[1])
     return ap.parse_args()

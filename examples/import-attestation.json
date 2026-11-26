@@ -1,0 +1,11 @@
+{
+  "iss": "https://tapticm.example.in",
+  "migration_id": "mig_5a4b3c2d-1e0f-4a9b-8c7d-6e5f4a3b2c1d",
+  "successor_cm_id": "IN-DPB-CM-0031",
+  "bundle_sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+  "artefacts": [
+    "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+  ],
+  "imported_at": "2026-11-21T14:30:30+05:30",
+  "iat": 1795251630
+}

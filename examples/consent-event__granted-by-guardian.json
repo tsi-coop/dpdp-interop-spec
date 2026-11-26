@@ -1,0 +1,21 @@
+{
+  "event_id": "evt_3b1f6a52-0c7d-47a9-9a21-5d6e8f90ab11",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "type": "GRANTED",
+  "seq": 1,
+  "prev_event_sha256": null,
+  "pca_sha256": "afc248ade0885c6c9fea34de487d1c4a95ccadf602937bb0558553e08f4abf19",
+  "iss": "https://nidhicm.example.in",
+  "iat": 1795165200,
+  "details": {
+    "acted_by": {
+      "role": "GUARDIAN",
+      "ref": "act_3f9a1c7e5b20",
+      "verification": {
+        "method_code": "GUARDIAN_ID_CHECK",
+        "verified_at": "2026-11-20T14:28:20+05:30",
+        "evidence_sha256": "4f79cada5ba0cf80a7db02f6fdec4c31291f93afdefb90be7eec67362e5e734d"
+      }
+    }
+  }
+}

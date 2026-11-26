@@ -89,5 +89,15 @@ A Consent Manager may retire, or be suspended or cancelled, while principals' co
 
 A fiduciary re-points its `intermediary_cm_id` through the registry, and its copies of earlier artefacts stay valid because no artefact is re-signed. Where the Board names a successor for a cancelled Consent Manager, whether peers should follow it is open **[LEGAL-REVIEW]**.
 
+### 3.6 The Data Leg
+**What.** Personal data moving between a Data Fiduciary and its Data Processors (and their replies) while consent is in force. The protocol does not define the data formats; it fixes the basis reference that every such message carries, and what must never be on a Consent Manager.
+1. **[DL-001]** Personal data MUST NOT be carried by, addressable on, or stored at a Consent Manager node. A Consent Manager relays consent metadata and nothing else (BLD-001, BLD-002).
+2. **[DL-002]** A **data contract** (`data-contract.schema.json`) is authored by the **receiving** party. It names the `purpose_codes` the receiver serves and, for each field, whether it is personal data.
+3. **[DL-003]** Every data message MUST carry a basis reference `dpdp_ref` (`data-ref.schema.json`): the consent artefact it rests on (`basis.artefact_id`), the opaque subject reference (`subject_ref`) and the `purpose_code`. A receiver MUST refuse a message that has no basis reference, or whose `purpose_code` is not in its data contract (`ERR_BASIS_MISSING`). `subject_ref` MUST be the opaque subject token and never the handle, which does not leave the Consent Manager channel (PRI-002).
+4. **[DL-004]** The receiving application MUST stop processing and erase under an `artefact_id` on receipt of an erasure directive (the duties in 6.1 to 6.4). The receiver does not refuse data because of the consent's state; that duty lies with the application.
+5. **[DL-005]** A reply from the receiver is governed like a request: it carries the same basis reference, and the contract author declares its personal data.
+6. **[DL-006]** A batch of records carries one basis reference for the batch or one per record, and every record is bound to a `subject_ref`. Per-record and batch exchange use the same contract model.
+7. **[DL-007]** The Data Fiduciary stays accountable for its processors. A signed acknowledgement and a receipt are evidence, not a transfer of liability **[LEGAL-REVIEW]**.
+
 ---
 

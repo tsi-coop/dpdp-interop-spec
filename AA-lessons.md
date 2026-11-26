@@ -7,7 +7,7 @@ Why this file exists: India's Account Aggregator ecosystem shipped first and add
 Run everything with:
 
 ```bash
-python3 -W ignore demo/run_demo.py        # steps 1-11, every step asserted
+python3 -W ignore demo/run_demo.py        # 22 steps, every step asserted
 python3 -W ignore conformance/run.py      # offline verifier vectors
 ```
 
@@ -15,11 +15,11 @@ python3 -W ignore conformance/run.py      # offline verifier vectors
 
 | # | AA challenge | Spec answer | Verified by | Strength |
 |---|---|---|---|---|
-| 1 | Bilateral N×N onboarding | Federated routing: fiduciary integrates with one CM only (§3.1, DIR-001, FLO-003) | demo step 9 | Demonstrated |
+| 1 | Bilateral N×N onboarding | Federated routing: fiduciary integrates with one CM only (§3.1, DIR-001, FLO-003) | demo step 18 | Demonstrated |
 | 2 | No cross-aggregator discovery/routing | Handle `alias@cm_domain` + `/.well-known/dpdp-cm` + signed registry snapshot (DIR-001..007) | demo steps 1, 5 (unregistered, suspended, off-domain callback) | Demonstrated |
-| 3 | Consent fragmented across AAs | Immutable signed PCA + hash-chained events held by the principal's CM-A (STA-001, EVT-001, FLO-001) | demo step 10, `conformance/` | Demonstrated |
-| 4 | Unclear cross-party liability | Signed, timestamped artefacts; replay protection; CM-B relay attestation (SEC-002, SIG-004, RLY-001..003, RCP-001..003, FAN-002) | demo steps 5, 7, 11; `conformance/vectors/*/relay-*` | Demonstrated for the erasure-directive path; receipt return path and consent delivery not yet attested |
-| 5 | Erasure vs statutory retention | Erasure protocol: `purged_categories` vs `retained_under_legal_hold` + signed processor acks (§6, HLD-*, FAN-*) | demo steps 3, 4, 7 | Demonstrated |
+| 3 | Consent fragmented across AAs | Immutable signed PCA + hash-chained events held by the principal's CM-A (STA-001, EVT-001, FLO-001) | demo step 19, `conformance/` | Demonstrated |
+| 4 | Unclear cross-party liability | Signed, timestamped artefacts; replay protection; CM-B relay attestation (SEC-002, SIG-004, RLY-001..003, RCP-001..003, FAN-002) | demo steps 5, 17, 20; `conformance/vectors/*/relay-*` | Demonstrated for the erasure-directive path; receipt return path and consent delivery not yet attested |
+| 5 | Erasure vs statutory retention | Erasure protocol: `purged_categories` vs `retained_under_legal_hold` + signed processor acks (§6, HLD-*, FAN-*) | demo steps 3, 4, 17 | Demonstrated |
 | 6 | Late retrofit vs day-one readiness | Wire protocol, OpenAPI, schemas, verifier and reference demo published together | CI, `conformance/`, `demo/` | Partly: v0.1 early draft |
 
 ## 1. Bilateral N×N integration
@@ -28,7 +28,7 @@ python3 -W ignore conformance/run.py      # offline verifier vectors
 
 **Spec answer.** The Data Fiduciary integrates with its own Consent Manager (CM-B) only. CM-B resolves the principal's CM (CM-A) from the handle and relays. Adding a new CM to the ecosystem requires no work from any fiduciary.
 
-**Demonstration (demo step 9).** The fiduciary (Deccan Hotels) is configured with one CM (`/ops/config` returns `["kavericm.example.in"]`). It nonetheless obtains verified PCAs for principals on two *other* CMs: `rohan@nidhicm.example.in` and `meera@tapticm.example.in`. Tapti was added to the demo with no change to the fiduciary's configuration.
+**Demonstration (demo step 18).** The fiduciary (Deccan Hotels) is configured with one CM (`/ops/config` returns `["kavericm.example.in"]`). It nonetheless obtains verified PCAs for principals on two *other* CMs: `rohan@nidhicm.example.in` and `meera@tapticm.example.in`. Tapti was added to the demo with no change to the fiduciary's configuration.
 
 **Limit.** In this ecosystem CM-B still needs to be onboarded by each fiduciary, and CM-A↔CM-B trust rests on the registry. That is one relationship per fiduciary, not N.
 
@@ -48,7 +48,7 @@ python3 -W ignore conformance/run.py      # offline verifier vectors
 
 **Spec answer.** One CM (CM-A) is the principal's single source of truth. A PCA is an immutable JWS bound to an `opaque_subject_token`; its lifecycle (grant, withdrawal) is a hash-chained series of signed events. Any party can verify the artefact without asking a server.
 
-**Demonstration (demo step 10).** For both principals the fiduciary's CM (Kaveri) holds no artefact, event or receipt, while the principal's CM serves a bundle that the offline verifier accepts. Withdrawing at CM-A (Tapti) reaches the fiduciary and processors through the same path as step 3. Step 8 and `conformance/vectors/invalid/` show tampered, gapped or reordered chains being rejected.
+**Demonstration (demo step 19).** For both principals the fiduciary's CM (Kaveri) holds no artefact, event or receipt, while the principal's CM serves a bundle that the offline verifier accepts. Withdrawing at CM-A (Tapti) reaches the fiduciary and processors through the same path as step 3. Step 8 and `conformance/vectors/invalid/` show tampered, gapped or reordered chains being rejected.
 
 **Limit.** The demo has one fiduciary. The claim "one history across many fiduciaries" follows from the design (all artefacts live on CM-A) but is not exercised with two fiduciaries yet. Moving a principal *between* CMs (handle migration) is not specified; PCA `supersedes` covers re-consent, not portability.
 
@@ -64,7 +64,7 @@ python3 -W ignore conformance/run.py      # offline verifier vectors
 
 **Why a detached attestation and not a re-signed PCA.** CM-A stays the sole system of record; CM-B only vouches for its own handling. Without it there was no cryptographic way to tell whether a late erasure was CM-B sitting on the directive or the fiduciary's endpoint being down.
 
-**Demonstration (demo step 11 and `conformance/`).** For a withdrawal where the SMS processor is down, the offline timeline built only from signed artefacts is
+**Demonstration (demo step 20 and `conformance/`).** For a withdrawal where the SMS processor is down, the offline timeline built only from signed artefacts is
 
 ```
 +0s  CM-A GRANTED event
@@ -91,7 +91,7 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 
 **Spec answer.** An asynchronous erasure protocol (§6): the fiduciary stops processing, purges, fans out to processors, and issues a signed receipt that separates `purged_categories` from `retained_under_legal_hold` (each with a statutory `legal_basis_code` and `retain_until`). A receipt may not claim `COMPLETED_FULL` while holds exist, and a `CONFIRMED` ack must be a verifiable signed processor ack.
 
-**Demonstration (demo steps 3, 4, 7).** Withdrawal fans out Nidhi → Kaveri → Deccan → CRM + SMS; the receipt lists purged categories and the retained `TAX_GST_INVOICE` (`IN_CGST_ACT_2017_SEC_36`); an unreachable processor yields an honest `INCOMPLETE_PROCESSOR_UNCONFIRMED` receipt, an escalation, and a later chained final receipt. Vectors `receipt-full-with-holds`, `receipt-bad-processor-ack`, `receipt-after-final` must be rejected.
+**Demonstration (demo steps 3, 4, 17).** Withdrawal fans out Nidhi → Kaveri → Deccan → CRM + SMS; the receipt lists purged categories and the retained `TAX_GST_INVOICE` (`IN_CGST_ACT_2017_SEC_36`); an unreachable processor yields an honest `INCOMPLETE_PROCESSOR_UNCONFIRMED` receipt, an escalation, and a later chained final receipt. Vectors `receipt-full-with-holds`, `receipt-bad-processor-ack`, `receipt-after-final` must be rejected.
 
 **Limit.** The legal basis codes and retention periods are **[LEGAL-REVIEW]**; the demo's GST citation is illustrative.
 
@@ -101,7 +101,7 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 
 **Spec answer.** Publish the contract, schemas, a verifier and a working reference *before* Consent Managers go live (the enforcement date reported for DPDP is 13 May 2027 **[legal review pending]**).
 
-**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 24 vectors, including 6 for the relay attestation), `demo/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
+**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 197 vectors, including those for the relay attestation on every hop), `demo/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
 
 **Limits.** This is **v0.1, an early draft** (the wire protocol string is still `1.0`, `/dpdp/v1`). No CM has implemented it. The demo has no TLS/mTLS (SEC-001) and is not production code. CI has not yet run on GitHub.
 

@@ -4,7 +4,7 @@
 
 > **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India. Corrections and different views are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-> **Implementation status.** A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the three-CM demo (Nidhi, Kaveri, Tapti) runs over plaintext HTTP on localhost, without TLS or mTLS.
+> **Implementation status.** A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the multi-party demo (three Consent Managers, two fiduciaries and two processors) runs over plaintext HTTP on localhost, without TLS or mTLS. The specification is a **Core** plus five optional **extension packs**; the verifier reports each separately.
 >
 > The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope. See [`AA-lessons.md`](AA-lessons.md) for what we took from the Account Aggregator rollout and what the demo proves.
 
@@ -38,13 +38,13 @@ Run `python3 conformance/run.py` for the verifier test vectors, `python3 conform
 ```text
 dpdp-interop-spec/
 ├── docs/                       # Whitepaper, system design, Simulator & Verifier spec, figures; build_pdfs.py
-├── prep/GAPS.md                # What remains to make v0.1 complete
-├── spec/                       # Spec per section (00-front … 09-references), requirements.json, TRACEABILITY.md
-├── schemas/                    # JSON Schemas (draft 2020-12): directory entry, PCA, consent event, requests, receipt, error
+├── prep/                       # GAPS.md (what remains), SCOPE-DECISIONS.md and REVISIT.md (open decisions), THREAT-MODEL.md, CORE-EXTENSION-SPLIT.md
+├── spec/                       # Core (00-front … 09-references) and extension packs (10 … 14), requirements.json (with each requirement's tier), TRACEABILITY.md
+├── schemas/                    # JSON Schemas (draft 2020-12): the signed records, message bodies, data-ref, rights record, notice, audit bundle, principal export, key set
 ├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)
-├── openapi/                    # OpenAPI 3.1 draft contract; bodies $ref the schemas
-├── tools/                      # gen_examples.py (regenerate vectors), validate.py (schemas + signatures + hash chain)
-├── conformance/                # verify.py (offline verifier), vectors/{valid,invalid}, run.py
+├── openapi/                    # OpenAPI 3.1: Core operations, and the extension pack operations; bodies $ref the schemas
+├── tools/                      # gen_examples.py (regenerate examples), extract_requirements.py, gen_traceability.py, validate.py (schemas + signatures + hash chain)
+├── conformance/                # verify.py and packs.py (offline verifier), peer.py (peer-level rules), vectors/{valid,invalid,peer}, run.py (reports by tier)
 ├── demo/                       # Illustrative reference implementation + scenario runner (docker compose or local)
 └── (impl/ not planned: the demo is the reference)
 ```
@@ -65,7 +65,8 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 ## What Runs Today, and What Is Specified
 
-* **Executable in v0.1:** the CM-to-CM wire specification (`spec/`), the schemas, the offline verifier (`conformance/`), 24 test vectors and the three-CM demo (`demo/`).
+* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 32 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), and the multi-party demo (`demo/`: 22 asserted scenarios).
+* **Core and extension packs:** every conforming implementation supports the Core. The packs are optional, advertised in the directory entry and versioned separately: `representation/1` (nominee, guardian), `lawful-basis/1` (processing without consent, direct consent), `lifecycle/1` (renewal, inactivity, moving to another Consent Manager), `rights-grievance/1` (rights records, correction, the principal export) and `fiduciary-sharing/1` (one consent between two fiduciaries).
 * **Two ways to implement:** build natively to the transport-agnostic wire spec and prove it against `conformance/`, or use TSI DX Node, the reference enforcement runtime, which supplies signing, replay protection, role enforcement and audit chaining out of the box. Both are equally conforming.
 * **Specified, not yet built:** the DX Node DPDP profile and the Simulator, described in [`docs/SYSTEM-DESIGN.md`](docs/SYSTEM-DESIGN.md). They are design, not omissions.
 
@@ -73,7 +74,7 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 ## Reading the Draft
 
-Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Every MUST has a permanent ID such as `SIG-003`; see [`spec/TRACEABILITY.md`](spec/TRACEABILITY.md) for how each maps to schemas and tests. Topics: topology, handle resolution, PCA and event model, signing rules, erasure and legal hold. Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** are not yet verified.
+Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Every MUST has a permanent ID such as `SIG-003`; see [`spec/TRACEABILITY.md`](spec/TRACEABILITY.md) for how each maps to schemas and tests. Topics: topology, handle resolution, extensions and versioning, continuity, the data leg, PCA and event model, signing rules, withdrawal (at the Consent Manager and at the fiduciary), expiry, erasure and legal hold, relay evidence, security and the extension packs. Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** are not yet verified.
 
 ---
 

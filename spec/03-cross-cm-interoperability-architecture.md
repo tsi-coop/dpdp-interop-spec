@@ -71,7 +71,7 @@ Cross-platform consent exchange follows a **federated** model: independent Conse
 This section reflects the data-blind platform expectation for Consent Managers; the exact Rules provision is **[LEGAL-REVIEW]**:
 * **[BLD-001]** **No Personal Data in Transit:** Cross-CM payloads MUST carry only opaque correlation tokens (`opaque_subject_token`), purpose codes, notice SHA-256 hashes, and artefact identifiers.
 * **[BLD-002]** **Prohibition on Inspection:** Consent Managers MUST NOT inspect, parse, store, or log raw Personally Identifiable Information (PII) in transit.
-* **[BLD-003]** **Out-of-Band Data Exchange:** Where service delivery requires transferring actual personal data (e.g., KYC attributes or booking records), that transfer MUST occur out-of-band directly between the Data Principal (or verified data source) and the Data Fiduciary over end-to-end encrypted channels.
+* **[BLD-003]** **Personal Data Stays Off the Consent Manager Channel:** Where service delivery requires transferring actual personal data (for example KYC attributes or booking records), that transfer MUST occur outside the Consent Manager channel: between the Data Principal (or a verified data source) and the Data Fiduciary, and between the Data Fiduciary and its Data Processors under Section 3.6, over encrypted channels. It MUST NOT pass through, or be stored at, a Consent Manager (DL-001).
 
 ### 3.4 Extensions and Versioning
 The specification has a **Core**, which every conforming implementation supports, and optional **extension packs**, each defined and versioned separately. A pack adds messages or fields for a defined purpose; it never changes the meaning of a Core message.

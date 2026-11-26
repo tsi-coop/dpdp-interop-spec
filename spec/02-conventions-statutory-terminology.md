@@ -16,3 +16,5 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ---
 
+### 2.3 Core and extension packs
+Requirements are **Core** unless their line carries a `{pack:<name>/<major>}` tag, in which case they belong to that **extension pack** (sections 10 to 14). Every conforming implementation supports Core. A pack is optional, is advertised in the directory entry (DIR-008), is versioned separately (EXT-004), and never changes the meaning of a Core message (EXT-003). Conformance is reported by tier: Core, and each pack the implementation supports.

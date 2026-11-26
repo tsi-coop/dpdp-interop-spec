@@ -12,11 +12,13 @@
 
 ## 0. How to read this
 * **Coverage.** This design includes withdrawal at the fiduciary (4.8), sharing between fiduciaries (4.9), erasure triggers, mandatory retention and failure evidence (4.10), CM exit and move (4.11), processing without consent (4.5) and representation by a nominee or guardian (4.7), as well as the core flows.
-* **Audience and boundary.** This is the engineering blueprint for protocol architects, CM and CMS developers and node builders. For the problem statement, the Rohan walkthrough, regulatory background, the Account Aggregator lesson and governance principles, see the [Whitepaper](WHITEPAPER.md). Each mechanism is specified here in full; the whitepaper summarises it.
+* **Audience and boundary.** This is the engineering blueprint for protocol architects, CM and CMS developers and node builders. This document is self-contained. A companion whitepaper tells the same story for policy readers, with the problem statement, a walkthrough, regulatory background and governance; nothing here depends on it. Each mechanism is specified here in full.
 * **Part A (sections 1 to 5): functional design.** What the system does, for whom, and what it must guarantee. No technology.
 * **Part B (sections 6 to 11): technical design.** How a conforming node is built on a registry. DX Node is the reference implementation.
 * Names and values in the figures are examples.
-* **What runs in v0.1 today, and what is specified.** Executable today: the CM-to-CM wire specification (`spec/`), the schemas, the offline verifier (`conformance/verify.py`), 24 test vectors and the three-CM demo (`demo/`). Specified in this document, not yet built: the DPDP profile in the reference implementation, DX Node (profile loader, registry-derived channels, role lock in the node), and the Simulator. The unbuilt parts are listed so that a reviewer does not mistake them for omissions.
+* **Core and extension packs.** The specification is a **Core** that every conforming implementation supports and five optional **extension packs**: `representation/1` (4.7), `lawful-basis/1` (4.4, 4.5), `lifecycle/1` (4.7, 4.11), `rights-grievance/1` (4.7) and `fiduciary-sharing/1` (4.9). A pack is advertised in the directory entry, versioned on its own, marked on the wire by a `DPDP-Extension` header, and never changes the meaning of a Core message. This document says which pack a feature belongs to. Requirements are cited by identifier (for example WFD-003), and the text of each is given in the section that introduces it. The specification's requirement register records the tier of each.
+* **Two bindings of one contract.** The wire contract is defined as REST operations between parties, with JSON Schemas for every body (the **REST binding**, which the demo and the vectors exercise). Sections 6.3 to 6.9 describe the same messages as services on role-locked nodes with a sync and an async lane (the **node binding**, which DX Node implements). Each node service maps to one REST operation (table in 6.7). Where the mechanism differs, for example a callback URL in the REST binding and a return on the channel in the node binding, both are described; the content of every message is the same.
+* **What runs in v0.1 today, and what is specified.** Executable today: the wire specification (122 requirements, 85 in Core and 37 in the five packs), 32 JSON Schemas, an offline verifier and 197 test vectors, and a multi-party demo (three Consent Managers, two fiduciaries and two processors, 22 asserted scenarios, over plaintext HTTP). Specified in this document, not yet built: the role and registry requirement families (ROL, REG), the DPDP profile in the reference implementation, DX Node (profile loader, registry-derived channels, role lock in the node), and the Simulator. Role requirements here means: the role is fixed at set-up, asserted by the registry and enforced at both ends of every call, so that a CM can never carry data. The unbuilt parts are listed so that a reviewer does not mistake them for omissions.
 * **Part C (sections 12 and 13): summary and scope limits.**
 
 ## 1. Design decisions
@@ -32,14 +34,14 @@
 | D7 | Federated, no hub in the message path; registry is a signed snapshot, not in the path |
 | D8 | Self-hosted only; no compliance claim ("passes interop conformance vX") |
 | D11 | **One writer for consent state.** CM-A is the only signer of consent events. A withdrawal made at the fiduciary's own portal is **requested** by the fiduciary and **signed** by CM-A; the fiduciary stops processing at once without waiting (4.8) |
-| D12 | **Every data message names its basis**: a consent artefact, or a code for another lawful basis. A message with neither is refused (DL-003, DL-008) |
+| D12 | **Every data message names its basis**: a consent artefact, or (with `lawful-basis/1`) a code for another lawful basis. A message with neither is refused (DL-003, DL-008) |
 | D13 | **Records outlive CMs.** The principal's record is a portable, offline-verifiable bundle; a CM can retire, hand its principals to a successor and keep its keys published, without re-signing anything (4.11) |
 | D9 | **Register once, no invitations.** Channels between nodes are **derived** from registry entries and role rules (role, relationship, status), never negotiated pair by pair. With N fiduciaries and M Consent Managers, N×M pairwise onboardings become N+M registrations: effort grows with the number of participants, not with the number of pairs. Data contracts are the exception: the receiving node authors them (6.6) |
 | D10 | **Two lanes.** Every message uses one of two lanes. **Sync** where the caller needs an answer now to decide or to prove something and the answer is quick; **async** where the message must arrive reliably, in order and with evidence even if the receiver is slow or down, or where the work is long. The consent decision is async because it waits on a person; the consent request and the erasure directive are sync because the caller needs an immediate answer or an attestation (6.7) |
 
 Matters outside the design are listed in the last section, 13.
 
-**Why a reference enforcement node (TSI DX Node)?** Plain HTTPS and JSON define a message format, but leave every participant to build signature verification, replay protection, role enforcement, PII guards and audit chaining on its own. DX Node provides this layer behind a single responder URL, so it can sit in front of a legacy CMS. The wire contract is defined by the published peer protocol, not by DX Node; any party may build natively, and conformance is decided by the vectors. See the [Whitepaper](WHITEPAPER.md) (section 6) for the rationale.
+**Why a reference enforcement node (TSI DX Node)?** Plain HTTPS and JSON define a message format, but leave every participant to build signature verification, replay protection, role enforcement, PII guards and audit chaining on its own. DX Node provides this layer behind a single responder URL, so it can sit in front of a legacy CMS. The wire contract is defined by the published peer protocol, not by DX Node; any party may build natively, and conformance is decided by the vectors. TSI, the authors of this design, build DX Node, and say so in order that the design can be weighed accordingly; the specification, not the node, defines compatibility.
 
 ## 2. Purpose, scope, non-goals
 
@@ -106,28 +108,29 @@ One organisation that is both a CM and a fiduciary runs **two nodes** **[LEGAL-R
 | J8 | **Principal without a handle.** Consent is given directly to the fiduciary (4.4); the data leg works the same | Handle is not a prerequisite |
 | J9 | **Audit offline.** Anyone with the bundle verifies chains, signatures, receipts without calling a server | Evidence stands alone |
 | J11 | **Renew consent.** Before or after expiry the principal re-confirms at CM-A; a new PCA supersedes the old one | Continuous, verifiable consent; processing stops if it lapses |
-| J12 | **Exercise a right.** Principal asks for access, correction, grievance or nomination; a metadata record with signed receipts and status tracks it across CM and fiduciary (4.7) | One place to see requests and a timestamped trail |
-| J10 | **CM exit, move or Board action.** The CM retires or is suspended; the principal's bundle is exported and imported by a successor CM; the handle is rebound in the registry (4.11) | Old artefacts stay verifiable; no record is re-signed; the principal keeps one continuous trail |
+| J12 | **Exercise a right.** Principal asks for access, correction or makes a grievance; a metadata record with chained, signed statuses tracks it across CM and fiduciary (4.7) | One place to see requests and a timestamped trail |
+| J10 | **CM exit, move or Board action.** The CM retires or is suspended; the principal's bundle is exported, or handed to a successor CM that verifies and imports it; peers follow the registry's `successor_cm_id` (4.11) | Old artefacts stay verifiable; no record is re-signed; the principal keeps one continuous trail |
 | J13 | **Withdraw at the fiduciary's portal.** Fiduciary stops at once and asks its CM; CM-A signs WITHDRAWN; the normal directive, erasure and receipt follow (4.8) | The principal's record at CM-A is never out of step with what the fiduciary did |
 | J14 | **Share between fiduciaries.** One consent names a source and a transferee fiduciary; data moves source to transferee under a receiver-authored contract; the CM records the sharing (4.9) | Part B item 1 case 2 is supported, with evidence at both ends |
 | J15 | **A guardian acts for a child or a person with a lawful guardian.** The consent records who acted and a hash of the verification evidence (4.7) | Verifiable guardian consent without personal data crossing the CM |
-| J16 | **Exercise a right at the fiduciary.** Access, correction, grievance, nomination or a standalone erasure request is made at the fiduciary; it acts and informs the CM (4.7) | The CM record stays consistent |
+| J16 | **Exercise a right at the fiduciary.** Access, correction, a grievance or a standalone erasure request is made at the fiduciary; it acts and informs the CM (4.7) | The CM record stays consistent |
 | J17 | **Processing without consent.** The data leg carries a lawful-basis code in place of an artefact (4.5) | No consent artefact is invented for a use that does not rest on consent |
 
 ### 4.3 Functional requirements, by area
 Requirement identifiers are permanent.
 
-* **Registry and trust (DIR-\*, REG-\*).** Entries carry role, keys and status; snapshot is signed and short-lived; status is honoured at request time; the registry is never in the message path. The role in the registry is authoritative for the role lock.
-* **Consent (FLO-\*, STA-\*, EVT-\*, SIG-\*, PRI-\*, NTC-\*).** Unchanged in substance, with a richer notice (NTC-001) and withdrawal also possible at the fiduciary (4.8). The PCA remains immutable; lifecycle is hash-chained events; the handle appears on the CM channel; the fiduciary holds `artefact_id` and `opaque_subject_token` (FLO-001).
-* **Relay (RLY-\*, RCP-\*).** The receipt return path and the consent-delivery path gain relay attestations, and a dispatch that fails produces a signed failure statement (4.10).
+* **Registry and trust (DIR-\*, REG-\*, CON-005, SEC-006).** Entries carry role, keys and status; snapshot is signed and short-lived; status is honoured at request time; the registry is never in the message path. A directory entry lists the extension packs the CM supports (DIR-008). The role in the registry is authoritative for the role lock (ROL, REG: specified here, not yet in the specification text).
+* **Extensions (DIR-008, EXT-001 to EXT-004).** A sender never sends a pack message to a peer that does not list the pack; a pack message carries `DPDP-Extension: <name>/<major>`; a receiver that does not support it answers 501 `ERR_EXTENSION_UNSUPPORTED`, never silence; Core never depends on a pack; versions are `name/major` and minor revisions add optional fields only.
+* **Consent (FLO-\*, STA-\*, EVT-\*, SIG-\*, PRI-\*, NTC-\*, EXP-\*).** The PCA remains immutable; lifecycle is hash-chained events; an optional `chain_head` is reserved for later comparison (EVT-002); the handle appears on the CM channel; the fiduciary holds `artefact_id` and `opaque_subject_token` (FLO-001). The notice travels with the request (NTC-001, NTC-002). Withdrawal is also possible at the fiduciary (4.8). Expiry is recorded by CM-A and observed by the fiduciary (EXP-001 to EXP-004).
+* **Relay (RLY-\*, RCP-\*).** Every relayed hop is attested, and a dispatch that fails produces a signed failure statement (4.10).
 * **Erasure (HLD-\*, FAN-\*, ERQ-\*, TRG-\*, RET-\*).** Push and pull modes both exist; deadlines remain out of scope. The directive and receipt carry a trigger code, and mandatory minimum retention is reported as a legal-hold basis (4.10).
-* **Data leg (DL-\*).** See 4.5. Sharing between fiduciaries (SHR-\*) is in 4.9.
-* **Records kept by the CM (REC-\*).** **REC-001** CM-A keeps a record of consents given, denied and withdrawn, the notices behind them, and the sharing of the principal's data with a transferee fiduciary (Part B item 3). **REC-002** The record is available to the principal and exportable in machine-readable form, and is kept at least seven years **[LEGAL-REVIEW]** (Part B item 4).
-* **Continuity (CON-\*).** CM exit, move and Board action. See 4.11.
-* **Lifecycle and rights (RGT-\*).** Renewal, nominee and guardian, access, correction, grievance and erasure requests. See 4.7.
+* **Data leg (DL-\*).** DL-001 to DL-007 are Core (4.5); DL-008 is `lawful-basis/1`.
+* **Records kept by the CM (REC-\*).** REC-001 and REC-002 (`rights-grievance/1`) and REC-003 (`fiduciary-sharing/1`); see 4.7 and 4.9. The audit bundle (CON-001) is Core.
+* **Continuity (CON-\*, LCY-\*).** CON-001, CON-002 and CON-005 are Core; the move is `lifecycle/1` (LCY-007 to LCY-010). See 4.11.
+* **Packs.** Representation (REP-\*), lifecycle (LCY-\*), rights and grievance (RGT-\*, REC-\*), lawful basis and direct consent (LBS-\*, DL-008), sharing (SHR-\*). See 4.4, 4.7, 4.9 and 4.11.
 * **Withdrawal at the fiduciary (WFD-\*).** See 4.8.
-* **Security and privacy (SEC-\*, BLD-\*).** `BLD-001/002` stand. `BLD-003` ("data is exchanged out of band") is **replaced**: data moves between fiduciary and processor over the same node network, never through a CM, and never with the consent handle.
-* **Notice (NTC-\*).** **NTC-001** The notice object behind `notice_sha256` carries: itemised data categories, purposes with a plain-language description of the service, retention, language, and three links: where the principal can withdraw, where she can exercise her rights, and where she can complain to the Board (Rule 3). The consent request carries the notice id, hash, language and the three links; CM-A shows them to the principal. Whether the means of withdrawal is as easy as giving consent is a legal reading and is not testable **[LEGAL-REVIEW]**.
+* **Security and privacy (SEC-\*, BLD-\*).** SEC-001 to SEC-003 stand. SEC-004 handles a compromised signing key: it stays listed as compromised, and only a relay attestation under another key can vouch for an artefact signed before the compromise. SEC-005 limits what CM-B keeps after relaying. SEC-006 binds a CM's certificate to its registry entry. `BLD-001` and `BLD-002` stand. `BLD-003` is **rewritten**: personal data moves between principal and fiduciary and between fiduciary and processor, never through a CM, and never with the consent handle.
+* **Notice (NTC-\*).** **NTC-001** The notice is a document that travels in the consent request. It carries its id, its language and the link where the principal can withdraw (Rule 3(c)(i)); the itemised data, the purposes, the retention and the plain-language text are the fiduciary's own members of the same document. `notice_sha256` is the SHA-256 of its RFC 8785 serialisation. The links for exercising rights and for complaining to the Board (Rule 3(c)(ii) and (iii)) are RGT-008 in `rights-grievance/1`. **NTC-002** CM-A verifies the hash and the id, shows the link to the principal, copies `language` and `withdrawal_url` into the PCA and keeps the document. Whether the means of withdrawal is as easy as giving consent is a legal reading and is not testable **[LEGAL-REVIEW]**.
 * **Roles (ROL-\*).** One role per node; immutable; enforced at both ends (6.5). A fiduciary may call another fiduciary only under a live share artefact (SHR-002).
 
 ### 4.4 Principals without a handle (decision D6)
@@ -136,23 +139,30 @@ The network must not assume every principal holds a handle at a CM.
 | Mode | Consent obtained | Subject reference on the data leg | Evidence |
 |---|---|---|---|
 | **Via CM** (default) | Through CM-A; PCA and events | `CM_TOKEN`: the opaque subject token minted for this principal and this fiduciary | PCA and event chain from CM-A |
-| **Direct** | By the fiduciary's own CMS, without a CM | `FID_ID`: an opaque id the fiduciary mints | A **fiduciary-issued** consent record in the same signed format, issuer role DF |
+| **Direct** (`lawful-basis/1`) | By the fiduciary's own CMS, without a CM | `FID_ID`: an opaque id the fiduciary mints | A **fiduciary-issued** consent record, signed like a PCA, with no handle and no CM, issuer role DF; its events are signed by the fiduciary and its receipts bind to them (LBS-001 to LBS-005) |
 
-A principal may also be **represented**: a parent or lawful guardian consents for a child or a person with a lawful guardian, and a nominee may act under Rule 14(4). The record then carries `acted_by` (4.7). The data leg and the erasure leg carry a `subject_ref {scheme, id}` and do not care which mode produced it. The **handle never leaves the CM channel**: it is not sent to processors, because it is a cross-fiduciary identifier and would let processors correlate a person (PRI-002).
+A principal may also be **represented**: a parent or lawful guardian consents for a child or a person with a lawful guardian, and a nominee may act under Rule 14(4). The record then carries `acted_by` (`representation/1`, 4.7). **Direct consent requirements (LBS-\*, `lawful-basis/1`).**
+* **LBS-001** A direct consent artefact is a compact JWS signed by the fiduciary: `issuer_role` `DF`, a fiduciary-minted subject token, no handle and no CM, the same purposes and retention as a PCA, and a notice that follows NTC-001 and NTC-002. It is immutable.
+* **LBS-002** Its lifecycle is a hash-chained event sequence signed by the fiduciary, whose `iss` equals the artefact's. No CM holds, relays or attests any of it.
+* **LBS-003** On withdrawal or expiry the fiduciary stops, signs the event, erases as in 4.10 and signs a receipt with the trigger `WITHDRAWAL` and the hash of its own `WITHDRAWN` event (or `EXPIRY` and the hash of its own `EXPIRED` event). There is no directive and no relay, so the receipt goes to no CM.
+* **LBS-004** Data-leg messages about such a principal carry `subject_ref.scheme` `FID_ID` and the artefact as basis.
+* **LBS-005** The fiduciary keeps the record and, on request, exports it as an audit bundle in which the direct consent takes the place of the PCA.
+
+The data leg and the erasure leg carry a `subject_ref {scheme, id}` and do not care which mode produced it. The **handle never leaves the CM channel**: it is not sent to processors, because it is a cross-fiduciary identifier and would let processors correlate a person (PRI-002).
 
 ### 4.5 The data leg (D1)
 
 **What.** Personal data moving between a fiduciary and its processors (and processors' replies) while consent is in force.
 
-**Requirements.**
+**Requirements** (DL-001 to DL-007 are Core; DL-008 is `lawful-basis/1`).
 * **DL-001** Data MUST NOT be carried by, addressable on, or stored at a CM node (role lock).
 * **DL-002** A data contract is authored by the **receiving** node and names the `purpose_codes` it serves, its schema, and its per-field PII handling.
-* **DL-003** Every data message carries a **basis reference** (6.3): either a consent artefact (`artefact_id`) or a lawful-basis code (DL-008), together with `subject_ref` and `purpose_code`. A message without a basis, or with a purpose outside the contract's, is refused (`ERR_BASIS_MISSING`).
+* **DL-003** Every data message carries a **basis reference** `dpdp_ref` (6.3): the consent artefact it rests on (`artefact_id`) or, with `lawful-basis/1`, a lawful-basis code (DL-008), together with `subject_ref` and `purpose_code`. `subject_ref` is the opaque subject token and never the handle. A message without a basis, or with a purpose outside the contract's, is refused (`ERR_BASIS_MISSING`).
 * **DL-004** The receiving application MUST stop processing and erase under an `artefact_id` on receipt of a directive (existing FAN duties). The node does not refuse data on the basis of consent state; that duty lies with the application.
 * **DL-005** Replies from the receiver are governed like requests; PII handling is declared by the contract author.
-* **DL-006** Per-record exchange uses the **sync** lane; batch exchange uses the **async** lane. Same contract model, same consent reference.
+* **DL-006** Per-record exchange uses the **sync** lane; batch exchange uses the **async** lane (node binding). A batch carries one basis reference or one per record; every record is bound to a `subject_ref`. Same contract model, same consent reference.
 * **DL-007** The fiduciary stays accountable for its processors; the signed acknowledgement and receipt are evidence, not a transfer of liability **[LEGAL-REVIEW]**.
-* **DL-008** **Processing without consent.** Where a use does not rest on consent (for example a legal obligation, a State function or a medical emergency; the codes are enumerated in spec 08, illustrative and **[LEGAL-REVIEW]**), the message carries `basis: LAWFUL_BASIS` and a code in place of an artefact. No PCA is created, no CM is involved, and the withdrawal path does not apply. Erasure then follows the fiduciary's retention rules, not a directive.
+* **DL-008** (`lawful-basis/1`) **Processing without consent.** Where a use does not rest on consent (for example a legal obligation, a State function or a medical emergency; the illustrative codes are `VOLUNTARY_PROVISION`, `STATE_BENEFIT`, `STATE_FUNCTION`, `LEGAL_OBLIGATION`, `JUDICIAL_ORDER`, `MEDICAL_EMERGENCY`, `DISASTER_RESPONSE` and `EMPLOYMENT`, and the Act's own list of such uses was not verified **[LEGAL-REVIEW]**), the message carries `basis: LAWFUL_BASIS` and a code in place of an artefact, with the header `DPDP-Extension: lawful-basis/1`. A receiver without the pack answers `ERR_EXTENSION_UNSUPPORTED`. No PCA is created, no CM is involved, and the withdrawal path does not apply. Erasure then follows the fiduciary's retention rules, not a directive.
 
 ### 4.6 Non-functional requirements
 
@@ -169,7 +179,7 @@ A principal may also be **represented**: a parent or lawful guardian consents fo
 | **Performance** | Interactive steps within the sync timeout (default 10 s); not a load target. |
 | **Portability** | Role applications can be written in any language; only the node and the artefact library are shared |
 
-### 4.7 Lifecycle and rights events (renewal, nominee, access, correction, grievance)
+### 4.7 Lifecycle and rights events (renewal, expiry, nominee, access, correction, grievance)
 
 *Basis is the author's reading of the Gazette text, **[LEGAL-REVIEW]**: Rule 14(2) and 14(4) have the principal exercise access, correction and nomination **with the Data Fiduciary**, through the means it publishes; Rule 14(3) requires both the fiduciary **and the Consent Manager** to publish a grievance system with a response time of up to 90 days; First Schedule Part B items 3 and 4 require the CM to keep the principal's consent record, give access to it, provide it in machine-readable form and keep it at least seven years.*
 
@@ -177,26 +187,25 @@ A principal may also be **represented**: a parent or lawful guardian consents fo
 
 | Event | Starts at | Executed by | What the rail carries |
 |---|---|---|---|
-| **Renewal** | Principal at CM-A, or a fiduciary request | CM-A issues; fiduciary applies | A new PCA whose `supersedes` names the old one, with a new `expires_at`; the request may carry `renews` (prior `artefact_id`) |
-| **Nominee or guardian** | Fiduciary's own means (Rule 14(4)); at the CM per its terms; for a child or a person with a lawful guardian, when consent is given (Rules 10 and 11) | Fiduciary verifies; CM-A checks entitlement | An opaque `acted_by {role, ref}` on events, so the audit shows who acted, and for a guardian a `verification {method_code, verified_at, evidence_sha256}`. The evidence itself stays with the fiduciary. No identity in payloads |
-| **Erasure request** | Principal, at the fiduciary (Rule 14(2)) | Fiduciary | A rights record of type `ERASURE`. If the data is held under a consent that stays in force for other purposes, the consent is unaffected; if the request ends a purpose, it is treated as a withdrawal of that purpose (4.8) |
-| **Access** | Fiduciary's means (Rule 14(2)); the CM record at CM-A | Fiduciary answers; CM-A serves its record | CM side: the machine-readable bundle (offline verifiable). Fiduciary side: the list of processors that received data under an artefact comes from data-leg records |
-| **Correction** | Fiduciary's means | Fiduciary, then its processors | A **correction directive** parallel to erasure, on the data leg (new values are personal data), with signed processor acks. The CM receives a metadata record only |
-| **Grievance** | Principal, at the fiduciary or at the CM | Whoever it is addressed to; the other is told | A metadata record: `artefact_id`, category code, reference id, status. Detail stays in the receiving party's own portal |
+| **Renewal** (`lifecycle/1`) | Principal at CM-A, or a fiduciary request | CM-A issues; fiduciary applies | A new PCA whose `supersedes` names the old one, with a later `exp` and identical terms. The request carries `renews`. The old chain ends in an `UPDATED` event that names the new artefact. No erasure follows (LCY-001 to LCY-004) |
+| **Expiry** (Core) | The PCA's `exp` | The fiduciary stops at `exp` whether or not it has been told; CM-A signs `EXPIRED` | The event, delivered through CM-B. Erasure afterwards is the fiduciary's decision under its retention policy; if it erases, its receipt carries the trigger `EXPIRY` (EXP-001 to EXP-004) |
+| **Nominee or guardian** (`representation/1`) | Fiduciary's own means (Rule 14(4)); at the CM per its terms; for a child or a person with a lawful guardian, when consent is given (Rules 10 and 11) | Fiduciary verifies; CM-A checks entitlement | An opaque `acted_by {role, ref}` on events, withdrawal requests and rights records, and for a guardian a `verification {method_code, verified_at, evidence_sha256}`. The evidence itself stays with the fiduciary. No identity in payloads (REP-001 to REP-004) |
+| **Erasure request** (`rights-grievance/1`) | Principal, at the fiduciary (Rule 14(2)) | Fiduciary | A rights record of type `ERASURE`. If the request ends a purpose, it is treated as a withdrawal of that purpose (4.8). If the data is held under a consent that stays in force for other purposes, the fiduciary erases that data and signs a receipt with the trigger `PRINCIPAL_ERASURE_REQUEST`; no event is signed and the consent is unaffected (RGT-006) |
+| **Purpose served or inactivity** (`lifecycle/1`) | The fiduciary | The fiduciary | A receipt with the trigger `PURPOSE_SERVED`, `served_purposes` and optionally an inactivity code from the Third Schedule. CM-A records it and changes no consent state. The 48-hour warning to the principal (Rule 8(2)) is the fiduciary's own and is outside the protocol (LCY-005, LCY-006) |
+| **Access** (`rights-grievance/1`) | Fiduciary's means (Rule 14(2)); the CM record at CM-A | Fiduciary answers; CM-A serves its record | CM side: the audit bundle and the principal export, machine readable and verifiable offline (CON-001, REC-002). Fiduciary side: an optional signed listing of the processors that received data under an artefact (RGT-005) |
+| **Correction** (`rights-grievance/1`) | Fiduciary's means | Fiduciary, then its processors | A **correction directive** on the data leg (new values are personal data), with signed processor acknowledgements. The CM receives only a `CORRECTION` rights record (RGT-004) |
+| **Grievance** (`rights-grievance/1`) | Principal, at the fiduciary or at the CM | Whoever it is addressed to; the other is told | A metadata record with chained, signed statuses (RGT-001 to RGT-003) |
 
-**The rights record (common pattern).** Fields: `record_id`, `type` (`ACCESS`, `CORRECTION`, `GRIEVANCE`, `NOMINATION`, `ERASURE`), optional `artefact_id`, `subject_ref`, category code, `received_at`, `status` (`RECEIVED`, `IN_PROGRESS`, `COMPLETED`, `REJECTED` with a reason code, `ESCALATED`), `acted_by`. **Metadata only and no free text**, because free text can carry personal data (`ERR_PII_IN_PAYLOAD`). Each hop returns a **signed receipt** with a timestamp, and each status change is chained, so the 90-day clock can be evidenced. The protocol itself sets **no deadlines**.
+**The rights record (common pattern).** A compact JWS signed by the party the request was made to. Fields: `record_id`, `type` (`ACCESS`, `CORRECTION`, `GRIEVANCE`, `ERASURE`, `REFUSAL`), `artefact_id` (for `REFUSAL`, the refused `request_id`), `subject_ref`, `category_code`, `received_at`, `status` (`RECEIVED`, `IN_PROGRESS`, `COMPLETED`, `REJECTED` with a `reason_code`, `ESCALATED`), `seq`, `prev_record_sha256` and an optional `acted_by`. **Metadata only and no free text**, because free text can carry personal data (`ERR_PII_IN_PAYLOAD`). Nomination under Rule 14(4) is made with the fiduciary, so the protocol has no record type for it; it records only who acted (`acted_by`). Each status is chained to the previous one and moves only along permitted paths (RECEIVED to IN_PROGRESS, COMPLETED, REJECTED or ESCALATED; ESCALATED back to IN_PROGRESS, COMPLETED or REJECTED), and each hop carries a relay attestation, so the 90-day clock can be evidenced from the signed times. The protocol itself sets **no deadlines**.
 
-**Requirements (RGT-\*).**
-* **RGT-001** Renewal is a new PCA that `supersedes` the old one with a new `expires_at`. A renewal request may reference the prior artefact (`renews`).
-* **RGT-002** On `EXPIRED`, processing stops as for withdrawal. Whether the fiduciary then erases or retains follows its retention policy and legal holds. `RetentionPolicyExpiry` is added as an erasure trigger.
-* **RGT-003** Consent events and rights records carry an opaque `acted_by {role, ref}` (`PRINCIPAL`, `NOMINEE`, `GUARDIAN`). A guardian's role carries a `verification` object (method code, time, hash of the evidence). Identities and evidence are never in a CM-channel payload.
-* **RGT-004** Rights records are metadata only; free text is refused.
-* **RGT-005** A correction directive travels fiduciary to processor on the data leg, governed by the data contract, with a signed acknowledgement. The CM receives only a rights record.
-* **RGT-006** Every hop returns a signed, timestamped receipt, and status changes are chained.
-* **RGT-007** CM-A shows the principal's rights records with the consent record and includes them in the exportable bundle (Part B items 3 and 4).
-* **RGT-008** A right may be exercised at the fiduciary without involving a CM (Rule 14(2)). The fiduciary acts and sends a rights record to the principal's CM, when the principal has one, so that the record stays consistent. A request that ends a purpose is handled as in 4.8.
+**Requirements.** Each carries its tier: Core, or the pack named.
+* **Expiry (Core).** **EXP-001** CM-A MUST sign an `EXPIRED` event for a current artefact once its `exp` has passed, and not earlier than `exp` less the clock skew, and delivers it to the fiduciary through CM-B, which attests the delivery. **EXP-002** A fiduciary MUST NOT process data under an artefact after its `exp`, whether or not it has received the event, and MUST record when it stopped, which MUST NOT be later than `exp` plus the skew. **EXP-003** If it erases after expiry, it mints its own `erasure_request_id`, and its receipt carries the trigger `EXPIRY` and the hash of CM-A's `EXPIRED` event, and no directive times. **EXP-004** CM-A accepts such a receipt for an id it did not mint only if the artefact's last event is its own `EXPIRED` event and the hash matches. A record whose last event is `WITHDRAWN` or `EXPIRED` is an audit record: its `exp` is evaluated at its last event that is not `EXPIRED`, so the record of a finished consent stays verifiable (SIG-004).
+* **Renewal and purpose served (`lifecycle/1`).** **LCY-001** A renewal is a new PCA that supersedes the old one, expires later and has the same purposes, retention, fiduciary, CM and principal; the notice may be newer; it starts its own chain with `GRANTED`. **LCY-002** A request may carry `renews`; CM-A checks that it names an artefact it issued for the same principal and fiduciary that has not been withdrawn, and otherwise treats the request like an unknown handle, so nothing is revealed (SEC-003). **LCY-003** CM-A appends to the old chain an `UPDATED` event that names the new artefact; it is the old chain's last event. **LCY-004** The fiduciary continues under the new artefact, with no erasure; its data-leg messages carry the new artefact as basis. **LCY-005** A fiduciary that erases because a purpose is served, or the principal has been inactive for the period the Rules set, raises it itself: it mints an `erasure_request_id` and signs a receipt with the trigger `PURPOSE_SERVED`, `served_purposes` that are purposes of the artefact and optionally an inactivity code (illustrative: `THIRD_SCHEDULE_ECOMMERCE`, `THIRD_SCHEDULE_GAMING`, `THIRD_SCHEDULE_SOCIAL_MEDIA`, the three classes of the Third Schedule, each three years from the principal's last approach). **LCY-006** CM-A accepts such a receipt for an artefact it issued, keeps it, and changes no consent state.
+* **Representation (`representation/1`).** **REP-001** An event, withdrawal request or rights record made for another person carries `acted_by`, a role (`PRINCIPAL`, `NOMINEE`, `GUARDIAN`) and an opaque `ref`; no identity appears in a CM payload. **REP-002** A guardian's `acted_by` carries `verification` (a method code, `verified_at` not later than the event, and the hash of the evidence); the evidence never enters a CM payload; other roles carry none. **REP-003** A withdrawal request by a nominee or guardian carries `acted_by`, and CM-A copies it verbatim into the `WITHDRAWN` event. **REP-004** A `GRANTED` event for a consent given on behalf of another carries a verified guardian; the PCA's principal is the person whose data it is.
+* **Rights (`rights-grievance/1`).** **RGT-001** the record is metadata only, with no free text; **RGT-002** statuses are chained and move only along the permitted paths; **RGT-003** each status is relayed through CM-B with an attestation, and CM-A keeps it with the consent; **RGT-004** a correction goes to each processor on the data leg and is acknowledged with a signed acknowledgement, and the CM receives only a `CORRECTION` record; **RGT-005** the CM's bundle and export are the machine-readable copy of its record, and a fiduciary may serve a signed listing of the processors that received data under an artefact; **RGT-006** erasure requested at the fiduciary is a withdrawal if it ends a purpose, and otherwise the fiduciary erases and signs a receipt with the trigger `PRINCIPAL_ERASURE_REQUEST`, with no event; **RGT-007** the records for an artefact are in its audit bundle; **RGT-008** a fiduciary that supports the pack puts `rights_url` and `complaint_url` (both https) in its notice, and CM-A copies them into the PCA; **RGT-009** the protocol sets no deadline.
+* **Records kept by the CM.** **REC-001** CM-A keeps every denial notice it issues, so that consents given, denied and withdrawn are all on record (Part B item 3); **REC-002** the principal's whole record is available in machine-readable form as a principal export, kept at least seven years **[LEGAL-REVIEW]** (Part B item 4) (both `rights-grievance/1`); **REC-003** sharing notices are kept and exported (`fiduciary-sharing/1`).
 
-**Services (see 6.7).** Rights records move on the relay path as async messages (`relay.rights.record`, `fid.rights.record`, and status back through `relay.rights.status`, `cm.rights.status`). Correction uses the erasure directive services with `type: CORRECTION` (`proc.correction.directive`, pull list, `fid.correction.ack`).
+**Services (see 6.7).** Rights records move on the relay path (`POST /rights/record` in the REST binding; `relay.rights.record`, `fid.rights.record` and the status services in the node binding). A correction goes from the fiduciary to each processor (`POST <processor_base>/correction`) and is acknowledged with a signed `correction-ack`.
 
 **What stays out.** Executing the right (finding, correcting, producing the data), identifying the principal at the fiduciary, deciding whether a nominee is valid, and statutory deadlines.
 
@@ -205,69 +214,72 @@ A principal may also be **represented**: a parent or lawful guardian consents fo
 **Principle (D11).** CM-A is the system of record and the **only signer** of consent events. A principal who withdraws in the fiduciary's own portal makes a withdrawal the fiduciary must honour at once, and the CM must record. The fiduciary therefore **stops first and asks second**.
 
 1. The principal withdraws in the fiduciary's portal. The fiduciary authenticates her by its own means (Rule 14(1)).
-2. The fiduciary stops processing the withdrawn purposes immediately and records the time (WFD-001).
-3. The fiduciary sends a signed withdrawal request (`relay.withdrawal.request`, sync) to CM-B: `artefact_id`, withdrawn purposes, `requested_at`, `initiated_via: FIDUCIARY_PORTAL`. CM-B replies `PENDING` at once and forwards it to CM-A (`cm.withdrawal.request`, sync) with a relay attestation.
-4. CM-A accepts the request only from the fiduciary named in the artefact (WFD-003), signs the `WITHDRAWN` event (recording `initiated_via` and `requested_at`) and updates state.
-5. The normal erasure directive follows CM-A to CM-B to the fiduciary. The fiduciary has already stopped, so it treats the directive as confirmation (WFD-004), purges, fans out to processors and sends the chained receipt.
+2. The fiduciary stops processing the withdrawn purposes immediately and records the time (WFD-001, `processing_stopped_at`).
+3. The fiduciary sends a signed withdrawal request (`POST /withdrawal/request`; `relay.withdrawal.request` in the node binding) to CM-B: `request_id`, `artefact_id`, the fiduciary's id, the subject token, the withdrawn purposes, `requested_at` and `initiated_via: FIDUCIARY_PORTAL`. CM-B forwards it to CM-A (`cm.withdrawal.request`) and, once CM-A has accepted it, answers the fiduciary `PENDING` with a relay attestation for the `WITHDRAWAL_REQUEST` hop. If CM-B cannot deliver, it answers with a signed `DISPATCH_FAILED` statement instead (RLY-005).
+4. CM-A accepts the request only from the fiduciary named in the artefact, holding its subject token, and only for purposes that were granted (WFD-003). It signs the `WITHDRAWN` event itself, recording `initiated_via` and `requested_at`, and updates state.
+5. The normal erasure directive follows CM-A to CM-B to the fiduciary. The fiduciary has already stopped, so it treats the directive as confirmation (WFD-004), purges, fans out to processors and sends the chained receipt, which reports `processing_stopped_at`, `withdrawal_requested_at` and `directive_received_at`.
 
 **Requirements (WFD-\*).**
-* **WFD-001** On accepting a principal's withdrawal, the fiduciary MUST stop processing the withdrawn purposes at once and MUST NOT wait for CM-A **[LEGAL-REVIEW]** (the ease-of-withdrawal duty).
+* **WFD-001** On accepting a principal's withdrawal, the fiduciary MUST stop processing the withdrawn purposes at once and MUST NOT wait for CM-A **[LEGAL-REVIEW]** (the ease-of-withdrawal duty). The time it stopped MUST NOT be later than `requested_at`.
 * **WFD-002** The fiduciary MUST send a signed withdrawal request to its CM. It MUST NOT sign a consent event.
-* **WFD-003** CM-A MUST accept a withdrawal request only from the fiduciary named in the artefact, and only to narrow consent, never to widen it. It MUST record `initiated_via`.
+* **WFD-003** CM-A MUST accept a withdrawal request only from the fiduciary named in the artefact, holding its subject token, and only to narrow consent, never to widen it. It MUST record `initiated_via`.
 * **WFD-004** The directive that follows is idempotent on `artefact_id` and the withdrawn purposes. The receipt reports both the request time and the directive time.
-* **WFD-005** If CM-A cannot be reached, the request is retried and escalated. The fiduciary stays stopped, and its receipt says `CM_RECORD_PENDING` until CM-A's event arrives.
+* **WFD-005** If CM-A cannot be reached, CM-B returns its failure statement and the fiduciary escalates. The fiduciary stays stopped. No receipt can exist until CM-A has recorded the withdrawal and issued a directive, because a receipt is keyed by the directive's `erasure_request_id`. Until then the fiduciary's evidence is its signed request, its own record of when it stopped, and CM-B's failure statement.
 * **WFD-006** A withdrawal made at both ends at once produces one event: the second request returns the existing event and is a no-op.
 
-### 4.9 Sharing between fiduciaries (J14)
+The request proves that a fiduciary holding the artefact's subject token asked, not that the principal did. That limits the harm to narrowing a consent the fiduciary is already party to; verifying the principal is the fiduciary's duty under the Rules **[LEGAL-REVIEW]**.
+
+### 4.9 Sharing between fiduciaries (J14, `fiduciary-sharing/1`)
 
 Part B item 1 of the First Schedule lets a principal give consent "directly to such Data Fiduciary or through another Data Fiduciary onboarded onto such platform, who maintains such personal data". The **source** fiduciary holds the data. The **transferee** fiduciary requests it.
 
-1. The transferee asks its CM-B for consent with a `share` block: the source fiduciary (from the registry), purposes and data categories.
-2. The principal approves at CM-A. One PCA binds both fiduciaries (`share {source, transferee}`) and is delivered to each through its own CM-B.
-3. The source sends the data to the transferee over a data contract **authored by the transferee**. The data message carries the share artefact as its basis (DL-003) and the subject reference minted for the transferee.
-4. The source sends CM-A a signed, metadata-only sharing notice (artefact, categories, time, no content), and CM-A keeps it as the sharing record (REC-001).
-5. Withdrawal reaches both fiduciaries. The source stops sending; the transferee erases and fans out to its processors as usual.
+1. The transferee asks its CM-B for consent with a `share` block: the source's fiduciary id and name and, where known, the source's CM.
+2. The principal approves at CM-A. One PCA binds both fiduciaries: `data_fiduciary` is the transferee and `share.source` is the source. CM-A delivers it to the transferee as usual and to the source through the source's own CM-B, in a delivery form that has no `request_id` because the source made no request. Each CM-B attests its delivery.
+3. The source sends the data directly to the transferee over a data contract **authored by the transferee**. The data message carries the share artefact as its basis (DL-003) and the subject token minted for the transferee. The transferee accepts it only from the source named in a live artefact, for a purpose the principal granted (SHR-002).
+4. The source sends its CM-B a signed, metadata-only sharing notice (artefact, source and transferee ids, categories, time, no content), which is relayed to CM-A with an attestation (`POST /share/notice`). CM-A keeps it with the principal's record (REC-003).
+5. Withdrawal reaches both fiduciaries through their own CMs. The source stops sending; the transferee erases and fans out to its processors as usual. Each receipt says whether the source or the transferee signed it.
 
 **Requirements (SHR-\*).**
-* **SHR-001** A consent that moves data between fiduciaries MUST name both in one artefact, and both MUST verify it.
-* **SHR-002** A fiduciary-to-fiduciary data contract MAY exist only between registry-active fiduciaries named in a live share artefact. It is retired when the artefact is withdrawn or expires.
+* **SHR-001** A consent that moves data between fiduciaries MUST name both in one PCA, and the two MUST be different fiduciaries. Both MUST verify it.
+* **SHR-002** A fiduciary-to-fiduciary data message is valid only under a live PCA that names the sender as source and the receiver as transferee, for a granted purpose and the transferee's subject token. The contract ends when the artefact is withdrawn or expires.
 * **SHR-003** The CM carries the share consent and the sharing notice but never the data (DL-001).
-* **SHR-004** The source MUST stop sending on a directive. The transferee's receipt covers its own holds and processors.
-* **SHR-005** The sharing notice is signed by the source and carries no personal data content (`ERR_PII_IN_PAYLOAD`).
+* **SHR-004** The source MUST stop sending on a directive or on expiry, and its sharing notices MUST NOT be dated after the event that ended the consent. The transferee's receipt covers its own holds and processors, and every receipt carries `fiduciary_role`.
+* **SHR-005** The sharing notice is signed by the source and carries no personal data content (`ERR_PII_IN_PAYLOAD`). Its categories are among those the principal granted.
 
 ### 4.10 Erasure triggers, mandatory retention and failure evidence (C16)
 
-**Triggers (TRG-\*).** The erasure directive and the receipt carry a `trigger`: `WITHDRAWAL`, `EXPIRY`, `PURPOSE_SERVED` (including the inactivity periods of the Third Schedule) or `PRINCIPAL_ERASURE_REQUEST` (RGT-008).
-* **TRG-001** A directive without a trigger is refused. Only `WITHDRAWAL` is issued by a CM; the others are raised by the fiduciary and recorded with a rights record or receipt.
-* **TRG-002** For `PURPOSE_SERVED`, the 48-hour warning to the principal (Rule 8(2)) is the fiduciary's own duty and is outside the protocol. Only the trigger code and the receipt are in it.
+**Triggers (TRG-\*).** The erasure receipt carries a `trigger`, and a directive carries one too. `WITHDRAWAL` is the Core trigger: CM-A issues the directive and the receipt answers it. `EXPIRY` is raised by the fiduciary after expiry and appears on the receipt only (EXP-003). `PURPOSE_SERVED` (including the inactivity periods of the Third Schedule) belongs to `lifecycle/1` and `PRINCIPAL_ERASURE_REQUEST` to `rights-grievance/1`; both are raised by the fiduciary and appear on the receipt only.
+* **TRG-001** A directive without a trigger is refused. Only `WITHDRAWAL` is issued by a CM; the others are raised by the fiduciary and recorded on its receipt, which carries the trigger of what it answers.
 
-**Mandatory retention (RET-\*).** Rules 6(1)(e) and 8(3) require personal data, traffic data and logs to be kept for at least one year, by the fiduciary and its processors.
-* **RET-001** Data kept under this duty is reported in `retained_under_legal_hold` with the basis code `MIN_RETENTION_LOGS` and a `retain_until` date. The basis codes are enumerated in spec 08, illustrative and **[LEGAL-REVIEW]**.
-* **RET-002** A processor reports its own holds, with the same basis codes, in its signed acknowledgement. The fiduciary's receipt includes them.
-* **RET-003** The CM's seven-year record (REC-002) is separate from, and does not extend, a fiduciary's retention.
+**Mandatory retention (RET-\*).** Rules 6(1)(e) and 8(3) require personal data, traffic data and logs to be kept for at least one year, by the fiduciary and its processors. An erasure therefore normally ends `PARTIAL_WITH_LEGAL_HOLD` for the logs concerned, and that is a correct outcome, not a failure.
+* **RET-001** Data kept under this duty is reported in `retained_under_legal_hold` with the basis code `MIN_RETENTION_LOGS` and a `retain_until` date that is not earlier than the receipt's `completed_at`. The illustrative basis codes are `IN_CGST_ACT_2017_SEC_36` (GST invoices and accounting records), `IN_IT_ACT_1961_SEC_44AA` (income tax books), `IN_PMLA_2002_SEC_12` (anti-money-laundering records) and `MIN_RETENTION_LOGS`; all are **[LEGAL-REVIEW]**.
+* **RET-002** A processor reports its own holds, with the same basis codes, in its signed acknowledgement. The fiduciary's receipt includes every one of them.
+* **RET-003** The CM's seven-year record is separate from, and does not extend or shorten, a fiduciary's retention.
 
 **Failure evidence (RLY-\*).**
-* **RLY-004** CM-B attests every hop it relays: the consent delivery, the erasure directive and the receipt return path, each with received and dispatched times.
-* **RLY-005** If CM-B cannot dispatch after its retries, it signs a relay statement with `outcome: DISPATCH_FAILED`, a reason code and the number of attempts, and returns it to the originator. The originator's status becomes `ESCALATED`, and the failure is on record at both ends.
+* **RLY-004** CM-B attests every hop it relays: the consent delivery, the erasure directive, the receipt return, a fiduciary's withdrawal request, a lifecycle event, and (in the packs) a rights record and a sharing notice, each with received and dispatched times and bound to what was relayed by hash.
+* **RLY-005** If CM-B cannot dispatch after its retries, it signs a relay statement with `outcome: DISPATCH_FAILED`, a reason code (`RECIPIENT_UNREACHABLE`, `RECIPIENT_TIMEOUT` or `RECIPIENT_REJECTED`), the number of attempts and the time of the last one, and returns it to the party that sent the item, in the failing response. The sender treats the item as escalated, not delivered, and the failure is on record at both ends. The statement proves what CM-B says it tried, not that the recipient was down.
 
 ### 4.11 Continuity: CM exit, move and Board action (J10, C17)
 
-**The bundle.** A principal's record is a bundle that verifies offline: PCAs, events, denials, receipts, relay attestations, rights records, sharing records, notice hashes, and a **snapshot of the issuer's key set** with its validity, so verification does not depend on the issuer still running.
+**The bundle.** A principal's record is an **audit bundle** per artefact that verifies offline: the PCA (or a fiduciary-issued direct consent), the events, any erasure request, the receipts, the relay attestations, the withdrawal request, the rights records and sharing notices, any import attestation, and a **snapshot of the key sets** of every issuer whose artefact appears, including retired and compromised keys with their state, so verification does not depend on the issuer still running. The **principal export** (`rights-grievance/1`) gathers every bundle with the denial notices and the rights records.
 
 **Planned exit or move.**
-1. The CM sets its registry status to `retiring`, then `retired`, and names a `successor_cm_id` where there is one. Peers keep resolving its handles to the successor.
-2. For each principal, the CM signs a final `TRANSFERRED` event naming the successor, and sends the bundle (`cm.migration.transfer`, async). The successor verifies it, imports it and returns a signed import attestation.
-3. The successor's first event chains from the `TRANSFERRED` event (`prev_event_sha256`), with its own issuer. No earlier artefact is re-signed.
-4. A fiduciary re-points its `intermediary_cm_id` through the registry. Its copies of the artefacts stay valid.
+1. The CM sets its registry status to `RETIRING`, then `RETIRED`, and names a `successor_cm_id` where there is one. Peers route a `RETIRED` entry to an active successor, following at most three hops, and refuse a `SUSPENDED` or `REVOKED` one (CON-005).
+2. For each live artefact, the CM signs a final `TRANSFERRED` event naming the successor and the `iss` its events will use. It sends the bundles in chunks (`POST /migration/transfer`; `cm.migration.transfer` in the node binding). The successor checks that the reassembled bytes match the announced hash, verifies every bundle offline, imports them and returns a signed import attestation (LCY-009). Ended artefacts stay with the principal's own export.
+3. The successor's first event chains from the `TRANSFERRED` event (`prev_event_sha256`), with its own issuer. No earlier artefact is re-signed (LCY-008).
+4. The successor answers for the handles of the principals it imported, and peers reach it through the registry (LCY-010). A fiduciary's copies of the artefacts stay valid.
 
-**Board action.** If the Board suspends or cancels a CM (Rule 4(5)), the registry marks it `suspended` or `cancelled` and peers refuse it at request time (DIR-005). The principal's own copy of the bundle remains verifiable. A successor, where the Board names one, is recorded in the registry.
+**Board action.** If the Board suspends or cancels a CM (Rule 4(5)), the registry marks it `SUSPENDED` or `REVOKED` and peers refuse it at request time (DIR-005). The principal's own copy of the bundle remains verifiable. Where the Board names a successor for a cancelled CM, whether peers should follow it is open **[LEGAL-REVIEW]**; version 0.1 does not.
 
-**Requirements (CON-\*).**
-* **CON-001** The bundle MUST be exportable in machine-readable form on the principal's request and MUST verify offline, using the embedded key-set snapshot.
-* **CON-002** A retired CM's artefact keys MUST stay published, by the registry if the CM no longer can, for at least the record retention period **[LEGAL-REVIEW]** (extends SIG-005).
-* **CON-003** A `TRANSFERRED` event ends a chain at the old CM and is the `prev_event_sha256` target for the successor's first event.
-* **CON-004** The successor MUST verify the bundle before importing it and MUST return a signed import attestation.
-* **CON-005** The registry entry carries `status` (`active`, `retiring`, `suspended`, `cancelled`, `retired`) and an optional `successor_cm_id`. Handle resolution follows `successor_cm_id`.
+**Requirements.**
+* **CON-001** (Core) The bundle MUST be exportable in machine-readable form on the principal's request and MUST verify offline, using the embedded key-set snapshot.
+* **CON-002** (Core) A retired CM's artefact keys MUST stay published, by the registry if the CM no longer can, for at least the record retention period **[LEGAL-REVIEW]** (extends SIG-005). A verifier reads a `RETIRED` CM's keys from the registry.
+* **CON-005** (Core) The registry entry carries `status` (`ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED`, `RETIRED`) and an optional `successor_cm_id`, and a `jwks_uri` when `RETIRED`. Routing follows `successor_cm_id` from a `RETIRED` entry.
+* **LCY-007** (`lifecycle/1`) In a planned move the CM sets `RETIRING` and then `RETIRED`, names its successor, and signs a final `TRANSFERRED` event for each live artefact, naming the successor and the `iss` its events will use.
+* **LCY-008** A `TRANSFERRED` event ends the chain at the old CM and is the `prev_event_sha256` of the successor's first event for the same artefact, whose `iss` is the one named. `TRANSFERRED` is not a terminal state, and nothing earlier is re-signed.
+* **LCY-009** The hand-over is in chunks. The reassembled bytes, a JSON array of audit bundles, MUST hash to the announced `bundle_sha256`. The successor MUST verify the hash and every bundle offline before importing anything, and MUST return an import attestation signed under its own key that names the migration, the hash and the artefacts imported.
+* **LCY-010** After the import the successor answers for the handles of the principals it imported, including handles on the old domain; peers reach it through the registry, and earlier artefacts stay valid.
 
 ## 5. Information view
 
@@ -275,19 +287,19 @@ Part B item 1 of the First Schedule lets a principal give consent "directly to s
 |---|---|---|
 | Principal, **handle** (`alias@cm_domain`) | CM-A | Never leaves the CM channel |
 | **Subject token** (`CM_TOKEN`) | CM-A (mapping), fiduciary, processors | Minted per principal and fiduciary |
-| **Notice** and `notice_sha256` | Fiduciary | CM-A verifies by hash |
+| **Notice document** and `notice_sha256` | Fiduciary; CM-A keeps a copy | Travels in the request; CM-A verifies it by hash and shows the withdrawal link (NTC-001, NTC-002) |
 | **PCA** (JWS, immutable) | CM-A (system of record); fiduciary holds a copy | |
-| **Consent event** (JWS, hash-chained) | CM-A; fiduciary copy | GRANTED, UPDATED, WITHDRAWN, EXPIRED |
+| **Consent event** (JWS, hash-chained) | CM-A; fiduciary copy | GRANTED, UPDATED, WITHDRAWN, EXPIRED, and TRANSFERRED (`lifecycle/1`) |
 | **Denial** (JWS) | CM-A; fiduciary copy | |
 | **Erasure directive** | CM-A to fiduciary; fiduciary to processors | Carries `artefact_id` and token only |
-| **Rights record** (metadata, signed receipts) | CM-A and fiduciary | Access, correction, grievance, nomination; no free text; see 4.7 |
-| **`acted_by`** (opaque role and ref) | On events and rights records | Principal or nominee; no identity in payload |
+| **Rights record** (metadata, chained signed statuses) | CM-A and fiduciary | Access, correction, grievance, erasure, refusal; no free text; see 4.7 |
+| **`acted_by`** (opaque role and ref) | On events, withdrawal requests and rights records | Principal, nominee or guardian; no identity in payload |
 | **Withdrawal request** (signed) | Fiduciary to CM-A | Fiduciary-portal withdrawal; CM-A signs the event (4.8) |
 | **Basis reference** | Travels with each data message | Consent artefact or lawful-basis code (4.5) |
 | **Share artefact and sharing notice** | CM-A, both fiduciaries | One PCA names source and transferee; the notice is metadata only (4.9) |
 | **Guardian verification** (method, time, hash) | On the event; evidence stays at the fiduciary | 4.7 |
 | **Relay failure statement** (JWS) | CM-B signs; originator keeps | `DISPATCH_FAILED` (4.10) |
-| **Continuity bundle** and **`TRANSFERRED` event** | Principal; old and successor CM | 4.11 |
+| **Audit bundle**, **principal export**, **`TRANSFERRED` event** and **import attestation** | Principal; old and successor CM | 4.11 |
 | **Processor ack** (JWS) | Processor; fiduciary copy | Includes the processor's own holds |
 | **Receipt** (JWS, chained) | Fiduciary; copy at CM-A | `purged_categories` vs `retained_under_legal_hold` |
 | **Relay attestation** (JWS) | CM-B signs; CM-A keeps | Received and dispatched times, bound to the event by hash |
@@ -340,26 +352,26 @@ Artefacts are JWS with `typ` per kind (`dpdp-pca+jwt`, `dpdp-event+jwt`, `dpdp-a
 
 **Data message** (data leg):
 ```json
-{ "dpdp_ref": { "basis": { "type": "CONSENT", "artefact_id": "..." },
-                "subject_ref": { "scheme": "CM_TOKEN", "id": "tok_..." },
+{ "dpdp_ref": { "basis": { "type": "CONSENT", "artefact_id": "pca_..." },
+                "subject_ref": { "scheme": "CM_TOKEN", "id": "sub_..." },
                 "purpose_code": "..." },
   "payload": { "...business fields..." } }
 ```
-For a use that does not rest on consent, `basis` is `{ "type": "LAWFUL_BASIS", "code": "..." }` (DL-008). A batch (async) is a list of such messages, or one header plus records each carrying `subject_ref`.
+For a use that does not rest on consent, `basis` is `{ "type": "LAWFUL_BASIS", "code": "..." }` (DL-008, `lawful-basis/1`); for a principal who consented directly, `subject_ref.scheme` is `FID_ID`. The basis reference and the data contract each have a JSON Schema; the field that carries the business data is the contract's choice. A batch (async) is a list of such messages, or one header plus records each carrying `subject_ref`.
 
 ### 6.3.1 Service payloads at a glance
 
-Key fields only. Full bodies, schemas, preconditions and error mapping belong to the specification (service bindings). Signed objects travel in `artefacts[]`, never inside `body`. The caller's identity comes from the authenticated channel, not from `body`. Bodies carry no personal data (`ERR_PII_IN_PAYLOAD`).
+Key fields only; the full bodies are the JSON Schemas of the wire contract. Signed objects travel in `artefacts[]`, never inside `body`. The caller's identity comes from the authenticated channel, not from `body`. Bodies carry no personal data (`ERR_PII_IN_PAYLOAD`).
 
 | Service | `body` (key fields) | `artefacts[]` | Response |
 |---|---|---|---|
-| `relay.consent.submit` | `handle`, `notice{id, sha256}`, `purposes[]`, `retention` | none | `request_id`, `PENDING` |
+| `relay.consent.submit` | `handle`, `notice{id, sha256, document}`, `purposes[]`, `retention`; with a pack, `renews` or `share` | none | `request_id`, `PENDING` |
 | `cm.consent.request` | the same, plus `request_id`, `data_fiduciary` | none | `PENDING`, or an identical refusal for unknown handles |
 | `relay.consent.decision` | `request_id`, `outcome` (GRANTED, UPDATED, DENIED) | PCA and event, or denial | node `Delivered` |
 | `fid.consent.deliver` | as above | PCA, event, relay attestation | node `Delivered` |
 | `relay.erasure.directive` | `erasure_request_id`, `artefact_id`, `opaque_subject_token`, `trigger`, `withdrawn_purposes` | WITHDRAWN event | `ACCEPTED` + relay attestation |
 | `fid.erasure.directive` | same | WITHDRAWN event | 2xx = acceptance |
-| `fid.lifecycle.event` | `artefact_id`, `event_type` | event (+ new PCA on UPDATED) | node `Delivered` |
+| `fid.lifecycle.event` | `artefact_id`, `event_type` | event (`EXPIRED`) | node `Delivered` |
 | `proc.erasure.directive`, `fid.erasure.pending` | `erasure_request_id`, `artefact_id`, `opaque_subject_token` (pull: `limit`, `cursor`) | none | pull: `items[]`, `next_cursor` |
 | `fid.erasure.ack` | `erasure_request_id` | processor ack | `ACCEPTED` |
 | `relay.receipt.forward`, `cm.receipt.submit` | `erasure_request_id`, `artefact_id`, `erasure_status` | receipt, relay attestation | node `Delivered` |
@@ -372,15 +384,15 @@ Key fields only. Full bodies, schemas, preconditions and error mapping belong to
 | `<owner>.data.<contract>` | business fields from the contract, with `dpdp_ref` (6.3) | none | per contract |
 | `*.request.status` | the original id | none | `status`, `updated_at` |
 
-**Design choices the specification must carry.** (1) A decision returns on the channel (`relay.consent.decision`), so the REST `callback_url` is not carried. (2) The processor acknowledgement returns through `fid.erasure.ack`, not in the push response. (3) CM-B attests the consent path and the receipt path as well as the erasure directive (RLY-004). (4) The authoritative `seq` and `receipt_seq` stay inside the signed JWS only. The sender copies them into a transport header (`DPDP-Seq`) as an ordering hint for the node. The receiver MUST take the sequence from the JWS, so the header cannot disagree with the record. (5) Handlers are idempotent by business id (6.9).
+**Design choices the specification must carry.** (1) In the node binding a decision returns on the channel (`relay.consent.decision`); the REST binding carries a `callback_url`, which must be on CM-B's domain (FLO-003). (2) In the node binding the processor acknowledgement returns through `fid.erasure.ack`; in the REST binding it is the push response, or a post to the pull acknowledgement endpoint. (3) CM-B attests every hop it relays, not only the erasure directive (RLY-004). (4) The authoritative `seq` and `receipt_seq` stay inside the signed JWS only. The sender copies them into a transport header (`DPDP-Seq`) as an ordering hint for the node. The receiver MUST take the sequence from the JWS, so the header cannot disagree with the record. (5) Handlers are idempotent by business id (6.9).
 
 ### 6.4 Trust and identity
 * **Two key families per node.** *Transport key* (node identity; signs peer messages). *Artefact keys* (CM, fiduciary, processor signing keys; sign JWS). Both are listed in the registry entry; artefact keys as a JWKS with key ids and validity (retired keys stay published, SIG-005).
-* **Registry entry.** `node_id`, `role`, `fqdn`, `transport_public_key`, `artefact_jwks`, `status` (`active`, `retiring`, `suspended`, `cancelled`, `retired`), optional `successor_cm_id`, `profile_versions[]`; CM: `cm_id`, `domain` (the handle domain); DF: `intermediary_cm_id` (DIR-007) and optionally its declared processors; DP: none beyond the common fields.
+* **Registry entry.** `node_id`, `role`, `fqdn`, `transport_public_key`, `artefact_jwks`, `status` (`ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED`, `RETIRED`), optional `successor_cm_id`, `profile_versions[]`; CM: `cm_id`, `domain` (the handle domain); DF: `intermediary_cm_id` (DIR-007) and optionally its declared processors; DP: none beyond the common fields.
 * **Snapshot.** A JWS over the entry list with `issued_at`, `valid_until` (short, default well under 24 h), a signer key id, and a sequence number. Nodes verify, cache, refresh on a schedule, and keep the last good one if refresh fails (until `valid_until`).
 * **Status at request time (DIR-005).** Checked against the cached snapshot on every call; the refresh interval bounds how late a suspension is seen.
-* **Handle resolution.** CM-B maps `cm_domain` to a CM node through the registry. The `/.well-known/dpdp-cm` fetch of the current spec is replaced by the registry entry (it can remain as an optional cross-check).
-* **Node-to-node authentication.** DX per-message signature plus nonce or sequence (existing); target binding; mutual TLS at the connector (SEC-001).
+* **Handle resolution.** CM-B maps `cm_domain` to a CM node through the registry. In the node binding the registry entry replaces the `/.well-known/dpdp-cm` fetch (it can remain as an optional cross-check). In the REST binding the registry snapshot carries `cm_id`, `domain`, `status`, an optional `successor_cm_id` and, for a `RETIRED` CM, a registry-hosted `jwks_uri` (CON-002); the directory entry at `/.well-known/dpdp-cm` carries the endpoints and the `extensions` list (DIR-008). The statuses are `ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED` (the design's earlier `cancelled`) and `RETIRED`; a `RETIRED` entry routes to its successor (CON-005).
+* **Node-to-node authentication.** DX per-message signature plus nonce or sequence (existing); target binding; mutual TLS at the connector (SEC-001). A CM's certificate carries exactly one `urn:dpdp:cm:<cm_id>` subject alternative name that must match an `ACTIVE` registry entry, and a signed artefact the sender issues itself must have an `iss` host equal to that entry's domain (SEC-006).
 
 ### 6.5 Role lock (D5)
 
@@ -435,7 +447,7 @@ Key fields only. Full bodies, schemas, preconditions and error mapping belong to
 | DF | `fid.consent.deliver` | its CM-B | **async** | Delivery of the decision, with relay attestation | Must get through if the fiduciary is briefly down |
 | CM (as CM-B) | `relay.erasure.directive` | any registered CM | sync | Withdrawal directive; response carries the **relay attestation** (received, dispatched), because the fiduciary's acceptance is part of the sync chain | Fiduciary's "accepted" must return in the same call to be attested |
 | DF | `fid.erasure.directive` | its CM-B | sync | Directive accepted by the fiduciary (2xx is the acceptance) | Acceptance is the 2xx |
-| DF | `fid.lifecycle.event` | its CM-B | **async, ordered** | UPDATED, EXPIRED and other events; sequence order protects the chain | Changes apply in order, none skipped |
+| DF | `fid.lifecycle.event` | its CM-B | **async, ordered** | `EXPIRED` (a renewal arrives as a new PCA through `fid.consent.deliver`; the old chain's `UPDATED` stays at CM-A); sequence order protects the chain | Changes apply in order, none skipped |
 | DP | `proc.erasure.directive` | fiduciaries it serves | **async** | Push mode (FAN-004); durable retry | Processor may be offline; retry until it gets through |
 | DF | `fid.erasure.pending` | its processors | sync | Pull mode: list (FAN-006) | Processor wants the current list now |
 | DF | `fid.erasure.ack` | its processors | sync or async | Signed processor acknowledgement (FAN-005, FAN-007) | Quick confirmation sync; a late one async |
@@ -449,6 +461,25 @@ Key fields only. Full bodies, schemas, preconditions and error mapping belong to
 | CM (as CM-B) | `relay.failure.notice` | any registered CM, its fiduciaries | **async** | `DISPATCH_FAILED` statement to the originator (4.10) | Must itself survive the failure it reports |
 | CM | `cm.migration.transfer` | any registered CM | **async** | Bundle hand-over to a successor CM, with import attestation (4.11) | Large, retried, evidenced |
 | any | `*.request.status` | original caller | sync | Poll status | Quick question, quick answer |
+
+**Mapping to the REST binding.** Each service is one operation of the REST binding's OpenAPI descriptions, one for the Core operations and one for the packs. The REST binding has no lanes: an operation either answers at once or returns a signed item the caller keeps.
+
+| Node service | REST operation | Differences |
+|---|---|---|
+| `relay.consent.submit`, `cm.consent.request` | `POST /consent/request` (fiduciary to CM-B, CM-B to CM-A) | The notice document travels in the request; the REST binding adds a `callback_url` on CM-B's domain |
+| `relay.consent.decision` | `POST /consent/artefact` on CM-B's `callback_url` | The node binding returns the decision on the channel; both carry the PCA, event and chain head |
+| `fid.consent.deliver` | `POST /consent/artefact` (CM-B to fiduciary) | Carries CM-B's attestation; a shared consent reaches the source in a second form with no `request_id` (`fiduciary-sharing/1`) |
+| `relay.erasure.directive`, `fid.erasure.directive` | `POST /erasure/request` | 202 with CM-B's attestation, or 502 with a failure statement |
+| `fid.lifecycle.event` | `POST /consent/event` | Carries `EXPIRED` (a renewal arrives as a new PCA; `UPDATED` stays at CM-A) |
+| `proc.erasure.directive`, `fid.erasure.pending`, `fid.erasure.ack` | `POST <processor>/erasure`, `GET <fiduciary>/processor/erasure/pending`, `POST <fiduciary>/processor/erasure/ack` | Push and pull |
+| `relay.receipt.forward`, `cm.receipt.submit` | `POST /erasure/receipt` | CM-B adds its attestation when forwarding |
+| `relay.withdrawal.request`, `cm.withdrawal.request` | `POST /withdrawal/request` | CM-B answers after CM-A has accepted |
+| `relay.rights.record`, `fid.rights.record`, status services | `POST /rights/record` | Each status is a record (`rights-grievance/1`) |
+| `proc.correction.directive`, `fid.correction.ack` | `POST <processor>/correction` | Data leg, never through a CM |
+| `relay.share.notice`, `cm.share.notice` | `POST /share/notice` | `fiduciary-sharing/1` |
+| `relay.failure.notice` | none | The failing response carries the signed statement |
+| `cm.migration.transfer` | `POST /migration/transfer` | Chunked, with the import attestation on the last chunk (`lifecycle/1`) |
+| `*.request.status` | not defined in v0.1 | |
 
 Registry fetch and offline verification are outside DX.
 
@@ -493,7 +524,7 @@ Registry fetch and offline verification are outside DX.
 * **A delivery that finally fails is a visible event** and feeds escalation; it is never swallowed.
 
 ### 6.10 Errors
-DX HTTP statuses carry the transport outcome; the body carries the protocol code (`ERR_*` from spec 8), including `ERR_PII_IN_PAYLOAD`, `ERR_REPLAY_DETECTED`, `ERR_UNKNOWN_CM`, `ERR_CM_SUSPENDED`, `ERR_ROLE_NOT_PERMITTED`, `ERR_PROCESSOR_UNCONFIRMED`, `ERR_BASIS_MISSING`, `ERR_SHARE_NOT_CONSENTED` (a fiduciary-to-fiduciary call with no live share artefact), `ERR_WITHDRAWAL_NOT_AUTHORISED` (a request from a fiduciary not named in the artefact). The mapping table is part of the profile.
+DX HTTP statuses carry the transport outcome; the body carries the protocol code. The REST binding uses a closed set of standard error codes: `ERR_CM_NOT_REGISTERED`, `ERR_INVALID_JWS_SIGNATURE`, `ERR_NOTICE_HASH_MISMATCH`, `ERR_ARTEFACT_EXPIRED`, `ERR_REPLAY_DETECTED`, `ERR_INVALID_HANDLE_FORMAT`, `ERR_EVENT_CHAIN_BROKEN`, `ERR_PROCESSOR_UNREACHABLE`, `ERR_PII_IN_PAYLOAD`, `ERR_BASIS_MISSING`, `ERR_EXTENSION_UNSUPPORTED` and `ERR_INVALID_REQUEST`. The node binding's finer codes map onto them, and the mapping table is part of the profile: `ERR_UNKNOWN_CM` and `ERR_CM_SUSPENDED` to `ERR_CM_NOT_REGISTERED`; `ERR_PROCESSOR_UNCONFIRMED` to `ERR_PROCESSOR_UNREACHABLE`; `ERR_SHARE_NOT_CONSENTED` (a fiduciary-to-fiduciary call with no live share artefact, SHR-002) and `ERR_WITHDRAWAL_NOT_AUTHORISED` (a request from a fiduciary not named in the artefact, WFD-003) to `ERR_INVALID_REQUEST`; `ERR_ROLE_NOT_PERMITTED` has no REST counterpart until the role requirements are in the specification text.
 
 ### 6.11 Storage and retention (what is held where)
 
@@ -514,15 +545,16 @@ Payload retention follows contract retention in the node; evidence retention (se
 
 | Threat | Control |
 |---|---|
-| Impersonating a node | Registry-bound transport keys, per-message signatures, target binding |
+| Impersonating a node | Registry-bound transport keys, per-message signatures, target binding; a certificate whose single SAN names an `ACTIVE` registry entry (SEC-006) |
 | Forged or replayed artefact | JWS with `iat`/`nbf`/`exp`, chain and receipt verification, RS256 refused |
 | Replay of a request | Freshness window, nonce (sync) and sequence (async) |
 | Rogue CM carrying personal data | Role lock, no-PII guard, schema allow-list for CM contracts |
 | Wrong-role call (fiduciary to CM-A, processor to CM) | Relationship rules in the channel derivation; receiver-side role check |
 | Stale trust (suspended CM) | Status at request time; short snapshot validity |
 | Registry compromise | Signed, short-lived snapshots; governance of the signers |
-| Key compromise | Keys in node custody with a KMS hook, rotation with overlap (SIG-005) |
-| Cross-party correlation | Token per principal and fiduciary; handle confined to the CM channel |
+| Key compromise | Keys in node custody with a KMS hook, rotation with overlap (SIG-005). A compromised key stays listed as compromised; an artefact it signed is accepted only if a relay attestation under another key places it before the compromise, because the signer's own `iat` is chosen by whoever holds the key (SEC-004) |
+| Cross-party correlation | Token per principal and fiduciary; handle confined to the CM channel; CM-B keeps the handle only while it resolves the request (SEC-005) |
+| A CM showing different parties different histories (equivocation) | Not detected in v0.1: a hash chain proves order within one view. An optional `chain_head` is reserved (EVT-002); a principal's offline bundle and a Board audit reduce the risk, neither detects it alone |
 | Clock abuse | 5-minute window; synchronised clocks |
 | Unauthorised call to an application's responder URL | Authentication on the responder hop (C10) |
 
@@ -541,10 +573,10 @@ Payload retention follows contract retention in the node; evidence retention (se
 | Component | Count | Note |
 |---|---|---|
 | Registry service | 1 | Static signed file plus a small HTTP server; test signing key |
-| CM nodes | 3 | Nidhi, Kaveri, Tapti (as in `demo/`) |
+| CM nodes | 3 | Nidhi, Kaveri, Tapti (as in the published demo) |
 | DF node | 1 to 2 | Deccan Grand Hotels; a second fiduciary shows one principal across fiduciaries |
 | DP nodes | 2 | CRM, SMS |
-| Role applications | one per node | Reuse `demo/ref` logic, and `tsi-dpdp-cms` as the fiduciary CMS |
+| Role applications | one per node | Reuse the demo's reference actors, and TSI's DPDP consent management system as the fiduciary CMS |
 | Databases | one per node | DX Node is one process per database |
 | Observer | 1 | Simulator and Verifier |
 
@@ -576,11 +608,11 @@ The capabilities below are what the profile asks of any conforming node. They ar
 Reused unchanged: partner registry model, signed messages, both lanes, receiver-authored contracts, L1 and L2, audit, retention, console.
 
 ## 9. Conformance and testing
-* **Artefact vectors** (`conformance/`) are transport independent and stay.
-* **Behaviour scenarios** (the Simulator's S01 onward) run against the node network and double as acceptance tests.
+* **Artefact vectors** are transport independent: the offline verifier checks bundles, and a second set of vectors checks the rules that concern a peer (certificate binding, extension handling, routing to a successor, data-leg refusals).
+* **Behaviour scenarios** (the Simulator's catalogue) run against the node network and double as acceptance tests.
 * **Negative scenarios for the role lock and registry:** CM node creates a data contract; fiduciary calls CM-A; processor calls a CM; node asserts a role not in the registry; suspended CM at request time; expired snapshot; off-profile schema on a CM contract.
-* **Scenarios for the newer flows:** withdrawal at the fiduciary (fiduciary stops first; CM-A signs; a request from a fiduciary not named in the artefact is refused; a race at both ends yields one event; CM-A unreachable leaves `CM_RECORD_PENDING`); share between fiduciaries (a call with no live share artefact is refused; the CM never sees the data; withdrawal stops the source); data with no basis is refused and one with a lawful-basis code is accepted; retention holds reported by fiduciary and processor; a failed dispatch yields a signed `DISPATCH_FAILED`; CM exit with `TRANSFERRED` and a successor that verifies and imports the bundle; a guardian consent with verification, and an `ERASURE` request at the fiduciary.
-* **Reports** use PASS, FAIL, NOT-TESTABLE-EXTERNALLY, NOT-COVERED-YET. Never an overall "compliant" score.
+* **Scenarios for the newer flows:** withdrawal at the fiduciary (fiduciary stops first; CM-A signs; a request from a fiduciary not named in the artefact is refused; a race at both ends yields one event; CM-A unreachable leaves the fiduciary stopped, with its signed request and CM-B's failure statement as the evidence); share between fiduciaries (a call with no live share artefact is refused; the CM never sees the data; withdrawal stops the source); data with no basis is refused and one with a lawful-basis code is accepted; retention holds reported by fiduciary and processor; a failed dispatch yields a signed `DISPATCH_FAILED`; CM exit with `TRANSFERRED` and a successor that verifies and imports the bundle; a guardian consent with verification, and an `ERASURE` request at the fiduciary.
+* **Reports** use PASS, FAIL, NOT-TESTABLE-EXTERNALLY, NOT-COVERED-YET. Never an overall "compliant" score. A claim is made by tier: Core, and each extension pack the implementation supports.
 * A pass says nothing about whether data was actually erased.
 
 ## 10. Vendor neutrality (D4) in the design
@@ -589,24 +621,60 @@ Reused unchanged: partner registry model, signed messages, both lanes, receiver-
 * Separate **registry operator** from **code owner**, or state who signs.
 * Withdrawal clause remains: when the Board publishes official standards, this profile is withdrawn in its favour.
 
-Governance principles (contribution policy, maintainers from more than one organisation, naming) are in the [Whitepaper](WHITEPAPER.md), section 9.
+Governance principles: an open licence is necessary but not enough, so the project adds a published protocol, a contribution policy with maintainers from more than one organisation, a naming rule that separates the product from the profile, and a registry operator that is separate from the code owner or states plainly who signs.
 
-## 11. Repository layout
+## 11. The published package
 
-| Item | Content |
+The specification is published as one package, so that an implementer has everything needed to build and to test.
+
+| Part | Content |
 |---|---|
-| `spec/` | Architecture and flows as services over DX; service bindings (full payloads per service); the data-leg part; the rights and renewal part (RGT-*); roles and registry parts; erasure and relay including the return paths; security |
-| `profile/` | Service contracts, role packs, registry entry schema, data-contract template |
-| `schemas/` | Envelope, `subject_ref`, registry entry, data-contract template, rights record, `acted_by`, and the signed records |
-| `conformance/` | Artefact vectors and behaviour scenarios |
-| `demo/ref` | Source of role-application logic |
-| `requirements.json`, `TRACEABILITY.md` | Requirement register and its test mapping |
+| **Specification text** | Architecture and flows; the Core and the five extension packs; the requirement register, with the tier of each requirement, and a table that maps each requirement to the schema rule and the test that exercises it. The role and registry requirement families (ROL, REG) are specified in this document and are not yet in the specification text |
+| **OpenAPI descriptions** | The REST binding: the Core operations, and the pack operations |
+| **JSON Schemas** | The signed records and message bodies, the basis reference, the data contract, `acted_by`, the rights record, the notice, the audit bundle, the principal export and the rest (32 in all) |
+| **Examples** | Valid and invalid examples of each schema |
+| **Conformance** | The offline verifier, bundle vectors and peer-level vectors, and a runner that reports by tier |
+| **Reference demo** | The multi-party reference implementation and its 22 asserted scenarios |
+| **Tools** | Generation of examples and the requirement register, schema validation, traceability |
+| **Profile** | Service contracts, role packs, registry entry schema and data-contract template (planned) |
+| **Working lists** | The register of what remains, and the decisions still open |
 
 ## 12. Summary
-The system is a network of role-locked nodes, any implementation that passes the conformance vectors (TSI DX Node is the reference), whose trust and channels come from a signed registry. CMs carry consent, never data; fiduciaries and processors carry data under a consent reference that uses an opaque subject id, never the handle. Sync serves answers needed now; async serves durable, ordered delivery. Evidence is signed JWS verifiable offline, and the same scenarios run on simulated and real nodes. The weave points are the profile, the registry, the role lock and the artefact layer.
+The system is a network of role-locked nodes, any implementation that passes the conformance vectors (TSI DX Node is the reference), whose trust and channels come from a signed registry. CMs carry consent, never data; fiduciaries and processors carry data under a consent reference that uses an opaque subject id, never the handle. Sync serves answers needed now; async serves durable, ordered delivery. Evidence is signed JWS verifiable offline, and the same scenarios run on simulated and real nodes. The specification is a Core plus optional extension packs, so a party can conform to the Core and add the packs it needs. The weave points are the profile, the registry, the role lock and the artefact layer.
 
 ## 13. Scope limits
 
 * **Consent gate.** The node never judges consent. DX Node's consent channel only checks that a consent message is well formed. It does not decide whether a consent is valid or whether data may be processed; that is the receiving application's job. In this design, stopping processing on a directive is the **processor application's** duty (DL-004).
 * Sector-specific Consent Managers are not addressed.
 * **Outside the protocol.** Breach intimation (Rule 7), transfer outside India (Rule 15), a CM's audit reporting and disclosures to the Board (Part B items 11 and 12), the 48-hour warning before inactivity erasure (Rule 8(2)), and the migration of consents given before the network joined. The protocol carries evidence that relates to these where a flow above needs it, and no more.
+
+## Appendix A. Requirements cited in this document
+
+The requirements below are cited above but defined where the wire contract is specified. Each is stated here in one line so that this document can be read on its own.
+
+| Id | Requirement |
+|---|---|
+| BLD-001 | Cross-CM payloads carry only opaque tokens, purpose codes, notice hashes and artefact identifiers |
+| BLD-002 | A CM does not inspect, parse, store or log raw personal data in transit |
+| BLD-003 | Personal data moves between principal and fiduciary and between fiduciary and processor, never through a CM (4.3) |
+| DIR-005 | Peers refuse to route to a CM whose status is `SUSPENDED` or `REVOKED`, or that is absent from the trusted registry (`ERR_CM_NOT_REGISTERED`); a `RETIRED` entry is handled by CON-005 |
+| DIR-007 | A CM that must reach another CM known only by `cm_id` (for example the intermediary named in a PCA) looks it up in a verified registry snapshot, performs the directory checks for the domain it finds, and confirms the `cm_id` matches |
+| DIR-008 | A directory entry lists the extension packs the CM supports; absent or empty means Core only (4.3) |
+| EVT-002 | A message may carry `chain_head`, the sequence and hash of the sender's latest event for the artefact. Receivers accept it and may ignore it; a verifier that holds the chain rejects a head that does not match |
+| EXT-001 | A sender never sends a pack's message to a peer that does not list the pack |
+| EXT-004 | Core and each pack are versioned separately (`name/major`); a minor revision adds optional fields only; a sender never sends a field newer than the minor the peer lists |
+| FAN-003 | If a processor is unreachable, the fiduciary retries with backoff and then must not report `COMPLETED_FULL`: it reports the processor as unconfirmed and escalates |
+| FAN-004 | Push mode: the fiduciary sends the directive to the processor (`POST <processor_base>/erasure`) and the processor answers 200 with a signed acknowledgement |
+| FAN-005 | The acknowledgement is signed (`typ dpdp-ack+jwt`) and names the processor, the erasure request and the artefact; the processor publishes its key set |
+| FAN-006 | Pull mode: a fiduciary may offer a processor a queue of pending directives, each of which stays until acknowledged; the queue authenticates the processor and returns only its items |
+| FAN-007 | A pull-mode processor acknowledges each item it has deleted with a signed acknowledgement; the fiduciary verifies it, matches it to the item and lists it in the receipt |
+| FLO-001 | The fiduciary stores the `artefact_id` and the opaque subject token bound to its customer record |
+| FLO-003 | CM-A resolves the intermediary CM named in the request through the registry, refuses a `callback_url` that is not on that CM's domain, and sends directives only to the resolved CM, never to a URL taken from a request |
+| PRI-002 | A CM has no access to the personal data content held by fiduciaries; protocol messages carry only opaque identifiers, purpose codes and hashes |
+| SEC-001 | Calls between parties use TLS 1.2 or later with mutual authentication; the certificate binding is SEC-006 |
+| SEC-003 | Directory and consent endpoints do not reveal whether a handle exists before the principal's authenticated challenge |
+| SEC-004 | A CM that suspects a key is compromised stops signing with it, publishes it as compromised with the earliest time it may have been exposed, and re-issues affected artefacts; a verifier rejects a signature made with it unless a relay attestation under another key places the artefact before that time |
+| SEC-005 | A CM acting as CM-B keeps the handle and request bodies only while it resolves and relays; afterwards it keeps identifiers, hashes, its own timestamps and the attestations it signed |
+| SEC-006 | A CM's certificate carries exactly one subject alternative name `urn:dpdp:cm:<cm_id>` that matches an `ACTIVE` registry entry, and an artefact the sender signs itself has an `iss` host equal to that entry's domain |
+| SIG-004 | Verifiers enforce `nbf`, `exp` and `iat` with at most 300 seconds of skew and reject a replayed `jti`; a record whose last event is `WITHDRAWN` or `EXPIRED` is evaluated at its last event that is not `EXPIRED` |
+| SIG-005 | Keys are published at the CM's key-set address; a retiring key stays published for at least 24 hours after its replacement is in use; a compromised key is handled under SEC-004; verifiers do not cache a key set for more than an hour and refetch once on an unknown key id |

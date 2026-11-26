@@ -152,6 +152,22 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 | S13 | Delay attribution | Relay attestation and timeline pin the delay on the failing hop | RLY-001..003 |
 | S14 | Offline audit | Export bundle; verifier replays chain; tamper detected | conformance |
 | S15 | Pull-mode processor | (needs new demo step, see 13) | FAN-006..008 |
+| S16 | Notice and withdrawal link | A notice whose link was swapped after hashing is refused; the PCA carries the fiduciary's link | NTC-001, NTC-002 |
+| S17 | Withdrawal at the fiduciary's portal | The fiduciary stops first; CM-A signs; four hops attested; the same request twice is one event; a widening request is refused | WFD-001..006 |
+| S18 | Failed dispatch | CM-B cannot reach the fiduciary and returns a signed `DISPATCH_FAILED`; CM-A records `ESCALATED` | RLY-004, RLY-005 |
+| S19 | Expiry | The fiduciary stops at `exp` before any event reaches it; CM-A refuses to sign `EXPIRED` early; the receipt (trigger `EXPIRY`) binds to the event | EXP-001..004 |
+| S20 | An unsupported extension | A message for a pack the receiver does not advertise is refused with 501, never ignored | EXT-001, EXT-002, DIR-008 |
+| S21 | The data leg | A processor refuses no basis, a purpose outside its contract, and the handle as the subject | DL-001..003 |
+| S22 | Retention holds | Fiduciary and processor report `MIN_RETENTION_LOGS`; the verifier checks the receipt includes the processor's hold | RET-001, RET-002 |
+| S23 | CM exit routing | A `RETIRING` CM is served, a `RETIRED` one routes to its successor, `SUSPENDED` is never followed; the bundle verifies offline | CON-001, CON-002, CON-005 |
+| S24 | Representation (pack) | A nominee withdraws; a guardian without verification is refused | REP-001..003 |
+| S25 | Lawful basis and direct consent (pack) | A consent with no CM, signed by the fiduciary; a lawful-basis data message accepted by one processor and refused by one that lacks the pack | LBS-001..005, DL-008 |
+| S26 | Renewal and purpose served (pack) | A renewal supersedes the old PCA; another principal's artefact cannot be renewed; a served purpose is erased on the fiduciary's initiative | LCY-001..006 |
+| S27 | Rights and grievance (pack) | A chained grievance; a reopened record refused; a correction on the data leg; the principal export | RGT-001..008, REC-001, REC-002 |
+| S28 | Sharing between fiduciaries (pack) | One PCA names source and transferee; the source sends data directly and relays a signed notice; a stranger is refused | SHR-001..005 |
+| S29 | Moving to another CM (pack) | `TRANSFERRED`, a chunked hand-over verified before import, the successor's events chaining from it | LCY-007..010 |
+
+*S16 to S29 correspond to steps of the current demo and are derivable from them; S24 to S29 exercise extension packs and need a world whose actors advertise them.*
 
 * **SIM-042** Each scenario has: a plain-language goal, the cast, the steps, **expected outcome**, and a "what to notice" box. After a run the UI shows PASS/FAIL against the scenario's expectations (Explore mode: informational; Verify mode: the report).
 
@@ -189,12 +205,12 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 * **SIM-073** Export also offers: the trace as Mermaid sequence-diagram text, and a single-page HTML snapshot for sharing.
 
 ### 7.9 Requirement coverage panel
-* **SIM-080** A panel lists the 48 requirement IDs; each is marked `exercised in this run`, `exercised, refused as expected`, `not exercised`, or `not simulated` (for example SEC-001). Clicking opens the spec text.
-* **SIM-081** This panel is the seed of the Verify-mode report. It never uses the words "compliant" or "certified".
+* **SIM-080** A panel lists the requirement IDs of `spec/requirements.json` (122 at the time of writing), grouped by tier: Core, and each extension pack (`representation/1`, `lawful-basis/1`, `lifecycle/1`, `rights-grievance/1`, `fiduciary-sharing/1`). Each is marked `exercised in this run`, `exercised, refused as expected`, `not exercised`, or `not simulated` (for example SEC-001). Clicking opens the spec text.
+* **SIM-081** This panel is the seed of the Verify-mode report. It never uses the words "compliant" or "certified". A result is reported by tier, as `conformance/run.py` does: `core: PASS; lifecycle/1: PASS; packs not exercised: ...`. A system under test is judged on Core and on the packs it advertises in its directory entry, and never on a pack it does not advertise.
 
 ### 7.10 Verify mode (phase 4, outline)
 * **SIM-090** Same scenarios, with the SUT in a chosen role; the runner asserts the scenario's expectations on the SUT's responses, outbound calls and audit bundle.
-* **SIM-091** Output: JSON + HTML report with per-requirement `PASS / FAIL / NOT TESTED`, evidence (message, rule), suite and spec versions, and the disclaimer "test result against a test trust root; not a certificate or compliance claim".
+* **SIM-091** Output: JSON + HTML report with per-requirement `PASS / FAIL / NOT TESTED` and a result for Core and for each pack, evidence (message, rule), suite and spec versions, and the disclaimer "test result against a test trust root; not a certificate or compliance claim".
 * **SIM-092** CLI: `python3 simulator/run.py --scenario S04 --sut-url ... --role processor --out report/`; usable in CI.
 
 ### 7.11 Non-functional

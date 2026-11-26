@@ -109,7 +109,7 @@
   "section": "3.3",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 74,
-  "text": "Out-of-Band Data Exchange:** Where service delivery requires transferring actual personal data (e.g., KYC attributes or booking records), that transfer MUST occur out-of-band directly between the Data Principal (or verified data source) and the Data Fiduciary over end-to-end encrypted channels"
+  "text": "Personal Data Stays Off the Consent Manager Channel:** Where service delivery requires transferring actual personal data (for example KYC attributes or booking records), that transfer MUST occur outside the Consent Manager channel: between the Data Principal (or a verified data source) and the Data Fiduciary, and between the Data Fiduciary and its Data Processors under Section 3.6, over encrypted channels. It MUST NOT pass through, or be stored at, a Consent Manager (DL-001)"
  },
  {
   "id": "DIR-008",

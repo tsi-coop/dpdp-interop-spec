@@ -20,7 +20,7 @@ A **protocol gap** is a flow, message or rule the wire protocol does not define.
 
 ### Protocol gaps (specification work)
 
-> **Whitepaper and system design status.** From 26 November 2026 both documents are written as if the protocol gaps below are implemented: the whitepaper in §5.1 to 5.4, the system design in 4.3 to 4.11, 6.3 to 6.7 and 6.10. The system design names proposed requirement families for them (NTC, WFD, SHR, TRG, RET, REC, CON, DL-008, RGT-008, RLY-004, RLY-005) and new services in 6.7. **Nothing is in `spec/`, `schemas/`, `openapi/`, the demo or the conformance vectors yet.** During implementation, use this file to close each gap, then reconcile the spec, vectors and both documents.
+> **Whitepaper and system design status.** Reconciled with the specification on 26 November 2026 (see the reconciliation record at the end of this file). The protocol gaps below are implemented in `spec/`, `schemas/`, `openapi/`, `conformance/` and the demo, with open items on each row. The node binding in the system design (services, lanes, role lock, registry-derived channels, DX Node) is still ahead of the REST binding that is built; sections A, C and D track it.
 
 > **Tiers.** Set by [`CORE-EXTENSION-SPLIT.md`](CORE-EXTENSION-SPLIT.md): **Core** is needed by every conforming implementation; the named packs are optional, advertised and versioned. **Work order: Core rows first** (DG1, DG8 core part, DG9, DG12, DG2 expiry, DG18 withdrawal link, TM1 to TM6 and EX1 to EX5 below), then packs one at a time.
 
@@ -116,7 +116,7 @@ The system design (section 8, and whitepaper section 6) says DX Node provides al
 | B1 | The specification defines the **data leg** (`DL-001` to `DL-006`), **roles** (`ROL`) and the **registry** (`REG`) as numbered requirements (WP 2, WP 5.3 / SD 4.5, SD 6.5, SD 6.6) | Spec v0.1 is a REST protocol between CMs with 48 requirements. No DL, ROL or REG. `BLD-003` still says real data moves out of band | Write the parts; reconcile `BLD-003`; rebuild `requirements.json` and `TRACEABILITY.md` **Update 26 Nov 2026:** the data leg is now in spec 3.6 (DL-001 to DL-007, `data-ref`, `data-contract`) and DL-008 in `lawful-basis/1`. **Still missing:** ROL (roles and the role lock) and REG (registry entries carrying role). These are Core work not covered by any DG row. |
 | B2 | A **profile** (service catalogue, role packs, registry entry schema, data-contract template) is published (WP 2, SD 6.6) | Does not exist (`openapi/` is the REST description) | Draft `profile/`; decide its home (this repo, CC-BY, is the working assumption) |
 | B3 | The **node-to-node protocol** is published as a document with test vectors (SD 8, WP 9) | Only in DX Node's architecture doc | Write it (E14); add vectors |
-| B4 | Flows use the **request, acknowledge, callback** pattern with no callback URLs in payloads (WP 5.1, SD 6.7) | Spec 05 still uses `callback_url` | Rewrite spec 05 |
+| B4 | Flows use the **request, acknowledge, callback** pattern with no callback URLs in payloads (WP 5.1, SD 6.7) | Spec 05 still uses `callback_url` | Rewrite spec 05 **Resolved 26 Nov 2026 by documenting both bindings:** the REST binding keeps `callback_url`, checked against the intermediary CM's domain (FLO-003); the node binding returns the decision on the channel. SD 6.7 maps every node service to its REST operation and SD 6.3.1 states the choice. |
 | B5 | **[DG9]** **Relay attestation** also covers the receipt return path and the consent delivery path (WP 5.1, WP 5.2, SV) | Only the erasure directive is attested | Specify, add vectors |
 | B6 | **[DG7]** **Direct consent** (a principal with no handle): the fiduciary mints the subject id and the same erasure path applies (WP 5.3 / SD 4.5) | Not specified; how the fiduciary evidences such consent is undecided | Decide and specify |
 | B7 | **SEC-001 TLS and mTLS** is tested in the suite (SV) | Not exercised; the demo uses plain HTTP | Add a transport scenario |
@@ -125,7 +125,7 @@ The system design (section 8, and whitepaper section 6) says DX Node provides al
 | B10 | **Revoked CM** rejected at request time (SV) | Suspended and unregistered are tested; revoked is not | Add to demo and vectors |
 | B11 | **Pull mode** live check; **retry timing** check (SV) | Examples only; timing not asserted | Add scenarios |
 | B12 | **Two fiduciaries on one principal** (SV, WP 10) | Argued on paper, not shown | Add demo step and scenario |
-| B13 | The repo counts in the old section 6 and 14 (48 requirements, 15 schemas, 24 vectors) | Stale once B1 lands | Re-count at release. The whitepaper no longer states numbers |
+| B13 | The repo counts in the old section 6 and 14 (48 requirements, 15 schemas, 24 vectors) | Stale once B1 lands | Re-count at release. The whitepaper no longer states numbers **Update:** the system design and README now quote the current counts (122 requirements, 32 schemas, 197 vectors, 22 demo steps). Re-count at release. |
 | B14 | **CI** runs the checks on GitHub (README) | Workflow written, never run | Run it; fix |
 | B15 | The existing checks (`conformance/run.py`, `tools/validate.py`, `demo/run_demo.py`) pass | **Not run for the whitepaper** | Run all three and record the result |
 | B16 | `demo/` and `openapi/` fate once the profile is agreed (old open question 9) | Undecided. The whitepaper says the demo supplies role-application logic | Decide; update section 6 |
@@ -291,3 +291,29 @@ Figure `fig-phases.svg` still shows this order and is referenced by neither docu
 
 - [ ] Whitepaper: sharpen the answer to "who runs the registry" (DIR-006).
 - [ ] Re-derive the requirement-prefix table (BLD, ENU, FLO, STA, EVT meanings were inferred from section titles) from the spec text.
+
+## L. Reconciliation record (26 November 2026)
+
+The whitepaper (WP), system design (SD), Simulator and Verifier specification (SV), READMEs, lessons and video source references were brought into line with what was built.
+
+**Changed to match the built protocol.**
+- **Structure.** The Core and the five extension packs, advertised in the directory entry and marked by `DPDP-Extension` (WP 1, 2; SD 0, 4.3). The REST and node bindings and the mapping table between them (SD 0, 6.7).
+- **Requirement identifiers.** SD 4.7 to 4.11 rewritten with the built IDs: expiry EXP, renewal and move LCY, representation REP, lawful basis LBS and DL-008, rights RGT and REC, sharing SHR. The design's earlier RGT-001 to RGT-008, CON-003 and CON-004 no longer exist under those meanings.
+- **Withdrawal at the fiduciary (SD 4.8).** CM-B answers after CM-A accepts, not at once; there is no `CM_RECORD_PENDING` receipt (a receipt is keyed by the directive's `erasure_request_id`), so the evidence is the signed request, the stop record and the failure statement; receipts report three times.
+- **Sharing (SD 4.9).** `data_fiduciary` is the transferee and `share.source` the source; a delivery form with no `request_id` for the source; no fiduciary registry, so SHR-002 names the sender and receiver in the artefact; `fiduciary_role` on receipts.
+- **Triggers and failure evidence (SD 4.10).** Core `WITHDRAWAL` and receipt-only `EXPIRY`; `PURPOSE_SERVED` and `PRINCIPAL_ERASURE_REQUEST` belong to packs; RLY-004 covers seven hops; RLY-005 reason codes and the statement returned in the failing response.
+- **Notice (SD 4.3, WP 5.1).** A document that travels in the request, hashed over RFC 8785; Core carries the withdrawal link only; the rights and complaint links are RGT-008.
+- **Exit (SD 4.11, WP 5.4).** Registry statuses `ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED`, `RETIRED`; peers follow `successor_cm_id`; no registry rebinding of the handle; `bundle_sha256` only in the transfer.
+- **Errors, security, conformance (SD 6.10, 6.12, 9).** The closed REST error set and how the node codes map; SEC-004 to SEC-006 and the equivocation statement; reports by tier.
+- **Spec text.** `BLD-003` rewritten to agree with the data leg; front matter, conventions (2.3) and the table of contents cover the packs.
+- **Counts and references.** README, demo README, SD, SV, lessons and the video source references quote current counts and demo step numbers.
+- **Self-contained.** The whitepaper and the system design contain no hyperlinks, file paths or "see the other document" hand-offs, because they are read as PDFs. Where a pointer carried content, the content is now in the text: the DX Node capabilities and the simulator scenarios in the whitepaper; the lawful-basis, legal-hold and inactivity codes, the pack requirements (EXP, LCY, REP, LBS, RGT, REC) and Appendix A (24 base requirements) in the system design. Keep it so: do not add links or paths to either document.
+- **Rebuilt.** `docs/WHITEPAPER.pdf` and `docs/SYSTEM-DESIGN.pdf`.
+
+**Differences that remain on purpose.**
+- The SD's node binding (envelope, lanes, role lock, registry entry with node and transport keys, DX Node capabilities) describes the design that is not built. The REST binding is what the demo and vectors exercise. Rows A1 to A18, C1 to C7 and D track the difference.
+- ROL and REG are described in the SD and the WP and are not in `spec/` (B1).
+- The WP claims about the role lock (a CM node refused when it tries to create a data contract) depend on DX Node (A2); the demo shows data-blindness by other checks.
+- The diagrams (`docs/diagrams/`) show the Core flows and were not changed; they do not show the packs.
+- Video narration and the rendered videos were not changed.
+- Statutory points remain **[LEGAL-REVIEW]**, and the Act itself is still unverified.

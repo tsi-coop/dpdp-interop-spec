@@ -59,7 +59,7 @@
 
 **Narration / subtitles:** How it works: federated, not a central hub. This shape is our proposal; the Act and Rules do not require it. The person's Consent Manager holds their consent record. The Consent Manager the enterprise connects to only passes messages along, in one hop, after finding the other through a shared public directory. The enterprise integrates once.
 
-**Backed by:** spec/03 §3.1, §3.1.1 (DIR-001..007, FLO-003, RLY-001..003); demo step 9
+**Backed by:** spec/03 §3.1, §3.1.1 (DIR-001..007, FLO-003, RLY-001..005); demo step 18
 
 ## 6. Steps 1-2: the hotel's notice, then a handle (113-135s) [3. How it works]
 
@@ -89,13 +89,13 @@
 
 **Narration / subtitles:** Nidhi CM issues a signed consent artefact: an ID, an opaque token instead of Rohan's identity, which purposes were granted, and the notice fingerprint. Kaveri CM verifies the signature and passes it to the hotel, which stores the artefact ID and token with its record.
 
-**Backed by:** spec/04 STA-001, SIG-*; spec/05 §5.2, FLO-001; examples/pca-payload.json; demo step 10
+**Backed by:** spec/04 STA-001, SIG-*; spec/05 §5.2, FLO-001; examples/pca-payload.json; demo step 19
 
 ## 11. Steps 8-10: withdrawal and routing (211-231s) [3. How it works]
 
 **Narration / subtitles:** Two weeks later Rohan taps withdraw. Nidhi CM signs a withdrawal event and an erasure request, naming only the artefact, the token and the purposes. Kaveri CM verifies it, adds a signed relay attestation showing when it passed the request on, and routes it to the hotel.
 
-**Backed by:** spec/06 §6.1, §6.5 RLY-001..003; examples/erasure-request.json, relay-attestation.json; demo steps 7 and 11
+**Backed by:** spec/06 §6.1, §6.5 RLY-001..003; examples/erasure-request.json, relay-attestation.json; demo steps 17 and 20
 
 ## 12. Steps 11-12: inside the hotel (231-251s) [3. How it works]
 
@@ -107,7 +107,7 @@
 
 **Narration / subtitles:** Finally the hotel signs an erasure receipt: what was deleted, what is kept under legal hold, and each vendor's acknowledgement. Kaveri CM relays it, Nidhi CM verifies and records it, and Rohan is told. If a vendor never confirmed, the receipt says so instead of claiming full deletion.
 
-**Backed by:** spec/06 §6.4 RCP-001..003; examples/erasure-receipt.json; demo steps 4 and 7
+**Backed by:** spec/06 §6.4 RCP-001..003; examples/erasure-receipt.json; demo steps 4 and 17
 
 ## 14. How it works: private, signed, checkable (272-294s) [3. How it works]
 
@@ -125,7 +125,7 @@
 
 **Narration / subtitles:** And don't take our word for it. The repository ships a runnable demo: three Consent Managers, one enterprise connected to only one, and two vendors. It runs consent and deletion, and an offline checker replays the audit trail. Tampering is caught.
 
-**Backed by:** demo/run_demo.py (11 steps, all asserted); conformance/run.py (24 vectors)
+**Backed by:** demo/run_demo.py (22 steps, all asserted); conformance/run.py (197 vectors)
 
 ## 17. Lessons from UPI and Account Aggregators (331-353s) [5. Lessons from UPI and AA]
 

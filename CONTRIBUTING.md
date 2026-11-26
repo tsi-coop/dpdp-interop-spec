@@ -28,6 +28,8 @@ See the Status & Scope Note in the [README](README.md). We would much rather be 
 ## Rules of thumb for changes
 
 * **Informative text** (rationale, notes) must not use RFC 2119 keywords. **Normative requirements** carry an ID such as `SIG-003`.
+* **Core or pack.** A requirement is Core unless its line carries `{pack:<name>/<major>}`, which puts it in that extension pack (`spec/10` to `spec/14`). Core must never name or depend on a pack (EXT-003); `tools/extract_requirements.py` fails if a Core requirement names one. A new optional capability is a pack, not a Core change.
+* **A change to a message is a change to four things.** The schema, the spec text, a valid and an invalid vector (or a peer vector for a rule about a peer), and, where a flow is involved, a demo step. A requirement is not closed until all exist; `tools/traceability.json` records which test exercises each requirement.
 * Do not assert that the Act or Rules require, forbid or endorse something unless you can quote the provision. If you cannot, phrase it as the author's reading or as an open question.
 * Do not claim any implementation complies with the Act or Rules, and do not claim conformance for any implementation unless it has been run against `conformance/`.
 * After changing `spec/`, regenerate and check:

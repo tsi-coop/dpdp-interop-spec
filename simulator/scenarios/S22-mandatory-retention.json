@@ -1,0 +1,99 @@
+{
+  "id": "S22",
+  "title": "Mandatory retention",
+  "goal": "Both the fiduciary and a processor must keep logs for a year even after erasure. See each report its own hold, and the receipt include both.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "RET-001",
+    "RET-002",
+    "RET-003",
+    "HLD-002"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "holds",
+      "title": "Erase, and read the holds",
+      "narrate": "A withdrawal, then the receipt and the CRM's signed acknowledgement.",
+      "notice": "The processor reports its own hold in its own signed acknowledgement; the fiduciary's receipt must include it.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 15,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        },
+        {
+          "act": "set",
+          "as": "crm_ack",
+          "expr": "decode([a.ack_jws for a in decode(b.receipts[-1]).processor_acks if a.processor_id == 'proc_crm_01'][0])"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the CRM reports its own access logs in its signed acknowledgement",
+          "check": "[(h.data_category, h.legal_basis_code) for h in crm_ack.retained_under_legal_hold] == [('ACCESS_LOGS', 'MIN_RETENTION_LOGS')]",
+          "req": [
+            "RET-002"
+          ]
+        },
+        {
+          "msg": "the fiduciary reports its traffic logs, and the receipt includes the processor's hold",
+          "check": "{h.data_category for h in decode(b.receipts[-1]).retained_under_legal_hold} >= {'TRAFFIC_LOGS', 'ACCESS_LOGS'}",
+          "req": [
+            "RET-001",
+            "RET-002"
+          ]
+        },
+        {
+          "msg": "no hold expires before the erasure completed",
+          "check": "all(h.retain_until >= decode(b.receipts[-1]).completed_at[:10] for h in decode(b.receipts[-1]).retained_under_legal_hold if h.legal_basis_code == 'MIN_RETENTION_LOGS') and v.ok",
+          "req": [
+            "RET-001"
+          ]
+        }
+      ]
+    }
+  ]
+}

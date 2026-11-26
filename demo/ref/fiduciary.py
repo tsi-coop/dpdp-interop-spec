@@ -8,7 +8,8 @@ from common import (App, Signer, ApiError, call, pack_call, resolve_cm, jwks_for
 
 a = main_args([("--domain", {"required": True}), ("--fid", {"required": True}), ("--name", {"required": True}),
                ("--cm-domain", {"required": True}), ("--cm-id", {"required": True}),
-               ("--processor", {"action": "append", "default": [], "help": "id=https://host"})])
+               ("--processor", {"action": "append", "default": [], "help": "id=https://host"}),
+               ("--pull-processor", {"action": "append", "default": [], "help": "processor id served by a pull queue (FAN-006) instead of push"})])
 sg, app = Signer("fiduciary"), App("fiduciary", a.port)
 app.extensions = a.extension
 PROCS = dict(p.split("=", 1) for p in a.processor)
@@ -16,9 +17,19 @@ NOTICE_DOC = {"notice_id": "ntc_checkin_v2_en", "language": "en", "withdrawal_ur
               "rights_url": f"https://{a.domain}/privacy/rights", "complaint_url": f"https://{a.domain}/privacy/complaint",   # RGT-008
               "text": "Deccan Grand Hotels check-in privacy notice v2 (en)"}
 NOTICE = {"notice_id": NOTICE_DOC["notice_id"], "notice_sha256": hashlib.sha256(V.jcs(NOTICE_DOC)).hexdigest(), "document": NOTICE_DOC}
+HOLD_TABLE = {"TAX_GST_INVOICE": ("IN_CGST_ACT_2017_SEC_36", "2033-03-31"), "KYC_RECORDS": ("IN_PMLA_2002_SEC_12", "2033-03-31"), "LOAN_ACCOUNT_BOOKS": ("IN_IT_ACT_1961_SEC_44AA", "2033-03-31"),   # spec 08 ENU-001, illustrative
+              "CLINICAL_RECORD": ("ILLUSTRATIVE_CLINICAL_RECORD_RETENTION", "2036-03-31"), "ACADEMIC_RECORD": ("ILLUSTRATIVE_ACADEMIC_RECORD_RETENTION", "2036-03-31")}   # placeholders: no statute is asserted for these two
+DEFAULT_PURPOSES = [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation", "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "required": True},
+                    {"purpose_code": "LOYALTY_MARKETING", "description": "Promotional offers and loyalty program updates", "data_categories": ["EMAIL", "CONTACT_NUMBER"], "required": False}]
+def notice_for(profile):
+    """The hotel's notice by default; a simulator industry profile may name another text. The link is always the fiduciary's own (NTC-001)."""
+    doc = dict(NOTICE_DOC)
+    if profile and profile.get("notice_text"): doc.update(text=profile["notice_text"], notice_id=profile.get("notice_id", doc["notice_id"]))
+    return {"notice_id": doc["notice_id"], "notice_sha256": hashlib.sha256(V.jcs(doc)).hexdigest(), "document": doc}
 customers, by_req, by_art, erasures, escalations = {}, {}, {}, {}, []
 shares = {}   # fiduciary-sharing/1, as source: artefact_id -> {"pca": payload, "attestations": [...]}
 RETRIES, BACKOFF = 3, 0.2
+PULL_WAIT = 6.0; queue, pull_acks = {}, {}   # pull mode (FAN-006/007): pending items per processor, accepted acknowledgements
 
 @app.route("GET", "/healthz")
 def _(b, q): return 200, {"ok": True}
@@ -37,14 +48,12 @@ def checkin(b, q):
         cid = uid("cust")
         customers[cid] = {"name": b["name"], "email": b["email"], "phone": b["phone"], "id_ref": b["id_ref"], "loyalty": True,
                           "invoices": [{"no": "INV-1001", "amount": 8400}], "ceased": False, "subject": None, "artefact": None}
-    by_req[rid] = cid
+        if (b.get("profile") or {}).get("records") is not None: customers[cid]["records"] = b["profile"]["records"]   # which statutory-hold categories this customer's records fall under
+    by_req[rid] = cid; prof = b.get("profile") or {}
     req = {"request_id": rid, "handle": b["handle"],
            "data_fiduciary": {"fiduciary_id": a.fid, "name": a.name, "intermediary_cm_id": a.cm_id},
-           "notice": NOTICE, "retention": {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": ["TAX_GST_INVOICE"]},
-           "purposes": [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation",
-                         "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "required": True},
-                        {"purpose_code": "LOYALTY_MARKETING", "description": "Promotional offers and loyalty program updates",
-                         "data_categories": ["EMAIL", "CONTACT_NUMBER"], "required": False}],
+           "notice": notice_for(prof), "retention": prof.get("retention", {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": ["TAX_GST_INVOICE"]}),
+           "purposes": prof.get("purposes", DEFAULT_PURPOSES),
            "callback_url": f"https://{a.domain}/dpdp/v1/consent/artefact"}
     entry, _ = resolve_cm(a.cm_domain)
     if b.get("share"): req["share"] = b["share"]; st, out = pack_call(entry, "fiduciary-sharing/1", "/consent/request", req)   # SHR-001: a pack message
@@ -119,6 +128,16 @@ def artefact(b, q):
 def fan_out(er, pending_ids):
     acks = {}
     for pid in pending_ids:
+        if pid in a.pull_processor:   # FAN-006: queue the directive and wait for the processor's acknowledgement (FAN-007); how long to wait is ours to choose
+            rid = er["erasure_request_id"]; queue.setdefault(pid, {}).setdefault(rid, {"erasure_request_id": rid, "artefact_id": er["artefact_id"], "opaque_subject_token": er["opaque_subject_token"]})
+            for _ in range(int(PULL_WAIT / 0.2)):
+                if (rid, pid) in pull_acks: break
+                time.sleep(0.2)
+            if (rid, pid) in pull_acks: acks[pid] = {"processor_id": pid, "status": "CONFIRMED", "ack_jws": pull_acks[(rid, pid)]}
+            else:
+                acks[pid] = {"processor_id": pid, "status": "UNCONFIRMED"}
+                escalations.append({"t": rfc3339(), "code": "ERR_PROCESSOR_UNREACHABLE", "processor": pid, "erasure_request_id": rid})
+            continue
         for attempt in range(RETRIES):
             try:
                 st, out = call("POST", PROCS[pid] + "/erasure", {"erasure_request_id": er["erasure_request_id"], "artefact_id": er["artefact_id"],
@@ -140,8 +159,8 @@ def issue_receipt(rid):
         raise ApiError(409, "ERR_EVENT_CHAIN_BROKEN", "erasure already finalised")  # RCP-003
     e["acks"].update(fan_out(er, [p for p in PROCS if e["acks"].get(p, {}).get("status") != "CONFIRMED"]))
     acks = [e["acks"][p] for p in PROCS]; unconf = any(x["status"] != "CONFIRMED" for x in acks)
-    holds = [{"data_category": "TAX_GST_INVOICE", "legal_basis_code": "IN_CGST_ACT_2017_SEC_36", "retain_until": "2033-03-31"}] \
-        if c["invoices"] and "TAX_GST_INVOICE" in c.get("holds", []) else []
+    records = c.get("records", ["TAX_GST_INVOICE"] if c["invoices"] else [])   # categories this customer's records fall under
+    holds = [{"data_category": k, "legal_basis_code": HOLD_TABLE[k][0], "retain_until": HOLD_TABLE[k][1]} for k in c.get("holds", []) if k in records and k in HOLD_TABLE]
     holds.append({"data_category": "TRAFFIC_LOGS", "legal_basis_code": "MIN_RETENTION_LOGS",   # RET-001: Rules 6(1)(e), 8(3): logs kept at least a year
                   "retain_until": (datetime.now(timezone.utc) + timedelta(days=366)).strftime("%Y-%m-%d")})
     for x in acks:   # RET-002: the receipt includes every hold a processor reported in its signed ack
@@ -217,20 +236,22 @@ def lifecycle_event(b, q):
 
 @app.route("POST", "/ops/direct-consent")   # extension pack lawful-basis/1 (LBS-001): consent obtained without any Consent Manager
 def direct_consent(b, q):
-    t = now(); aid = "pca_" + str(uuid.uuid4()); sub = "sub_" + uuid.uuid4().hex[:16]; cid = uid("cust")
+    t = now(); aid = "pca_" + str(uuid.uuid4()); sub = "sub_" + uuid.uuid4().hex[:16]; cid = uid("cust"); prof = b.get("profile") or {}
+    dpurposes = [dict({k: v for k, v in x.items() if k != "required"}, lawful_basis="CONSENT", granted=True) for x in prof["purposes"][:1]] if prof.get("purposes") else \
+        [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation", "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "lawful_basis": "CONSENT", "granted": True}]
     art = {"pca_version": "1.0", "artefact_id": aid, "supersedes": None, "iss": f"https://{a.domain}", "jti": str(uuid.uuid4()), "iat": t, "nbf": t, "exp": t + 180 * 86400, "issuer_role": "DF",
            "principal": {"opaque_subject_token": sub}, "data_fiduciary": {"fiduciary_id": a.fid, "name": a.name},
-           "notice": {"notice_id": NOTICE_DOC["notice_id"], "language": NOTICE_DOC["language"], "notice_sha256": NOTICE["notice_sha256"], "withdrawal_url": NOTICE_DOC["withdrawal_url"]},
-           "purposes": [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation", "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "lawful_basis": "CONSENT", "granted": True}],
+           "notice": {"notice_id": notice_for(prof)["notice_id"], "language": NOTICE_DOC["language"], "notice_sha256": notice_for(prof)["notice_sha256"], "withdrawal_url": NOTICE_DOC["withdrawal_url"]},
+           "purposes": dpurposes,
            "retention": {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": []}}
     if V.schema_errors("direct-consent-payload", art): raise ApiError(500, "ERR_INVALID_REQUEST", "internal: direct consent artefact invalid")
     dj = sg.sign(art, "dpdp-direct+jwt")
     ev = {"event_id": uid("evt"), "artefact_id": aid, "type": "GRANTED", "seq": 1, "prev_event_sha256": None, "pca_sha256": sha(dj), "iss": art["iss"], "iat": t, "details": {}}
-    customers[cid] = {"name": b["name"], "email": b["email"], "phone": b["phone"], "invoices": [], "ceased": False, "subject": sub, "artefact": aid, "granted": ["HOSPITALITY_CHECKIN_KYC"],
+    customers[cid] = {"name": b["name"], "email": b["email"], "phone": b["phone"], "invoices": [], "ceased": False, "subject": sub, "artefact": aid, "granted": [dpurposes[0]["purpose_code"]],
                       "holds": [], "exp": art["exp"], "direct": {"jws": dj, "events": [sg.sign(ev, "dpdp-event+jwt")]}}
     by_art[aid] = cid
     for pid, base in PROCS.items():   # LBS-004: the basis is the direct artefact, the subject scheme is FID_ID
-        call("POST", base + "/store", {"dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": aid}, "subject_ref": {"scheme": "FID_ID", "id": sub}, "purpose_code": "HOSPITALITY_CHECKIN_KYC"},
+        call("POST", base + "/store", {"dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": aid}, "subject_ref": {"scheme": "FID_ID", "id": sub}, "purpose_code": dpurposes[0]["purpose_code"]},
                                        "data": {"email": b["email"], "phone": b["phone"]}})
     return 200, {"artefact_id": aid}
 
@@ -370,10 +391,37 @@ def portal_withdraw(b, q):
         escalations.append({"code": "WFD-005", "artefact_id": b["artefact_id"], "note": "withdrawal request could not reach CM-A"})
     return 202, {"request_id": req["request_id"], "status": "ESCALATED" if failed else "PENDING"}
 
+@app.route("GET", "/processor/erasure/pending")   # FAN-006, FAN-008. The demo names the processor in the query; a real queue authenticates it (mutual TLS)
+def pending(b, q):
+    pid = q.get("processor_id", [""])[0]
+    if pid not in a.pull_processor: raise ApiError(403, "ERR_CM_NOT_REGISTERED", "not a pull-mode processor of this fiduciary")
+    items = list(queue.get(pid, {}).values())[:int(q.get("limit", ["100"])[0])]
+    return 200, {"items": items}
+
+@app.route("POST", "/processor/erasure/ack")   # FAN-007: verify, match to a queued item for that processor, then list it in the receipt
+def pull_ack(b, q):
+    ap = peek(b["ack_jws"]); r = V.Res(); V.check_jws(r, "ack", b["ack_jws"], jwks_for_iss(ap.get("iss", "")), "dpdp-ack+jwt")
+    if r.failed_ids() or V.schema_errors("processor-ack", ap): raise ApiError(400, "ERR_INVALID_JWS_SIGNATURE", "the acknowledgement does not verify")
+    pid, rid = ap["processor_id"], ap["erasure_request_id"]
+    if rid not in queue.get(pid, {}): raise ApiError(404, "ERR_INVALID_REQUEST", "no queued item for this processor and request")
+    pull_acks[(rid, pid)] = b["ack_jws"]; queue[pid].pop(rid); return 200, {"accepted": True}
+
 @app.route("POST", "/ops/retry-erasure")
 def retry(b, q):
     if b["erasure_request_id"] not in erasures: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown")
     return 200, {"erasure_status": issue_receipt(b["erasure_request_id"])}
+
+def party_state():
+    """Simulator: what this fiduciary holds. It holds the personal data (it is the one party that may) and copies of the consent artefacts."""
+    return {"role": "Data Fiduciary", "fiduciary_id": a.fid, "name": a.name, "extensions": app.extensions,
+            "holds": {"personal_data (customers)": [{k: v for k, v in c.items() if k in ("name", "email", "phone", "id_ref", "loyalty", "invoices", "shared_data", "denied")} for c in customers.values()],
+                      "consent_artefacts (copies)": [{"artefact_id": c.get("artefact"), "subject_token": c.get("subject"), "granted purposes": c.get("granted"), "processing_ceased": c.get("ceased"),
+                                                      "stopped_at": c.get("stopped_at")} for c in customers.values() if c.get("artefact")],
+                      "erasure_receipts": {k[-6:]: len(v["chain"]) for k, v in erasures.items()},
+                      "relay_attestations_held": sum(len(c.get("relay_attestations", [])) for c in customers.values()) + sum(len(x["attestations"]) for x in shares.values()),
+                      "rights_records": {k[-6:]: len(v["chain"]) for k, v in rights.items()}, "shared_consents_as_source": list(shares), "escalations": escalations},
+            "never_holds": ["the consent handle beyond what the CM channel delivered"]}
+app.state_fn = party_state
 
 @app.route("GET", "/ops/config")
 def _(b, q): return 200, {"cm_domains": [a.cm_domain], "processors": sorted(PROCS)}

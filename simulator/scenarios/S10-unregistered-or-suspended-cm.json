@@ -1,0 +1,108 @@
+{
+  "id": "S10",
+  "title": "Unregistered or suspended Consent Manager",
+  "goal": "Route to a Consent Manager that is not in the registry, then suspend a real one and see it refused at once.",
+  "tags": [
+    "Failure"
+  ],
+  "tier": "core",
+  "requirements": [
+    "DIR-002",
+    "DIR-005",
+    "CON-005"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "ghost",
+      "title": "A Consent Manager that is not registered",
+      "narrate": "A handle at a domain the registry does not list.",
+      "notice": "The registry is a signed snapshot; a domain not in it is not trusted.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request('x@ghostcm.example.in')}",
+          "refuse": "ERR_CM_NOT_REGISTERED",
+          "msg": "an unregistered Consent Manager is refused",
+          "req": [
+            "DIR-005"
+          ],
+          "label": "Test client: unregistered CM"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "suspend",
+      "title": "Nidhi is suspended",
+      "narrate": "The registry marks Nidhi SUSPENDED. The very next request is refused: there is no stale cache to hide behind.",
+      "notice": "Status is checked at request time. Restoring ACTIVE restores service.",
+      "do": [
+        {
+          "act": "registry",
+          "actor": "nidhi",
+          "status": "SUSPENDED"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "refuse": "ERR_CM_NOT_REGISTERED",
+          "msg": "a suspended Consent Manager is refused at request time",
+          "req": [
+            "DIR-005"
+          ],
+          "label": "Test client: request to a suspended CM"
+        },
+        {
+          "act": "registry",
+          "actor": "nidhi",
+          "status": "REVOKED"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "refuse": "ERR_CM_NOT_REGISTERED",
+          "msg": "a revoked Consent Manager is refused",
+          "req": [
+            "DIR-005"
+          ],
+          "label": "Test client: request to a revoked CM"
+        },
+        {
+          "act": "registry",
+          "actor": "nidhi",
+          "status": "ACTIVE"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "accept": true,
+          "msg": "once ACTIVE again, requests are accepted",
+          "label": "Test client: request after restoring ACTIVE"
+        }
+      ],
+      "expect": []
+    }
+  ]
+}

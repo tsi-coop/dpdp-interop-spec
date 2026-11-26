@@ -1,0 +1,103 @@
+{
+  "id": "S18",
+  "title": "Failed dispatch",
+  "goal": "Make the hotel unreachable when the directive arrives and see Kaveri sign a statement of the failure, so it is on record at both ends.",
+  "tags": [
+    "Failure"
+  ],
+  "tier": "core",
+  "requirements": [
+    "RLY-004",
+    "RLY-005"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "down",
+      "title": "The hotel goes down; Asha withdraws",
+      "narrate": "Kaveri cannot deliver the erasure directive.",
+      "notice": "A relay that cannot deliver signs a statement saying so and returns it. Nidhi records the directive as escalated, not delivered.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "down",
+          "actor": "deccan",
+          "down": true
+        },
+        {
+          "act": "http",
+          "as": "w",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "as": "wb",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        },
+        {
+          "act": "down",
+          "actor": "deccan",
+          "down": false
+        }
+      ],
+      "expect": [
+        {
+          "msg": "CM-A records the directive as ESCALATED, not delivered",
+          "check": "wb.body.erasure_status == 'ESCALATED' and w.body.status == 'ESCALATED'",
+          "req": [
+            "RLY-005"
+          ]
+        },
+        {
+          "msg": "CM-B's signed failure statement (attempts, reason, no dispatch time) is in the record",
+          "check": "any(decode(x).hop == 'ERASURE_DIRECTIVE' and decode(x).outcome == 'DISPATCH_FAILED' and decode(x).attempts >= 1 and 'dispatched_at' not in decode(x) for x in b.relay_attestations)",
+          "req": [
+            "RLY-005"
+          ]
+        },
+        {
+          "msg": "the offline verifier accepts the statement as covering the hop",
+          "check": "v.ok and 'RLY-005' in v.ids",
+          "req": [
+            "RLY-004",
+            "RLY-005"
+          ]
+        }
+      ]
+    }
+  ]
+}

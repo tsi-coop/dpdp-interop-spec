@@ -1,0 +1,297 @@
+{
+  "id": "S32",
+  "title": "Hospital: sharing records with a diagnostic lab",
+  "goal": "A patient lets the hospital send her records to an external lab. The data goes hospital to lab; the Consent Managers carry only the consent and a metadata notice.",
+  "tags": [
+    "Hospital",
+    "Basics"
+  ],
+  "tier": "fiduciary-sharing/1",
+  "requirements": [
+    "SHR-001",
+    "SHR-002",
+    "SHR-003",
+    "SHR-005",
+    "REC-003"
+  ],
+  "cast": {
+    "principal": "priya",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [],
+    "extra": [
+      "tapti",
+      "eastern"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "The lab asks Priya to let the hospital send her records",
+      "narrate": "The lab (the transferee) asks for consent to receive data from the hospital (the source). Priya approves at the Consent Manager.",
+      "notice": "One PCA names both parties. It reaches the transferee through its Consent Manager and the source through its own, so the source learns of it without a request of its own.",
+      "do": [
+        {
+          "act": "set",
+          "as": "SHARE",
+          "expr": "{'source_fiduciary_id': F.fid, 'source_name': F.name, 'source_intermediary_cm_id': 'IN-DPB-CM-0029'}"
+        },
+        {
+          "act": "set",
+          "as": "TP",
+          "expr": "PROFILE_T"
+        },
+        {
+          "act": "http",
+          "as": "rq",
+          "actor": "eastern",
+          "method": "POST",
+          "path": "/ops/checkin",
+          "body": "${dict(PEOPLE.priya, handle='priya@nidhicm.example.in', share=SHARE, profile=PROFILE_T)}",
+          "label": "The lab: ask for consent to share"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/pending",
+          "until": "'${rq.body.request_id}' in r",
+          "quiet": true
+        },
+        {
+          "act": "http",
+          "as": "rs",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/respond",
+          "body": {
+            "request_id": "${rq.body.request_id}",
+            "grants": {
+              "LAB_RESEARCH": false
+            }
+          },
+          "label": "Principal's app: approve sharing"
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${rs.body.artefact_id}",
+          "fiduciaries": [
+            "eastern",
+            "deccan"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "msg": "one PCA names the transferee that asked and the source that holds the data",
+          "check": "decode(b0.pca_jws).data_fiduciary.fiduciary_id == T.fid and decode(b0.pca_jws).share.source.fiduciary_id == F.fid",
+          "req": [
+            "SHR-001"
+          ]
+        },
+        {
+          "msg": "only the granted purposes are marked granted",
+          "check": "[p.granted for p in decode(b0.pca_jws).purposes] == [True, False]",
+          "req": [
+            "SHR-001",
+            "FLO-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "The hospital sends the data directly",
+      "narrate": "The hospital sends the data to The lab and tells the Consent Manager only that it did, in a signed notice with no content.",
+      "notice": "The Consent Managers carry the consent and the notice. The data goes source to transferee.",
+      "do": [
+        {
+          "act": "http",
+          "as": "sd",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/share-send",
+          "body": {
+            "artefact_id": "${rs.body.artefact_id}",
+            "transferee_base": "https://${T.domain}/dpdp/v1",
+            "data": {
+              "surname": "Nair",
+              "order_ref": "ORD-REF-5521"
+            }
+          },
+          "label": "The hospital: send data to the transferee"
+        },
+        {
+          "act": "state",
+          "as": "east",
+          "actor": "eastern"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sk",
+          "actor": "kaveri"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the data reached the transferee and the sharing notice was recorded",
+          "check": "sd.status == 200 and sd.body.notice == 'RECORDED' and any('shared_data' in c for c in east.holds['personal_data (customers)'])",
+          "req": [
+            "SHR-002",
+            "SHR-005"
+          ]
+        },
+        {
+          "msg": "the Consent Managers hold none of the shared data",
+          "check": "contains_pii([sn, sk]) == []",
+          "req": [
+            "SHR-003"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stranger",
+      "title": "A stranger tries to send data",
+      "narrate": "A message arrives at the transferee from a party the artefact does not name.",
+      "notice": "The transferee accepts data only from the source named in a live artefact.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "eastern",
+          "method": "POST",
+          "path": "/dpdp/v1/data",
+          "body": {
+            "sender_fiduciary_id": "IN-DF-OTHER-0001",
+            "data": {
+              "surname": "x"
+            },
+            "dpdp_ref": {
+              "basis": {
+                "type": "CONSENT",
+                "artefact_id": "${rs.body.artefact_id}"
+              },
+              "subject_ref": {
+                "scheme": "CM_TOKEN",
+                "id": "${decode(b0.pca_jws).principal.opaque_subject_token}"
+              },
+              "purpose_code": "X_UNKNOWN"
+            }
+          },
+          "refuse": "ERR_INVALID_REQUEST",
+          "msg": "data from a party the artefact does not name is refused",
+          "req": [
+            "SHR-002"
+          ],
+          "label": "Test client: a stranger sends data"
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${rs.body.artefact_id}",
+          "fiduciaries": [
+            "eastern",
+            "deccan"
+          ]
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the artefact, both deliveries and the sharing notice verify offline together",
+          "check": "len(b.share_notices) == 1 and v.ok and {'SHR-001', 'SHR-005'} <= set(v.ids) and hops(b.relay_attestations) == ['CONSENT_DELIVERY', 'SHARE_NOTICE']",
+          "req": [
+            "SHR-001",
+            "SHR-005",
+            "REC-003",
+            "RLY-004"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "CLINICAL_TREATMENT",
+        "description": "Registration, treatment and care coordination",
+        "data_categories": [
+          "GOVERNMENT_ID_REF",
+          "CONTACT_NUMBER",
+          "HEALTH_RECORD"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "RESEARCH_PARTICIPATION",
+        "description": "De-identified clinical research",
+        "data_categories": [
+          "HEALTH_RECORD"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "CLINICAL_RECORD"
+      ]
+    },
+    "records": [
+      "CLINICAL_RECORD"
+    ],
+    "notice_text": "Sunrise Hospital patient privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-SUNRISEHOSP-3302",
+      "name": "Sunrise Multispeciality Hospital",
+      "domain": "sunrisehospital.example.in",
+      "desk": "Hospital desk"
+    },
+    "transferee": {
+      "fid": "IN-DF-LAKESIDELAB-1190",
+      "name": "Lakeside Diagnostics Pvt Ltd",
+      "domain": "lakesidelab.example.in",
+      "desk": ""
+    },
+    "purposes": [
+      "CLINICAL_TREATMENT",
+      "RESEARCH_PARTICIPATION"
+    ]
+  },
+  "vars": {
+    "PROFILE_T": {
+      "purposes": [
+        {
+          "purpose_code": "LAB_INVESTIGATION",
+          "description": "Lab tests using your hospital records",
+          "data_categories": [
+            "HEALTH_RECORD"
+          ],
+          "required": true
+        },
+        {
+          "purpose_code": "LAB_RESEARCH",
+          "description": "Anonymised lab research",
+          "data_categories": [
+            "HEALTH_RECORD"
+          ],
+          "required": false
+        }
+      ],
+      "notice_text": "Lakeside Diagnostics privacy notice v1 (en)"
+    }
+  },
+  "industry": "Hospital"
+}

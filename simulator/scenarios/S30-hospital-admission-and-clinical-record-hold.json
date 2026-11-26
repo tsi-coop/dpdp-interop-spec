@@ -1,0 +1,185 @@
+{
+  "id": "S30",
+  "title": "Hospital: admission and the clinical-record hold",
+  "goal": "A patient consents to treatment and to research. When she withdraws, contact data is erased but the clinical record is kept under a hold, and the receipt says so.",
+  "tags": [
+    "Hospital",
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "HLD-001",
+    "HLD-002",
+    "RCP-001",
+    "PRI-002",
+    "FLO-002"
+  ],
+  "cast": {
+    "principal": "priya",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "admit",
+      "title": "Priya is admitted and agrees to treatment and to research",
+      "narrate": "The hospital asks for two purposes: treatment (required) and research (optional). Priya grants both.",
+      "notice": "The purposes name data categories such as HEALTH_RECORD. These are labels. The health data itself never travels through a Consent Manager.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "priya@nidhicm.example.in",
+          "person": "priya",
+          "cm": "nidhi",
+          "respond": {
+            "grants": {
+              "RESEARCH_PARTICIPATION": true
+            }
+          }
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sk",
+          "actor": "kaveri"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "both purposes are granted and the fiduciary is the hospital",
+          "check": "[p.granted for p in decode(b0.pca_jws).purposes] == [True, True] and decode(b0.pca_jws).data_fiduciary.name == F.name",
+          "req": [
+            "FLO-002"
+          ]
+        },
+        {
+          "msg": "neither Consent Manager holds any patient data",
+          "check": "contains_pii([sn, sk]) == []",
+          "req": [
+            "PRI-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "withdraw",
+      "title": "Priya withdraws",
+      "narrate": "The directive reaches the hospital, which stops, erases what it may, and tells its processors.",
+      "notice": "A clinical record may have to be kept. It is isolated, not used, and reported with its basis in the receipt.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt is PARTIAL_WITH_LEGAL_HOLD and names the clinical record",
+          "check": "decode(b.receipts[-1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD' and any(h.data_category == 'CLINICAL_RECORD' for h in decode(b.receipts[-1]).retained_under_legal_hold)",
+          "req": [
+            "HLD-002",
+            "RCP-001"
+          ]
+        },
+        {
+          "msg": "contact data was purged",
+          "check": "'CONTACT_NUMBER' in decode(b.receipts[-1]).purged_categories",
+          "req": [
+            "HLD-001"
+          ]
+        },
+        {
+          "msg": "the record verifies offline",
+          "check": "v.ok",
+          "req": [
+            "RCP-001"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "CLINICAL_TREATMENT",
+        "description": "Registration, treatment and care coordination",
+        "data_categories": [
+          "GOVERNMENT_ID_REF",
+          "CONTACT_NUMBER",
+          "HEALTH_RECORD"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "RESEARCH_PARTICIPATION",
+        "description": "De-identified clinical research",
+        "data_categories": [
+          "HEALTH_RECORD"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "CLINICAL_RECORD"
+      ]
+    },
+    "records": [
+      "CLINICAL_RECORD"
+    ],
+    "notice_text": "Sunrise Hospital patient privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-SUNRISEHOSP-3302",
+      "name": "Sunrise Multispeciality Hospital",
+      "domain": "sunrisehospital.example.in",
+      "desk": "Hospital desk"
+    },
+    "purposes": [
+      "CLINICAL_TREATMENT",
+      "RESEARCH_PARTICIPATION"
+    ]
+  },
+  "industry": "Hospital"
+}

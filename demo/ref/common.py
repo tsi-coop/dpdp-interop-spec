@@ -5,7 +5,7 @@ Deliberate demo shortcuts (each is a deviation from the spec, listed in demo/REA
     while names, schemes and host rules are still validated as in the spec (no mTLS: SEC-001);
   * state is in memory; keys are random per run.
 """
-import base64, hashlib, json, os, re, sys, threading, time, urllib.error, urllib.request, uuid
+import base64, hashlib, json, os, queue, re, sys, threading, time, urllib.error, urllib.request, uuid
 from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -18,9 +18,23 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey 
 
 b64u = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 jcs, sha = V.jcs, V.sha
-now = lambda: int(time.time())
-rfc3339 = lambda t=None: datetime.fromtimestamp(t or time.time(), timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+# Simulator hooks (all inert unless the simulator sets them): an injectable clock and a trace bus.
+OFFSET = [float(os.environ.get("DPDP_CLOCK_OFFSET", "0"))]   # seconds; changed at run time through POST /admin/clock
+now = lambda: int(time.time() + OFFSET[0])
+rfc3339 = lambda t=None: datetime.fromtimestamp(t if t is not None else time.time() + OFFSET[0], timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 uid = lambda prefix: f"{prefix}_{uuid.uuid4()}"
+
+TRACE_URL = os.environ.get("DPDP_TRACE_URL"); ACTOR = [os.environ.get("DPDP_ACTOR", "")]
+_tl = threading.local(); _q = queue.Queue()
+def _trace_worker():
+    while True:
+        ev = _q.get()
+        try: urllib.request.urlopen(urllib.request.Request(TRACE_URL, data=json.dumps(ev, default=str).encode(), headers={"Content-Type": "application/json"}), timeout=2).read()
+        except Exception: pass
+if TRACE_URL: threading.Thread(target=_trace_worker, daemon=True).start()
+def trace(ev):
+    """Record one message for the simulator's trace bus. A no-op when DPDP_TRACE_URL is unset, so the demo is unchanged."""
+    if TRACE_URL: ev["actor"] = ACTOR[0]; ev["trace"] = getattr(_tl, "trace", None); _q.put(ev)
 
 class ApiError(Exception):
     def __init__(self, status, code, message):
@@ -50,14 +64,20 @@ def call(method, url, body=None, timeout=5, ext=None):
     if u.hostname not in HOSTS: raise ConnectionError(f"cannot resolve {u.hostname}")
     real = f"http://{HOSTS[u.hostname]}{u.path}" + (f"?{u.query}" if u.query else "")
     data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(real, data=data, method=method, headers={
-        "Content-Type": "application/json", "X-Request-ID": str(uuid.uuid4()), "X-Timestamp": rfc3339(), **({"DPDP-Extension": ext} if ext else {})})
+    hdrs = {"Content-Type": "application/json", "X-Request-ID": str(uuid.uuid4()), "X-Timestamp": rfc3339(), **({"DPDP-Extension": ext} if ext else {})}
+    if TRACE_URL: hdrs["X-Sim-From"] = ACTOR[0]; hdrs.update({"X-Trace-ID": _tl.trace} if getattr(_tl, "trace", None) else {})   # simulator-only headers, not part of the protocol
+    req = urllib.request.Request(real, data=data, method=method, headers=hdrs); t0 = time.time()
+    shown = {k: v for k, v in hdrs.items() if k in ("X-Request-ID", "X-Timestamp", "DPDP-Extension")}
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r: raw, status = r.read(), r.status
     except urllib.error.HTTPError as e: raw, status = e.read(), e.code
-    except (urllib.error.URLError, TimeoutError, OSError) as e: raise ConnectionError(str(e))
-    try: return status, (json.loads(raw) if raw else None)
-    except ValueError: return status, raw.decode(errors="replace")
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        trace({"dir": "out", "method": method, "url": url, "req_headers": shown, "req": body, "status": 0, "resp": {"error": "connection failed", "message": str(e)}, "t0": t0, "t1": time.time()})
+        raise ConnectionError(str(e))
+    try: parsed = json.loads(raw) if raw else None
+    except ValueError: parsed = raw.decode(errors="replace")
+    trace({"dir": "out", "method": method, "url": url, "req_headers": shown, "req": body, "status": status, "resp": parsed, "t0": t0, "t1": time.time()})
+    return status, parsed
 
 # ---- directory resolution (spec 3.2) ---------------------------------------------
 REGISTRY_URL = os.environ.get("DPDP_REGISTRY_URL", "https://registry.dpdp.example/registry")
@@ -131,6 +151,18 @@ class App:
     def __init__(self, name, port):
         self.name, self.port, self.routes, self.seen, self.log, self.lock = name, port, {}, {}, [], threading.Lock()
         self.extensions = []   # extension packs supported (DIR-008); the demo implements Core only
+        self.faults = []       # simulator: injected faults [{"path", "action", "ms", "status", "code", "remaining"}]
+        self.state_fn = None   # simulator: what this party holds, for the party view
+        self.route("GET", "/admin/clock")(lambda b, q: (200, {"offset": OFFSET[0]}))
+        def set_clock(b, q): OFFSET[0] = float((b or {}).get("offset", 0)); return 200, {"offset": OFFSET[0]}
+        self.route("POST", "/admin/clock")(set_clock)
+        self.route("GET", "/admin/fault")(lambda b, q: (200, {"faults": self.faults}))
+        def add_fault(b, q):
+            if (b or {}).get("clear"): self.faults.clear(); return 200, {"faults": []}
+            self.faults.append({"path": b.get("path", "/dpdp/v1/"), "action": b.get("action", "error"), "ms": b.get("ms", 0), "status": b.get("status", 503),
+                                "code": b.get("code", "ERR_PROCESSOR_UNREACHABLE"), "remaining": b.get("count", -1)}); return 200, {"faults": self.faults}
+        self.route("POST", "/admin/fault")(add_fault)
+        self.route("GET", "/admin/state")(lambda b, q: (200, self.state_fn() if self.state_fn else {"note": "this party publishes no state"}))
     def route(self, method, path):
         def deco(fn): self.routes[(method, path)] = fn; return fn
         return deco
@@ -141,20 +173,32 @@ class App:
             def _do(self, method):
                 u = urlparse(self.path); n = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(n).decode() if n else ""
-                status, out = 200, None
+                status, out = 200, None; t0 = time.time(); body = None
+                _tl.trace = self.headers.get("X-Trace-ID")
                 try:
                     fn = app.routes.get((method, u.path))
                     if not fn: raise ApiError(404, "ERR_INVALID_REQUEST", "no such endpoint")
+                    if not (u.path.startswith("/admin/") or u.path == "/healthz"):   # simulator fault injection never touches the control plane
+                        for f in list(app.faults):
+                            if u.path.startswith(f["path"]) and f["remaining"] != 0:
+                                if f["remaining"] > 0: f["remaining"] -= 1
+                                if f["action"] == "delay": time.sleep(f["ms"] / 1000)
+                                elif f["action"] == "drop": self.close_connection = True; return   # the caller sees a dropped connection
+                                else: raise ApiError(f["status"], f["code"], "injected fault")
                     ext = self.headers.get("DPDP-Extension")   # EXT-002: the demo supports Core only, so any pack header is refused, never ignored
                     if ext and not re.fullmatch(r"[a-z][a-z0-9-]{1,40}/[1-9][0-9]{0,2}", ext): raise ApiError(400, "ERR_INVALID_REQUEST", "malformed DPDP-Extension header")
                     if ext and ext not in app.extensions: raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", f"{ext} is not supported by this service")
                     if method == "POST" and (u.path.startswith("/dpdp/v1/") or u.path == "/erasure"): app.replay_check(self.headers)
                     try: body = json.loads(raw) if raw else None
                     except ValueError: raise ApiError(400, "ERR_INVALID_REQUEST", "body is not JSON")
-                    with app.lock: app.log.append({"t": rfc3339(), "method": method, "path": u.path, "body": raw})
+                    shown = raw if not any(looks_like_pii(x) for x in _walk(body)) else json.dumps({"redacted": "payload failed the PII guard and is not logged (BLD-002)"})
+                    with app.lock: app.log.append({"t": rfc3339(), "method": method, "path": u.path, "body": shown})
                     status, out = fn(body, parse_qs(u.query))
                 except ApiError as e: status, out = e.status, {"error": e.code, "message": e.message}
                 except Exception as e: status, out = 500, {"error": "ERR_INVALID_REQUEST", "message": f"internal: {type(e).__name__}"}
+                if TRACE_URL and not (u.path.startswith("/admin/") or u.path.startswith("/ops/") or u.path == "/healthz" or u.path == "/.well-known/jwks.json"):
+                    trace({"dir": "in", "method": method, "url": u.path + (("?" + u.query) if u.query else ""), "from": self.headers.get("X-Sim-From"),
+                           "req_headers": {k: v for k, v in self.headers.items() if k in ("X-Request-ID", "X-Timestamp", "DPDP-Extension")}, "req": body, "status": status, "resp": out, "t0": t0, "t1": time.time()})
                 data = json.dumps(out).encode() if out is not None else b""
                 self.send_response(status); self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)

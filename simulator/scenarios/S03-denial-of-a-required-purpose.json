@@ -1,0 +1,113 @@
+{
+  "id": "S03",
+  "title": "Denial of a required purpose",
+  "goal": "Decline a purpose the hotel marks as required and see that no consent artefact exists, only a signed denial notice.",
+  "tags": [
+    "Basics",
+    "Failure"
+  ],
+  "tier": "core",
+  "requirements": [
+    "FLO-004",
+    "STA-001",
+    "REC-001"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "deny",
+      "title": "Rohan declines check-in verification, which is required",
+      "narrate": "Rohan refuses the required purpose. A consent that does not include it is not a consent the hotel can use.",
+      "notice": "There is no PCA and no consent event. Nidhi sends a signed denial notice, which the hotel verifies and keeps.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi",
+          "respond": {
+            "grants": {
+              "HOSPITALITY_CHECKIN_KYC": false
+            }
+          }
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "http",
+          "as": "ex",
+          "actor": "nidhi",
+          "path": "/admin/export?alias=rohan",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the decision was a denial and no artefact was issued",
+          "check": "c1.denied and c1.aid is None",
+          "req": [
+            "FLO-004"
+          ]
+        },
+        {
+          "msg": "the Consent Manager holds no consent record for Rohan",
+          "check": "len(sn.holds.consent_records) == 0",
+          "req": [
+            "STA-001"
+          ]
+        },
+        {
+          "msg": "the hotel received and verified the signed denial; no consent artefact exists",
+          "check": "any(c.get('denied') for c in fs.holds['personal_data (customers)']) and len(fs.holds['consent_artefacts (copies)']) == 0",
+          "req": [
+            "FLO-004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kept",
+      "title": "The Consent Manager keeps the denial",
+      "narrate": "The record of consents given, denied and withdrawn includes this denial, and Rohan can export it.",
+      "notice": "The denial notice is signed by Nidhi, so Rohan can show it to anyone and it verifies offline.",
+      "do": [
+        {
+          "act": "peer",
+          "as": "pe",
+          "case": {
+            "kind": "export",
+            "export": "${plain(ex.body)}"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the principal export carries the signed denial notice and verifies offline",
+          "check": "pe.ok and 'REC-001' in pe.ids and decode(ex.body.denials[0]).decision == 'DENIED'",
+          "req": [
+            "REC-001",
+            "REC-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

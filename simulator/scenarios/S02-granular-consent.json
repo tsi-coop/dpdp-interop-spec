@@ -1,0 +1,107 @@
+{
+  "id": "S02",
+  "title": "Granular consent",
+  "goal": "See that consent is per purpose: one principal grants only check-in, another grants both, and the record says exactly which.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "FLO-002",
+    "PCA-001"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "rohan",
+      "title": "Rohan grants check-in and refuses marketing",
+      "narrate": "The hotel asks for two purposes: check-in verification (required) and marketing (optional). Rohan grants the first and refuses the second.",
+      "notice": "Each purpose's code, description and data categories are copied verbatim from the hotel's request into the PCA. The Consent Manager sets only the `granted` flag.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b1",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the PCA records check-in granted and marketing refused",
+          "check": "[p.granted for p in decode(b1.pca_jws).purposes] == [True, False]",
+          "req": [
+            "FLO-002"
+          ]
+        },
+        {
+          "msg": "the fiduciary was told only about the granted purpose",
+          "check": "[c for c in fs.holds['consent_artefacts (copies)'] if c['artefact_id'] == c1.aid][0]['granted purposes'] == ['HOSPITALITY_CHECKIN_KYC']",
+          "req": [
+            "FLO-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "asha",
+      "title": "Asha grants both purposes",
+      "narrate": "The same request, a different principal, a different decision.",
+      "notice": "The terms are identical; only the grant differs. Neither principal's record can be read as consent to anything she did not grant.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi",
+          "respond": {
+            "grants": {
+              "LOYALTY_MARKETING": true
+            }
+          }
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c2.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "Asha's PCA records both purposes granted",
+          "check": "[p.granted for p in decode(b2.pca_jws).purposes] == [True, True]",
+          "req": [
+            "FLO-002"
+          ]
+        },
+        {
+          "msg": "the terms are copied verbatim: the same descriptions in both PCAs",
+          "check": "[p.description for p in decode(b1.pca_jws).purposes] == [p.description for p in decode(b2.pca_jws).purposes] == ['Guest identity verification and room allocation', 'Promotional offers and loyalty program updates']",
+          "req": [
+            "FLO-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -9,50 +9,14 @@ from datetime import datetime, timezone
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "conformance")); import verify as V
 import peer as PEER  # noqa: E402
-P = dict(registry=9100, nidhi=9101, kaveri=9102, deccan=9103, crm=9104, sms=9105, tapti=9106, eastern=9107)
-DOM = dict(registry="registry.dpdp.example", nidhi="nidhicm.example.in", kaveri="kavericm.example.in", tapti="tapticm.example.in",
-           deccan="deccanhotels.example.in", eastern="eastern.example.in", crm="crm.deccanhotels.example.in", sms="sms.deccanhotels.example.in")
+sys.path.insert(0, HERE)
+from world import P, DOM, http, start, wait_ready  # noqa: E402  (the cast of the reference network, shared with the Simulator)
 fails = 0; step_no = 0
 
 def say(ok, msg):
     global fails; fails += (not ok); print(("  ✓ " if ok else "  ✗ ") + msg)
 def head(t):
     global step_no; step_no += 1; print(f"\n{step_no}. {t}")
-
-def http(svc, method, path, body=None, headers=None):
-    h = {"Content-Type": "application/json", "X-Request-ID": str(uuid.uuid4()), "X-Timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
-    h.update(headers or {})
-    req = urllib.request.Request(f"http://127.0.0.1:{P[svc]}{path}", method=method, headers=h, data=json.dumps(body).encode() if body is not None else None)
-    try:
-        with urllib.request.urlopen(req, timeout=10) as r: raw, st = r.read(), r.status
-    except urllib.error.HTTPError as e: raw, st = e.read(), e.code
-    return st, (json.loads(raw) if raw else None)
-
-def start(procs, rundir):
-    env = dict(os.environ, DPDP_RUN_DIR=rundir, PYTHONWARNINGS="ignore",
-               DPDP_HOSTS=",".join(f"{DOM[k]}=127.0.0.1:{P[k]}" for k in DOM))
-    def run(script, *args): procs.append(subprocess.Popen([sys.executable, os.path.join(HERE, "ref", script), *args], env=env))
-    run("registry.py", "--port", str(P["registry"]), "--entry", "IN-DPB-CM-0014:nidhicm.example.in:ACTIVE", "--entry", "IN-DPB-CM-0029:kavericm.example.in:ACTIVE", "--entry", "IN-DPB-CM-0031:tapticm.example.in:ACTIVE")
-    for _ in range(50):
-        if os.path.exists(os.path.join(rundir, "registry-jwks.json")): break
-        time.sleep(0.1)
-    run("cm.py", "--port", str(P["nidhi"]), "--domain", DOM["nidhi"], "--cm-id", "IN-DPB-CM-0014", "--principal", "rohan", "--principal", "asha", "--extension", "representation/1", "--extension", "lifecycle/1", "--extension", "rights-grievance/1", "--extension", "fiduciary-sharing/1")
-    run("cm.py", "--port", str(P["tapti"]), "--domain", DOM["tapti"], "--cm-id", "IN-DPB-CM-0031", "--principal", "meera", "--extension", "lifecycle/1", "--extension", "fiduciary-sharing/1")
-    run("cm.py", "--port", str(P["kaveri"]), "--domain", DOM["kaveri"], "--cm-id", "IN-DPB-CM-0029", "--extension", "representation/1", "--extension", "lifecycle/1", "--extension", "rights-grievance/1", "--extension", "fiduciary-sharing/1", "--fiduciary", f"IN-DF-DECCAN-8821=https://{DOM['deccan']}")
-    run("processor.py", "--port", str(P["crm"]), "--id", "proc_crm_01", "--domain", DOM["crm"], "--keeps-logs", "--extension", "lawful-basis/1", "--extension", "rights-grievance/1")
-    run("processor.py", "--port", str(P["sms"]), "--id", "proc_sms_01", "--domain", DOM["sms"])
-    run("fiduciary.py", "--port", str(P["deccan"]), "--domain", DOM["deccan"], "--fid", "IN-DF-DECCAN-8821", "--name", "Deccan Grand Hotels Pvt Ltd", "--extension", "representation/1", "--extension", "lawful-basis/1", "--extension", "lifecycle/1", "--extension", "rights-grievance/1", "--extension", "fiduciary-sharing/1",
-        "--cm-domain", DOM["kaveri"], "--cm-id", "IN-DPB-CM-0029", "--processor", f"proc_crm_01=https://{DOM['crm']}", "--processor", f"proc_sms_01=https://{DOM['sms']}")
-    run("fiduciary.py", "--port", str(P["eastern"]), "--domain", DOM["eastern"], "--fid", "IN-DF-EASTERN-4410", "--name", "Eastern Travel Pvt Ltd", "--extension", "fiduciary-sharing/1",
-        "--cm-domain", DOM["tapti"], "--cm-id", "IN-DPB-CM-0031")   # the transferee: a second fiduciary on a different CM-B
-
-def wait_ready():
-    for svc in P:
-        for _ in range(100):
-            try:
-                if http(svc, "GET", "/healthz")[0] == 200: break
-            except OSError: time.sleep(0.1)
-        else: raise SystemExit(f"{svc} did not start")
 
 def poll(fn, timeout=15):
     t = time.time()

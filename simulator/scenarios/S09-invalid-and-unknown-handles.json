@@ -1,0 +1,83 @@
+{
+  "id": "S09",
+  "title": "Invalid and unknown handles",
+  "goal": "Send a malformed handle, then compare the answer for a real handle with the answer for one that does not exist.",
+  "tags": [
+    "Attack"
+  ],
+  "tier": "core",
+  "requirements": [
+    "DIR-001",
+    "SEC-003"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "format",
+      "title": "A malformed handle",
+      "narrate": "A handle must be alias@cm_domain in a restricted alphabet.",
+      "notice": "The Consent Manager refuses it before looking anything up.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request('Rohan@NIDHICM')}",
+          "refuse": "ERR_INVALID_HANDLE_FORMAT",
+          "msg": "a malformed handle is refused",
+          "req": [
+            "DIR-001"
+          ],
+          "label": "Test client: malformed handle"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "enum",
+      "title": "Does this person exist?",
+      "narrate": "An attacker asks for consent for one handle that exists and one that does not, and compares the answers.",
+      "notice": "The two answers are identical, so a Consent Manager cannot be used to find out who its users are.",
+      "do": [
+        {
+          "act": "http",
+          "as": "known",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "label": "Test client: a handle that exists"
+        },
+        {
+          "act": "http",
+          "as": "unknown",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request('nobody@nidhicm.example.in')}",
+          "label": "Test client: a handle that does not exist"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the response for an unknown handle is identical to the one for a known handle",
+          "check": "known.status == unknown.status and known.body == unknown.body",
+          "req": [
+            "SEC-003"
+          ],
+          "kind": "refusal"
+        }
+      ]
+    }
+  ]
+}

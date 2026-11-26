@@ -1,0 +1,95 @@
+{
+  "id": "S07",
+  "title": "Tampered PCA",
+  "goal": "Alter a signed consent after it was issued and see every party refuse it.",
+  "tags": [
+    "Attack"
+  ],
+  "tier": "core",
+  "requirements": [
+    "SIG-001",
+    "SIG-002",
+    "SIG-003"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "forge",
+      "title": "A PCA is altered after signing",
+      "narrate": "Someone flips 'marketing: refused' to 'granted' and sends the altered PCA to the hotel's Consent Manager.",
+      "notice": "The signature covers the exact bytes. One changed value and it no longer verifies.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b1",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "set",
+          "as": "forged",
+          "expr": "forge_pca(b1.pca_jws)"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/artefact",
+          "body": {
+            "request_id": "${c1.rid}",
+            "pca_jws": "${forged}",
+            "event_jws": "${b1.events[0]}"
+          },
+          "refuse": "ERR_INVALID_JWS_SIGNATURE",
+          "msg": "the altered PCA is refused",
+          "req": [
+            "SIG-002"
+          ],
+          "label": "Test client: deliver an altered PCA"
+        },
+        {
+          "act": "verify",
+          "as": "vt",
+          "bundle": "${tamper_bundle(b1)}"
+        },
+        {
+          "act": "verify",
+          "as": "vg",
+          "bundle": "b1"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the offline verifier also rejects it, naming the rule",
+          "check": "not vt.ok and 'SIG-002' in vt.failed",
+          "req": [
+            "SIG-002",
+            "SIG-003"
+          ]
+        },
+        {
+          "msg": "the genuine bundle still verifies",
+          "check": "vg.ok",
+          "req": [
+            "SIG-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

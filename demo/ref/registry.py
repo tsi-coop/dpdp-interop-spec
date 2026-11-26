@@ -4,7 +4,7 @@ from common import *  # noqa
 from common import App, Signer, ApiError, now, main_args, rfc3339
 
 a = main_args([("--entry", {"action": "append", "default": [], "help": "cm_id:domain:STATUS"})])
-sg = Signer("registry"); app = App("registry", a.port)
+sg = Signer("registry"); app = App("registry", a.port); app.state_fn = lambda: {"role": "Registry", "holds": {"signed_snapshot_entries": entries}, "never_holds": ["anything in the message path"]}
 entries = [dict(zip(("cm_id", "domain", "status"), e.split(":"))) for e in a.entry]
 json.dump(sg.jwks, open(os.path.join(os.environ["DPDP_RUN_DIR"], "registry-jwks.json"), "w"))
 

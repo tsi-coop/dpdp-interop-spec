@@ -1,0 +1,197 @@
+{
+  "id": "S34",
+  "title": "Lender: renewing a consent for loan monitoring",
+  "goal": "A consent for ongoing monitoring is renewed without anything being erased; the new artefact supersedes the old and the old chain ends in UPDATED.",
+  "tags": [
+    "Lender",
+    "Basics"
+  ],
+  "tier": "lifecycle/1",
+  "requirements": [
+    "LCY-001",
+    "LCY-002",
+    "LCY-003",
+    "LCY-004"
+  ],
+  "cast": {
+    "principal": "vikram",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "renew",
+      "title": "Vikram's consent is renewed",
+      "narrate": "The lender asks to renew before the old consent runs out. Nidhi issues a new PCA that supersedes the old one, with the same terms and a later expiry.",
+      "notice": "A renewal cannot change terms. If the terms change, it is a new consent.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "vikram@nidhicm.example.in",
+          "person": "vikram",
+          "cm": "nidhi"
+        },
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "vikram@nidhicm.example.in",
+          "person": "vikram",
+          "cm": "nidhi",
+          "renews": "${c1.aid}"
+        },
+        {
+          "act": "bundle",
+          "as": "b1",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c2.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v1",
+          "bundle": "b1"
+        },
+        {
+          "act": "peer",
+          "as": "pr",
+          "case": {
+            "kind": "renewal",
+            "old_pca": "${plain(decode(b1.pca_jws))}",
+            "new_pca": "${plain(decode(b2.pca_jws))}",
+            "old_update_event": "${plain(decode(b1.events[-1]))}"
+          }
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the renewal supersedes the old PCA, expires later, and has identical terms",
+          "check": "decode(b2.pca_jws).supersedes == c1.aid and pr.ok",
+          "req": [
+            "LCY-001"
+          ]
+        },
+        {
+          "msg": "the old chain ends in UPDATED naming the renewal, and still verifies",
+          "check": "types(b1.events) == ['GRANTED', 'UPDATED'] and decode(b1.events[-1]).details.superseded_by == c2.aid and v1.ok",
+          "req": [
+            "LCY-003"
+          ]
+        },
+        {
+          "msg": "the lender carries on under the new artefact and erased nothing",
+          "check": "any(c['artefact_id'] == c2.aid and not c['processing_ceased'] for c in fs.holds['consent_artefacts (copies)'])",
+          "req": [
+            "LCY-004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "withdraw",
+      "title": "Later, Vikram withdraws the renewed consent",
+      "narrate": "The directive names the new artefact. The lender erases and reports the holds.",
+      "notice": "Only the current artefact can be withdrawn. The chain for the old one is closed.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c2.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c2.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b3",
+          "artefact": "${c2.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v3",
+          "bundle": "b3"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt is final and carries the holds, and the renewed record verifies",
+          "check": "decode(b3.receipts[-1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD' and v3.ok",
+          "req": [
+            "HLD-002",
+            "LCY-004"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "LOAN_ORIGINATION",
+        "description": "Loan application assessment and KYC",
+        "data_categories": [
+          "GOVERNMENT_ID_REF",
+          "CONTACT_NUMBER",
+          "FINANCIAL_PROFILE"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "PARTNER_OFFERS",
+        "description": "Offers from partner lenders",
+        "data_categories": [
+          "CONTACT_NUMBER"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "KYC_RECORDS",
+        "LOAN_ACCOUNT_BOOKS"
+      ]
+    },
+    "records": [
+      "KYC_RECORDS",
+      "LOAN_ACCOUNT_BOOKS"
+    ],
+    "notice_text": "Meridian Finance loan applicant privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-MERIDIAN-5107",
+      "name": "Meridian Finance Ltd",
+      "domain": "meridianfinance.example.in",
+      "desk": "Loan desk"
+    },
+    "purposes": [
+      "LOAN_ORIGINATION",
+      "PARTNER_OFFERS"
+    ]
+  },
+  "industry": "Lender"
+}

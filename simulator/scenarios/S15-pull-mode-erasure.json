@@ -1,0 +1,290 @@
+{
+  "id": "S15",
+  "title": "Pull-mode erasure",
+  "goal": "A processor that cannot expose an endpoint fetches its erasure directives from the hotel's queue and acknowledges each one; the receipt waits for it, and says so if it never comes.",
+  "tags": [
+    "Basics",
+    "Failure"
+  ],
+  "tier": "core",
+  "requirements": [
+    "FAN-001",
+    "FAN-006",
+    "FAN-007",
+    "FAN-008",
+    "FAN-003"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "queue",
+      "title": "The SMS gateway pulls its directive",
+      "narrate": "The CRM is pushed to as usual. The SMS gateway has no public endpoint, so the hotel queues its directive. The gateway polls, deletes, and acknowledges.",
+      "notice": "The queued item holds only the opaque subject token. The item stays in the queue until its acknowledgement is accepted, and only then does the receipt list it.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "as": "qp",
+          "actor": "deccan",
+          "path": "/processor/erasure/pending?processor_id=proc_sms_01",
+          "until": "len(r['items']) > 0",
+          "timeout": 8,
+          "quiet": true
+        },
+        {
+          "act": "http",
+          "as": "peek",
+          "actor": "deccan",
+          "path": "/processor/erasure/pending?processor_id=proc_sms_01",
+          "label": "SMS gateway: read the queue"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "path": "/processor/erasure/pending?processor_id=proc_crm_01",
+          "refuse": "ERR_CM_NOT_REGISTERED",
+          "msg": "a processor that is not served by the queue cannot read it",
+          "req": [
+            "FAN-008"
+          ],
+          "label": "CRM: try to read the queue"
+        },
+        {
+          "act": "http",
+          "as": "poll",
+          "actor": "sms",
+          "method": "POST",
+          "path": "/admin/poll",
+          "body": {},
+          "label": "SMS gateway: poll, delete, acknowledge"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 15,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        },
+        {
+          "act": "http",
+          "as": "after",
+          "actor": "deccan",
+          "path": "/processor/erasure/pending?processor_id=proc_sms_01",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the queue item carries the token and the ids, and nothing else",
+          "check": "len(peek.body['items']) == 1 and set(peek.body['items'][0]) == {'erasure_request_id', 'artefact_id', 'opaque_subject_token'}",
+          "req": [
+            "FAN-006",
+            "FAN-008"
+          ]
+        },
+        {
+          "msg": "the gateway's acknowledgement was accepted and the item left the queue",
+          "check": "poll.body.acknowledged[0].ack_status == 200 and after.body['items'] == []",
+          "req": [
+            "FAN-007"
+          ]
+        },
+        {
+          "msg": "the receipt lists both processors, the SMS gateway's ack included",
+          "check": "sorted(a.processor_id for a in decode(b.receipts[-1]).processor_acks) == ['proc_crm_01', 'proc_sms_01'] and all(a.status == 'CONFIRMED' for a in decode(b.receipts[-1]).processor_acks)",
+          "req": [
+            "FAN-001",
+            "FAN-007"
+          ]
+        },
+        {
+          "msg": "the offline verifier accepts the record",
+          "check": "v.ok",
+          "req": [
+            "FAN-007"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "forged",
+      "title": "A forged acknowledgement",
+      "narrate": "An acknowledgement whose signature has been altered is posted to the queue.",
+      "notice": "The fiduciary verifies the signature before it matches the ack to an item.",
+      "do": [
+        {
+          "act": "set",
+          "as": "ack",
+          "expr": "decode(b.receipts[-1]).processor_acks[-1].ack_jws"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/processor/erasure/ack",
+          "body": {
+            "ack_jws": "${ack[:-6] + 'AAAAAA'}"
+          },
+          "refuse": "ERR_INVALID_JWS_SIGNATURE",
+          "msg": "an acknowledgement that does not verify is refused",
+          "req": [
+            "FAN-007"
+          ],
+          "label": "Test client: forged acknowledgement"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "silent",
+      "title": "The gateway never polls",
+      "narrate": "Another withdrawal. Nobody polls the queue.",
+      "notice": "The receipt cannot say COMPLETED_FULL while an item is unacknowledged. After the hotel stops waiting it reports the gateway as unconfirmed.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c2.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c2.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c2.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt is INCOMPLETE_PROCESSOR_UNCONFIRMED and names the gateway",
+          "check": "decode(b2.receipts[0]).erasure_status == 'INCOMPLETE_PROCESSOR_UNCONFIRMED' and [a.processor_id for a in decode(b2.receipts[0]).processor_acks if a.status != 'CONFIRMED'] == ['proc_sms_01']",
+          "req": [
+            "FAN-003",
+            "FAN-007"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "late",
+      "title": "The gateway polls late; a chained receipt follows",
+      "narrate": "The gateway finally polls. The hotel retries and issues a second receipt that chains from the first.",
+      "notice": "Pull mode uses the same acknowledgement and the same signed receipt chain as push.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "sms",
+          "method": "POST",
+          "path": "/admin/poll",
+          "body": {},
+          "label": "SMS gateway: poll, late"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/retry-erasure",
+          "body": {
+            "erasure_request_id": "${b2.erasure_request.erasure_request_id}"
+          },
+          "label": "Hotel operator: retry the erasure"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c2.aid}",
+          "until": "r.erasure_status == 'PARTIAL_WITH_LEGAL_HOLD'",
+          "timeout": 15,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b3",
+          "artefact": "${c2.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v3",
+          "bundle": "b3"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "a second receipt chains from the first and is final",
+          "check": "len(b3.receipts) == 2 and decode(b3.receipts[1]).prev_receipt_sha256 == sha256(b3.receipts[0]) and decode(b3.receipts[1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD'",
+          "req": [
+            "FAN-003",
+            "RCP-003"
+          ]
+        },
+        {
+          "msg": "the chain verifies offline",
+          "check": "v3.ok",
+          "req": [
+            "FAN-007"
+          ]
+        }
+      ]
+    }
+  ],
+  "world": {
+    "pull": [
+      "sms"
+    ]
+  }
+}

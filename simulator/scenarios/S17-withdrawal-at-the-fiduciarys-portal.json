@@ -1,0 +1,198 @@
+{
+  "id": "S17",
+  "title": "Withdrawal at the fiduciary's portal",
+  "goal": "Withdraw at the hotel's own portal: the hotel stops first and asks second, and the Consent Manager stays the only signer of consent events.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "WFD-001",
+    "WFD-002",
+    "WFD-003",
+    "WFD-004",
+    "WFD-006",
+    "RLY-004",
+    "RLY-005"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "withdraw",
+      "title": "Asha withdraws at the hotel's portal",
+      "narrate": "The hotel stops processing at once, then sends a signed withdrawal request through its Consent Manager. Nidhi checks it, signs the WITHDRAWN event itself, and the normal directive and receipt follow.",
+      "notice": "The hotel signs a request, never a consent event. The receipt reports three times, in order: when it stopped, when Asha asked, when the directive arrived.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "as": "wp",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Hotel portal: Asha withdraws"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status and r.erasure_status != 'ESCALATED'",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the withdrawal was a request the hotel signed; CM-A signed the event and recorded where it began",
+          "check": "types(b.events) == ['GRANTED', 'WITHDRAWN'] and decode(b.events[-1]).details.initiated_via == 'FIDUCIARY_PORTAL' and decode(b.events[-1]).iss == 'https://nidhicm.example.in'",
+          "req": [
+            "WFD-002",
+            "WFD-003"
+          ]
+        },
+        {
+          "msg": "the hotel stopped before it asked: stop, request and directive times are in that order",
+          "check": "ts(decode(b.receipts[-1]).processing_stopped_at) <= ts(decode(b.receipts[-1]).withdrawal_requested_at) <= ts(decode(b.receipts[-1]).directive_received_at)",
+          "req": [
+            "WFD-001",
+            "WFD-004"
+          ]
+        },
+        {
+          "msg": "all four hops are attested",
+          "check": "hops(b.relay_attestations) == ['CONSENT_DELIVERY', 'ERASURE_DIRECTIVE', 'RECEIPT_RETURN', 'WITHDRAWAL_REQUEST']",
+          "req": [
+            "RLY-004"
+          ]
+        },
+        {
+          "msg": "the offline verifier accepts the whole record",
+          "check": "v.ok and 'WFD-003' in v.ids and 'WFD-004' in v.ids",
+          "req": [
+            "WFD-001",
+            "WFD-003",
+            "WFD-004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "twice",
+      "title": "The same withdrawal sent again",
+      "narrate": "The signed request is replayed to Kaveri, as if both ends withdrew at once.",
+      "notice": "There is still one event and one directive: the second request returns the existing event.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/withdrawal/request",
+          "body": {
+            "withdrawal_request_jws": "${b.withdrawal_request_jws}"
+          },
+          "label": "Test client: the same request again"
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "still one WITHDRAWN event and one directive",
+          "check": "types(b2.events) == ['GRANTED', 'WITHDRAWN'] and b2.erasure_request.erasure_request_id == b.erasure_request.erasure_request_id",
+          "req": [
+            "WFD-006"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "widen",
+      "title": "A request to withdraw a purpose that was never granted",
+      "narrate": "Another consent. The hotel's portal sends a request naming the marketing purpose, which Asha never granted.",
+      "notice": "A withdrawal can only narrow consent. Nidhi refuses, signs nothing, and Kaveri returns a signed failure statement.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/withdraw",
+          "body": {
+            "artefact_id": "${c2.aid}",
+            "purposes": [
+              "LOYALTY_MARKETING"
+            ]
+          },
+          "label": "Hotel portal: withdraw a purpose never granted"
+        },
+        {
+          "act": "bundle",
+          "as": "b3",
+          "artefact": "${c2.aid}"
+        },
+        {
+          "act": "http",
+          "as": "rel",
+          "actor": "deccan",
+          "path": "/ops/relay?artefact_id=${c2.aid}",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "no event was signed",
+          "check": "types(b3.events) == ['GRANTED']",
+          "req": [
+            "WFD-003"
+          ],
+          "kind": "refusal"
+        },
+        {
+          "msg": "Kaveri's signed DISPATCH_FAILED statement for the request is on record at the hotel",
+          "check": "any(decode(x).hop == 'WITHDRAWAL_REQUEST' and decode(x).outcome == 'DISPATCH_FAILED' and decode(x).reason_code == 'RECIPIENT_REJECTED' for x in rel.body.relay_attestations)",
+          "req": [
+            "WFD-003",
+            "RLY-005"
+          ]
+        }
+      ]
+    }
+  ]
+}

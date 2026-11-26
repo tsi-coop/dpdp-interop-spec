@@ -1,0 +1,82 @@
+{
+  "id": "S20",
+  "title": "An unsupported extension",
+  "goal": "Send a message that belongs to an extension pack a party does not support and see it refused, not ignored.",
+  "tags": [
+    "Attack"
+  ],
+  "tier": "core",
+  "requirements": [
+    "EXT-001",
+    "EXT-002",
+    "DIR-008"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "ext",
+      "title": "A pack nobody implements",
+      "narrate": "A request arrives with DPDP-Extension: no-such-pack/1.",
+      "notice": "A receiver never silently drops a message that needs a pack it lacks. A withdrawal must not be lost.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "headers": {
+            "DPDP-Extension": "no-such-pack/1"
+          },
+          "refuse": "ERR_EXTENSION_UNSUPPORTED",
+          "msg": "an unsupported pack is refused with 501",
+          "req": [
+            "EXT-002"
+          ],
+          "label": "Test client: request for an unsupported pack"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "headers": {
+            "DPDP-Extension": "Rights Grievance"
+          },
+          "refuse": "ERR_INVALID_REQUEST",
+          "msg": "a malformed extension header is an invalid request",
+          "req": [
+            "EXT-002"
+          ],
+          "label": "Test client: malformed extension header"
+        },
+        {
+          "act": "http",
+          "as": "dir",
+          "actor": "nidhi",
+          "path": "/.well-known/dpdp-cm",
+          "label": "Test client: read Nidhi's directory entry"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the directory entry lists the packs this Consent Manager supports and validates against its schema",
+          "check": "len(dir.body.extensions) >= 1 and 'representation/1' in dir.body.extensions",
+          "req": [
+            "DIR-008"
+          ]
+        }
+      ]
+    }
+  ]
+}

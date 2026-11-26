@@ -1,0 +1,68 @@
+{
+  "id": "S01",
+  "title": "Standard consent and withdrawal",
+  "goal": "Follow one consent from the hotel's request to a signed erasure receipt, and see what each party holds along the way.",
+  "tags": ["Basics"],
+  "tier": "core",
+  "requirements": ["FLO-001", "FLO-002", "EVT-001", "SIG-002", "NTC-001", "NTC-002", "FAN-001", "FAN-002", "RCP-001", "RLY-001", "RLY-002", "RLY-003", "RLY-004"],
+  "cast": {"principal": "rohan", "cm_a": "nidhi", "cm_b": "kaveri", "fiduciary": "deccan", "processors": ["crm", "sms"]},
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Rohan checks in; his Consent Manager records his consent",
+      "narrate": "Rohan gives his handle at the hotel desk. The hotel asks its own Consent Manager (Kaveri), which finds Rohan's (Nidhi) through the registry. Rohan decides in his Consent Manager's app: yes to check-in verification, no to marketing. Nidhi signs a PCA and a GRANTED event and sends them back through Kaveri.",
+      "notice": "The consent request carries the notice itself, and Nidhi checks its hash before showing it to Rohan. The hotel stores an artefact id and an opaque token for Rohan, never his handle.",
+      "do": [
+        {"act": "checkin", "as": "c1", "handle": "rohan@nidhicm.example.in", "person": "rohan", "cm": "nidhi"},
+        {"act": "bundle", "as": "b1", "artefact": "${c1.aid}", "cm": "nidhi"},
+        {"act": "verify", "as": "v1", "bundle": "b1"},
+        {"act": "state", "as": "fs", "actor": "deccan"},
+        {"act": "state", "as": "crm", "actor": "crm"},
+        {"act": "state", "as": "sms", "actor": "sms"}
+      ],
+      "expect": [
+        {"msg": "the fiduciary bound the artefact id and an opaque subject token to its customer record", "req": ["FLO-001"], "check": "any(c['artefact_id'] == c1.aid and c['subject_token'].startswith('sub_') for c in fs.holds['consent_artefacts (copies)'])"},
+        {"msg": "the grant is granular: check-in verification granted, marketing refused", "req": ["FLO-002"], "check": "[p.granted for p in decode(b1.pca_jws).purposes] == [True, False]"},
+        {"msg": "both processors hold the data only under the opaque subject token", "req": ["DL-003", "PRI-002"], "check": "crm.subjects == sms.subjects == [decode(b1.pca_jws).principal.opaque_subject_token]"},
+        {"msg": "the PCA carries the hotel's withdrawal link, copied by the Consent Manager from the notice", "req": ["NTC-002"], "check": "decode(b1.pca_jws).notice.withdrawal_url.endswith('/privacy/withdraw')"},
+        {"msg": "the offline verifier accepts the PCA and its GRANTED event", "req": ["SIG-002", "EVT-001", "PCA-001"], "check": "v1.ok"}
+      ]
+    },
+    {
+      "id": "blind",
+      "title": "What the Consent Managers hold",
+      "narrate": "Look at the party view for Nidhi and Kaveri. They hold identity (a handle and a token) and consent records. They hold none of Rohan's personal data: not his name, phone, email or ID reference.",
+      "notice": "The tool searches every Consent Manager's state and request log for Rohan's synthetic personal data. This is a heuristic search for known values, not a proof.",
+      "do": [
+        {"act": "state", "as": "sn", "actor": "nidhi"},
+        {"act": "state", "as": "sk", "actor": "kaveri"},
+        {"act": "http", "as": "ln", "actor": "nidhi", "path": "/admin/log", "quiet": true},
+        {"act": "http", "as": "lk", "actor": "kaveri", "path": "/admin/log", "quiet": true}
+      ],
+      "expect": [
+        {"msg": "no personal-data content (name, email, phone, ID reference) in either Consent Manager's state or request log", "req": ["PRI-002", "BLD-001", "BLD-002", "DL-001"], "check": "contains_pii([sn, sk, ln.body, lk.body]) == []"}
+      ]
+    },
+    {
+      "id": "withdraw",
+      "title": "Rohan withdraws; the directive reaches the hotel and its processors",
+      "narrate": "Rohan withdraws in his Consent Manager's app. Nidhi signs a WITHDRAWN event and sends an erasure directive through Kaveri to the hotel. Kaveri signs a relay attestation of when it received and delivered it. The hotel stops processing, purges, tells each processor, and signs a receipt.",
+      "notice": "The directive carries an artefact id and an opaque token only. The receipt separates what was purged from what is retained under legal hold (a GST invoice, and mandatory log retention).",
+      "do": [
+        {"act": "http", "as": "w", "actor": "nidhi", "method": "POST", "path": "/admin/withdraw", "body": {"artefact_id": "${c1.aid}"}, "label": "Principal's app: withdraw consent"},
+        {"act": "poll", "as": "wb", "actor": "nidhi", "path": "/admin/bundle?artefact_id=${c1.aid}", "until": "r.erasure_status", "quiet": true},
+        {"act": "bundle", "as": "b2", "artefact": "${c1.aid}", "cm": "nidhi"},
+        {"act": "verify", "as": "v2", "bundle": "b2"},
+        {"act": "state", "as": "crm2", "actor": "crm"},
+        {"act": "state", "as": "sms2", "actor": "sms"}
+      ],
+      "expect": [
+        {"msg": "the withdrawal was accepted", "req": ["ERQ-001"], "check": "w.status == 202"},
+        {"msg": "the receipt reports PARTIAL_WITH_LEGAL_HOLD: data purged, GST invoice and logs retained", "req": ["RCP-001", "HLD-001", "HLD-002"], "check": "wb.body.erasure_status == 'PARTIAL_WITH_LEGAL_HOLD'"},
+        {"msg": "Kaveri attested every hop: consent delivery, erasure directive, receipt return", "req": ["RLY-001", "RLY-004"], "check": "hops(b2.relay_attestations) == ['CONSENT_DELIVERY', 'ERASURE_DIRECTIVE', 'RECEIPT_RETURN']"},
+        {"msg": "both processors erased and returned signed acknowledgements", "req": ["FAN-001", "FAN-002"], "check": "crm2.subjects == [] and sms2.subjects == [] and all(a.status == 'CONFIRMED' for a in decode(b2.receipts[-1]).processor_acks)"},
+        {"msg": "the whole record verifies offline: signatures, hash chain, receipt, acknowledgements and attestations", "req": ["EVT-001", "RCP-001", "RCP-003", "RLY-002", "RLY-003", "FAN-002"], "check": "v2.ok"}
+      ]
+    }
+  ]
+}

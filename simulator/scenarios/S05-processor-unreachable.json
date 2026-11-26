@@ -1,0 +1,181 @@
+{
+  "id": "S05",
+  "title": "Processor unreachable",
+  "goal": "Take a processor down during an erasure and see that the receipt says so, an escalation is raised, and a later chained receipt closes it.",
+  "tags": [
+    "Failure"
+  ],
+  "tier": "core",
+  "requirements": [
+    "FAN-003",
+    "RCP-003",
+    "ERQ-001"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "down",
+      "title": "The SMS gateway goes down",
+      "narrate": "Before Asha withdraws, the SMS gateway becomes unreachable.",
+      "notice": "Nothing is faked: the processor really stops answering.",
+      "do": [
+        {
+          "act": "down",
+          "actor": "sms",
+          "down": true
+        },
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "withdraw",
+      "title": "Asha withdraws; the receipt says what happened",
+      "narrate": "The hotel retries with backoff, then reports the processor as unconfirmed. It must not say 'completed in full'.",
+      "notice": "The receipt is honest: the CRM confirmed, the SMS gateway did not. The hotel raises an escalation.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "as": "wb",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 25,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt is INCOMPLETE_PROCESSOR_UNCONFIRMED, never COMPLETED_FULL",
+          "check": "decode(b.receipts[0]).erasure_status == 'INCOMPLETE_PROCESSOR_UNCONFIRMED'",
+          "req": [
+            "FAN-003",
+            "PRI-004"
+          ]
+        },
+        {
+          "msg": "it names the processor that did not confirm",
+          "check": "[a.processor_id for a in decode(b.receipts[0]).processor_acks if a.status != 'CONFIRMED'] == ['proc_sms_01']",
+          "req": [
+            "FAN-003"
+          ]
+        },
+        {
+          "msg": "the hotel raised an escalation",
+          "check": "any(e['code'] == 'ERR_PROCESSOR_UNREACHABLE' for e in fs.holds.escalations)",
+          "req": [
+            "FAN-003"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "recover",
+      "title": "The gateway recovers; a second, chained receipt follows",
+      "narrate": "The SMS gateway comes back. The hotel retries and issues a new receipt that chains from the first.",
+      "notice": "Receipt 2 carries receipt 1's hash. After a final receipt nothing may follow: a further attempt is refused.",
+      "do": [
+        {
+          "act": "down",
+          "actor": "sms",
+          "down": false
+        },
+        {
+          "act": "http",
+          "as": "rt",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/retry-erasure",
+          "body": {
+            "erasure_request_id": "${b.erasure_request.erasure_request_id}"
+          },
+          "label": "Hotel operator: retry the erasure"
+        },
+        {
+          "act": "poll",
+          "as": "wb2",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status == 'PARTIAL_WITH_LEGAL_HOLD'",
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b2"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/retry-erasure",
+          "body": {
+            "erasure_request_id": "${b.erasure_request.erasure_request_id}"
+          },
+          "refuse": "ERR_EVENT_CHAIN_BROKEN",
+          "msg": "a receipt after a final one is refused",
+          "req": [
+            "RCP-003"
+          ]
+        }
+      ],
+      "expect": [
+        {
+          "msg": "receipts form a chain: INCOMPLETE then final",
+          "check": "len(b2.receipts) == 2 and decode(b2.receipts[1]).prev_receipt_sha256 == sha256(b2.receipts[0]) and decode(b2.receipts[1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD'",
+          "req": [
+            "RCP-003"
+          ]
+        },
+        {
+          "msg": "the whole chain verifies offline",
+          "check": "v.ok",
+          "req": [
+            "RCP-003",
+            "FAN-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

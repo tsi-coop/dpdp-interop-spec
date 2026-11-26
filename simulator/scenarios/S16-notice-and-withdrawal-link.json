@@ -1,0 +1,100 @@
+{
+  "id": "S16",
+  "title": "The notice and its withdrawal link",
+  "goal": "Swap the withdrawal link in a notice after it was hashed, and leave it out, and see both refused.",
+  "tags": [
+    "Attack"
+  ],
+  "tier": "core",
+  "requirements": [
+    "NTC-001",
+    "NTC-002"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "swap",
+      "title": "A link swapped after hashing",
+      "narrate": "The notice says where Rohan can withdraw. Someone replaces the link with a phishing page but leaves the hash alone.",
+      "notice": "The hash covers the exact document. Nidhi recomputes it before showing anything to Rohan.",
+      "do": [
+        {
+          "act": "set",
+          "as": "swapped",
+          "expr": "valid_request(notice=dict(notice_req(), document=dict(NDOC, withdrawal_url='https://phishing.example.com/withdraw')))"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${swapped}",
+          "refuse": "ERR_NOTICE_HASH_MISMATCH",
+          "msg": "a notice changed after hashing is refused",
+          "req": [
+            "NTC-001",
+            "NTC-002"
+          ],
+          "label": "Test client: swapped withdrawal link"
+        },
+        {
+          "act": "set",
+          "as": "nolink",
+          "expr": "valid_request(notice=dict(notice_req(), document={k: v for k, v in NDOC.items() if k != 'withdrawal_url'}))"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${nolink}",
+          "refuse": "ERR_INVALID_REQUEST",
+          "msg": "a notice with no withdrawal link is refused",
+          "req": [
+            "NTC-001"
+          ],
+          "label": "Test client: no withdrawal link"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "real",
+      "title": "A real consent carries the link",
+      "narrate": "With an honest notice, the link reaches the principal and the artefact.",
+      "notice": "The principal's screen shows the link; the PCA keeps it for the record.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the PCA carries the fiduciary's withdrawal link, copied by the Consent Manager from the notice",
+          "check": "decode(b.pca_jws).notice.withdrawal_url.endswith('/privacy/withdraw')",
+          "req": [
+            "NTC-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

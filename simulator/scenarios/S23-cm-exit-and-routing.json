@@ -1,0 +1,198 @@
+{
+  "id": "S23",
+  "title": "Consent Manager exit and routing",
+  "goal": "Retire a Consent Manager and see peers route to its successor, refuse a suspended one, and still verify the principal's record offline.",
+  "tags": [
+    "Failure"
+  ],
+  "tier": "core",
+  "requirements": [
+    "CON-001",
+    "CON-002",
+    "CON-005",
+    "DIR-005"
+  ],
+  "cast": {
+    "principal": "meera",
+    "cm_a": "tapti",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ],
+    "extra": [
+      "nidhi",
+      "registry"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Meera has a consent at Tapti",
+      "narrate": "Before anything happens, Meera consents through Tapti.",
+      "notice": "The consent record is signed by Tapti and verifies offline.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "meera@tapticm.example.in",
+          "person": "meera",
+          "cm": "tapti"
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}",
+          "cm": "tapti"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "her bundle verifies offline",
+          "check": "v.ok",
+          "req": [
+            "CON-001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "retiring",
+      "title": "Tapti is retiring, then retired with Nidhi as successor",
+      "narrate": "The registry marks Tapti RETIRING (still served), then RETIRED with Nidhi as its successor.",
+      "notice": "Peers follow the successor_cm_id from a RETIRED entry. A retired Consent Manager's keys are served by the registry.",
+      "do": [
+        {
+          "act": "registry",
+          "actor": "tapti",
+          "status": "RETIRING",
+          "successor_cm_id": "IN-DPB-CM-0014"
+        },
+        {
+          "act": "http",
+          "as": "r1",
+          "actor": "kaveri",
+          "path": "/admin/resolve?cm_id=IN-DPB-CM-0031",
+          "label": "Kaveri: route to IN-DPB-CM-0031",
+          "quiet": false
+        },
+        {
+          "act": "registry",
+          "actor": "tapti",
+          "status": "RETIRED",
+          "successor_cm_id": "IN-DPB-CM-0014",
+          "jwks_uri": "https://registry.dpdp.example/keys/IN-DPB-CM-0031"
+        },
+        {
+          "act": "http",
+          "as": "r2",
+          "actor": "kaveri",
+          "path": "/admin/resolve?cm_id=IN-DPB-CM-0031",
+          "label": "Kaveri: route to IN-DPB-CM-0031"
+        },
+        {
+          "act": "verify",
+          "as": "v2",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "a RETIRING Consent Manager is still served",
+          "check": "r1.status == 200 and r1.body.resolved_to == 'IN-DPB-CM-0031'",
+          "req": [
+            "CON-005"
+          ]
+        },
+        {
+          "msg": "a RETIRED one routes to its active successor",
+          "check": "r2.status == 200 and r2.body.resolved_to == 'IN-DPB-CM-0014'",
+          "req": [
+            "CON-005"
+          ]
+        },
+        {
+          "msg": "the principal's bundle still verifies offline while its Consent Manager is retired",
+          "check": "v2.ok",
+          "req": [
+            "CON-001",
+            "CON-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "refuse",
+      "title": "No successor, or suspended",
+      "narrate": "A RETIRED entry with no successor, then SUSPENDED even with a successor named.",
+      "notice": "A suspended Consent Manager's successor is never followed.",
+      "do": [
+        {
+          "act": "registry",
+          "actor": "tapti",
+          "status": "RETIRED",
+          "successor_cm_id": ""
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "path": "/admin/resolve?cm_id=IN-DPB-CM-0031",
+          "refuse": "ERR_CM_NOT_REGISTERED",
+          "msg": "a RETIRED entry with no successor is refused",
+          "req": [
+            "CON-005"
+          ],
+          "label": "Kaveri: route to a retired CM with no successor"
+        },
+        {
+          "act": "registry",
+          "actor": "tapti",
+          "status": "SUSPENDED",
+          "successor_cm_id": "IN-DPB-CM-0014",
+          "jwks_uri": ""
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "path": "/admin/resolve?cm_id=IN-DPB-CM-0031",
+          "refuse": "ERR_CM_NOT_REGISTERED",
+          "msg": "a SUSPENDED entry is refused even with a successor named",
+          "req": [
+            "CON-005",
+            "DIR-005"
+          ],
+          "label": "Kaveri: route to a suspended CM"
+        },
+        {
+          "act": "registry",
+          "actor": "tapti",
+          "status": "ACTIVE",
+          "successor_cm_id": "",
+          "jwks_uri": ""
+        },
+        {
+          "act": "http",
+          "as": "r3",
+          "actor": "kaveri",
+          "path": "/admin/resolve?cm_id=IN-DPB-CM-0031",
+          "label": "Kaveri: route after restoring ACTIVE"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "restored to ACTIVE, the Consent Manager is served again",
+          "check": "r3.status == 200 and r3.body.resolved_to == 'IN-DPB-CM-0031'",
+          "req": [
+            "CON-005"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,170 @@
+{
+  "id": "S38",
+  "title": "School: erasing a purpose when the student leaves",
+  "goal": "When a student leaves, the school erases the enrolment data because the purpose is served. No directive exists and the consent stays in force for the alumni purpose.",
+  "tags": [
+    "School",
+    "Basics"
+  ],
+  "tier": "lifecycle/1",
+  "requirements": [
+    "LCY-005",
+    "LCY-006",
+    "HLD-002",
+    "RCP-001"
+  ],
+  "cast": {
+    "principal": "ishaan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Ishaan's consent covers enrolment and alumni updates",
+      "narrate": "Both purposes are granted.",
+      "notice": "The consent stays one artefact with two purposes.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "ishaan@nidhicm.example.in",
+          "person": "ishaan",
+          "cm": "nidhi",
+          "respond": {
+            "grants": {
+              "ALUMNI_UPDATES": true
+            }
+          }
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "both purposes are granted",
+          "check": "[p.granted for p in decode(b0.pca_jws).purposes] == [True, True]",
+          "req": [
+            "FLO-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "served",
+      "title": "The student leaves; the school erases enrolment data",
+      "narrate": "The school decides the enrolment purpose is served and erases on its own initiative.",
+      "notice": "The receipt names the trigger and the purposes served. Academic records the school must keep are reported as a hold. Nidhi's consent state does not change.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/purpose-served",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "purposes": [
+              "STUDENT_ENROLMENT"
+            ]
+          },
+          "label": "School office: enrolment purpose served"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt carries the trigger PURPOSE_SERVED, the served purpose, and no directive time",
+          "check": "decode(b.receipts[-1]).trigger == 'PURPOSE_SERVED' and decode(b.receipts[-1]).served_purposes == ['STUDENT_ENROLMENT'] and 'directive_received_at' not in decode(b.receipts[-1])",
+          "req": [
+            "LCY-005",
+            "LCY-006"
+          ]
+        },
+        {
+          "msg": "the academic record is reported as a hold",
+          "check": "any(h.data_category == 'ACADEMIC_RECORD' for h in decode(b.receipts[-1]).retained_under_legal_hold)",
+          "req": [
+            "HLD-002"
+          ]
+        },
+        {
+          "msg": "the consent chain is unchanged and the record verifies offline",
+          "check": "types(b.events) == ['GRANTED'] and v.ok",
+          "req": [
+            "LCY-006",
+            "RCP-001"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "STUDENT_ENROLMENT",
+        "description": "Admission, attendance and academic record",
+        "data_categories": [
+          "GOVERNMENT_ID_REF",
+          "CONTACT_NUMBER"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "ALUMNI_UPDATES",
+        "description": "Alumni network updates after leaving",
+        "data_categories": [
+          "EMAIL"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "ACADEMIC_RECORD"
+      ]
+    },
+    "records": [
+      "ACADEMIC_RECORD"
+    ],
+    "notice_text": "Greenfield School admissions privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-GREENFIELD-6218",
+      "name": "Greenfield International School",
+      "domain": "greenfieldschool.example.in",
+      "desk": "School office"
+    },
+    "purposes": [
+      "STUDENT_ENROLMENT",
+      "ALUMNI_UPDATES"
+    ]
+  },
+  "industry": "School"
+}

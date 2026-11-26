@@ -1,0 +1,134 @@
+{
+  "id": "S24",
+  "title": "Representation: nominee and guardian",
+  "goal": "A nominee withdraws on someone's behalf, and a guardian who has not been verified is refused.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "representation/1",
+  "requirements": [
+    "REP-001",
+    "REP-002",
+    "REP-003"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "nominee",
+      "title": "A nominee withdraws at the hotel's portal",
+      "narrate": "The withdrawal request says who acted, as an opaque reference, not a name.",
+      "notice": "Nidhi copies `acted_by` verbatim into the WITHDRAWN event it signs. No identity appears.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "acted_by": {
+              "role": "NOMINEE",
+              "ref": "act_8d2b4e6f0a17"
+            }
+          },
+          "label": "Hotel portal: a nominee withdraws"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status and r.erasure_status != 'ESCALATED'",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "CM-A copied the nominee's acted_by verbatim into the event",
+          "check": "decode(b.events[-1]).details.acted_by == {'role': 'NOMINEE', 'ref': 'act_8d2b4e6f0a17'}",
+          "req": [
+            "REP-001",
+            "REP-003"
+          ]
+        },
+        {
+          "msg": "the offline verifier checks it",
+          "check": "v.ok and 'REP-003' in v.ids",
+          "req": [
+            "REP-003"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "guardian",
+      "title": "A guardian with no verification",
+      "narrate": "A guardian acts, but the fiduciary supplies no verification.",
+      "notice": "A guardian must carry the method, time and a hash of the evidence the fiduciary holds. Without it Nidhi refuses and signs nothing.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/withdraw",
+          "body": {
+            "artefact_id": "${c2.aid}",
+            "acted_by": {
+              "role": "GUARDIAN",
+              "ref": "act_3f9a1c7e5b20"
+            }
+          },
+          "label": "Hotel portal: a guardian with no verification"
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c2.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "no event was signed",
+          "check": "types(b2.events) == ['GRANTED']",
+          "req": [
+            "REP-002"
+          ],
+          "kind": "refusal"
+        }
+      ]
+    }
+  ]
+}

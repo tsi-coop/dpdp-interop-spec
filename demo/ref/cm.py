@@ -34,6 +34,22 @@ def post(url, body, ext=None):
 @app.route("GET", "/healthz")
 def _(b, q): return 200, {"ok": True}
 
+def party_state():
+    """Simulator: what this Consent Manager holds. Identity and consent records only, never the personal data content fiduciaries hold (PRI-002)."""
+    def rec(x):
+        pca = peek(x["pca_jws"])
+        return {"artefact_id": x["artefact_id"], "handle": pca["principal"]["handle"], "fiduciary": pca["data_fiduciary"]["name"], "events": [peek(e)["type"] for e in x["events"]],
+                "erasure_status": x["erasure_status"], "receipts": len(x["receipts"]), "rights_records": len(x.get("rights_records", [])), "share_notices": len(x.get("share_notices", []))}
+    return {"role": "Consent Manager", "cm_id": a.cm_id, "domain": DOMAIN, "extensions": app.extensions,
+            "holds": {"identity": {"principals (alias to opaque subject token)": dict(principals), "handle domains taken over": sorted(imported_domains)},
+                      "consent_records": [rec(x) for x in artefacts.values()],
+                      "denial_notices_kept": {k[-6:]: len(v) for k, v in denials.items()},
+                      "pending_consent_requests": [{"request_id": rid, "handle": p["req"]["handle"], "fiduciary": p["req"]["data_fiduciary"]["name"],
+                                                    "purposes": [pu["purpose_code"] for pu in p["req"]["purposes"]]} for rid, p in pending.items()],
+                      "relay_record (as CM-B)": {"requests relayed": len(relay_req), "artefacts relayed": len(relay_art), "erasure directives relayed": len(erasure_relay), "share artefacts relayed": len(share_relay)}},
+            "never_holds": ["personal data content held by fiduciaries: names, contact details, ID references, invoices"]}
+app.state_fn = party_state
+
 @app.route("GET", "/.well-known/dpdp-cm")
 def _(b, q): return 200, entry_doc()
 
@@ -489,6 +505,32 @@ def _(b, q):
 @app.route("GET", "/admin/resolve")   # test hook: how this CM would route to a cm_id (CON-005)
 def _(b, q):
     entry, _ = resolve_cm(cm_id=q.get("cm_id", [""])[0]); return 200, {"resolved_to": entry["cm_id"]}
+
+@app.route("GET", "/admin/inbox")   # simulator: the principal's app, consent requests waiting for a decision, with the notice behind each
+def admin_inbox(b, q):
+    alias = q.get("alias", [""])[0]; out = []
+    for rid, p in pending.items():
+        r = p["req"]
+        if r["handle"].rpartition("@")[0] != alias: continue
+        out.append({"request_id": rid, "handle": r["handle"], "fiduciary": r["data_fiduciary"], "notice": r["notice"], "purposes": r["purposes"], "retention": r["retention"],
+                    "renews": r.get("renews"), "share": r.get("share")})
+    return 200, {"alias": alias, "requests": out}
+
+@app.route("GET", "/admin/consents")   # simulator: the principal's app, every consent this CM holds for the principal, with its state
+def admin_consents(b, q):
+    alias = q.get("alias", [""])[0]; subject = principals.get(alias); out = []
+    for x in artefacts.values():
+        if x["subject"] != subject: continue
+        pca = peek(x["pca_jws"]); evs = [peek(e) for e in x["events"]]; last = evs[-1]["type"]
+        superseded = last == "UPDATED" and bool(evs[-1]["details"].get("superseded_by"))
+        status = {"GRANTED": "ACTIVE", "WITHDRAWN": "WITHDRAWN", "EXPIRED": "EXPIRED", "TRANSFERRED": "MOVED", "UPDATED": "SUPERSEDED" if superseded else "ACTIVE"}[last]
+        rc = peek(x["receipts"][-1]) if x["receipts"] else None
+        out.append({"artefact_id": x["artefact_id"], "fiduciary": pca["data_fiduciary"]["name"], "status": status, "exp": pca["exp"], "iat": pca["iat"],
+                    "purposes": [{"purpose_code": p["purpose_code"], "description": p["description"], "granted": p["granted"]} for p in pca["purposes"]],
+                    "notice": pca["notice"], "events": [e["type"] for e in evs], "erasure_status": x["erasure_status"],
+                    "receipt": ({"status": rc["erasure_status"], "trigger": rc["trigger"], "purged": rc.get("purged_categories", []), "held": rc.get("retained_under_legal_hold", [])} if rc else None),
+                    "rights_records": len(x.get("rights_records", [])), "share": pca.get("share")})
+    return 200, {"alias": alias, "consents": out, "denials": len(denials.get(subject, []))}
 
 @app.route("GET", "/admin/log")
 def _(b, q): return 200, {"log": app.log, "state": json.dumps({"principals": principals, "pending": pending, "relay": relay_req})}

@@ -1,0 +1,156 @@
+{
+  "id": "S19",
+  "title": "Expiry",
+  "goal": "A consent that expires: the hotel stops at the expiry time whether or not it has been told, and the Consent Manager signs EXPIRED only after it.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "EXP-001",
+    "EXP-002",
+    "EXP-003",
+    "EXP-004",
+    "SIG-004"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "early",
+      "title": "A four-second consent; Nidhi is asked to expire it early",
+      "narrate": "Asha grants a consent that lasts four seconds. Before it ends, someone asks Nidhi to sign EXPIRED.",
+      "notice": "Nidhi will not sign an expiry before the expiry time.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi",
+          "respond": {
+            "ttl": 4
+          }
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/expire",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "refuse": "ERR_INVALID_REQUEST",
+          "msg": "the Consent Manager refuses to sign EXPIRED before exp",
+          "req": [
+            "EXP-001"
+          ],
+          "label": "Test client: expire early"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "stop",
+      "title": "The hotel stops on its own",
+      "narrate": "Time passes. Nobody has told the hotel the consent expired.",
+      "notice": "Expiry is in the PCA the hotel holds. It stops processing at that moment; the data is still there, but no longer in use.",
+      "do": [
+        {
+          "act": "sleep",
+          "seconds": 5
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the hotel has stopped processing, with the data still held and no EXPIRED event yet",
+          "check": "any(c['processing_ceased'] for c in fs.holds['consent_artefacts (copies)'] if c['artefact_id'] == c1.aid) and types(b0.events) == ['GRANTED']",
+          "req": [
+            "EXP-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "expired",
+      "title": "Nidhi signs EXPIRED; the hotel erases",
+      "narrate": "Now Nidhi signs EXPIRED and sends it through Kaveri. The hotel decides to erase and signs a receipt of its own.",
+      "notice": "No directive exists: the hotel raised the erasure itself. Its receipt names the trigger EXPIRY and carries the hash of Nidhi's event.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/expire",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: the consent has expired"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "CM-A signed EXPIRED after exp",
+          "check": "types(b.events) == ['GRANTED', 'EXPIRED'] and decode(b.events[-1]).iat >= decode(b.pca_jws).exp",
+          "req": [
+            "EXP-001"
+          ]
+        },
+        {
+          "msg": "the receipt carries the trigger EXPIRY, the event's hash, and no directive times; CM-A accepted it",
+          "check": "decode(b.receipts[-1]).trigger == 'EXPIRY' and decode(b.receipts[-1]).expired_event_sha256 == sha256(b.events[-1]) and 'directive_received_at' not in decode(b.receipts[-1])",
+          "req": [
+            "EXP-003",
+            "EXP-004"
+          ]
+        },
+        {
+          "msg": "three hops are attested and the ended consent verifies offline after its exp",
+          "check": "hops(b.relay_attestations) == ['CONSENT_DELIVERY', 'LIFECYCLE_EVENT', 'RECEIPT_RETURN'] and v.ok",
+          "req": [
+            "EXP-001",
+            "EXP-002",
+            "EXP-003",
+            "SIG-004"
+          ]
+        }
+      ]
+    }
+  ]
+}

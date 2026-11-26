@@ -1,0 +1,205 @@
+{
+  "id": "S26",
+  "title": "Renewal and purpose served",
+  "goal": "Renew a consent without erasing anything, then erase a served purpose on the fiduciary's own initiative.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "lifecycle/1",
+  "requirements": [
+    "LCY-001",
+    "LCY-002",
+    "LCY-003",
+    "LCY-004",
+    "LCY-005",
+    "LCY-006"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "renew",
+      "title": "Asha's consent is renewed",
+      "narrate": "The hotel asks to renew. Nidhi issues a new PCA that supersedes the old one with the same terms and a later expiry.",
+      "notice": "The old chain ends in UPDATED naming the new artefact. The hotel carries on under the new artefact and erases nothing.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi",
+          "renews": "${c1.aid}"
+        },
+        {
+          "act": "bundle",
+          "as": "b1",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c2.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v1",
+          "bundle": "b1"
+        },
+        {
+          "act": "peer",
+          "as": "pr",
+          "case": {
+            "kind": "renewal",
+            "old_pca": "${plain(decode(b1.pca_jws))}",
+            "new_pca": "${plain(decode(b2.pca_jws))}",
+            "old_update_event": "${plain(decode(b1.events[-1]))}"
+          }
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the renewal supersedes the old PCA, expires later, and has identical terms",
+          "check": "decode(b2.pca_jws).supersedes == c1.aid and pr.ok",
+          "req": [
+            "LCY-001"
+          ]
+        },
+        {
+          "msg": "the old chain ends in UPDATED naming the renewal, and still verifies",
+          "check": "types(b1.events) == ['GRANTED', 'UPDATED'] and decode(b1.events[-1]).details.superseded_by == c2.aid and v1.ok",
+          "req": [
+            "LCY-003"
+          ]
+        },
+        {
+          "msg": "the hotel carries on under the new artefact: nothing was erased",
+          "check": "any(c['artefact_id'] == c2.aid and not c['processing_ceased'] for c in fs.holds['consent_artefacts (copies)'])",
+          "req": [
+            "LCY-004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "other",
+      "title": "Renewing someone else's artefact",
+      "narrate": "A request to renew Asha's artefact, but for Rohan's handle.",
+      "notice": "Nidhi treats it like an unknown handle: nothing is queued and nothing is revealed.",
+      "do": [
+        {
+          "act": "http",
+          "as": "ck",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/checkin",
+          "body": "${dict(PEOPLE.rohan, handle='rohan@nidhicm.example.in', renews=c2.aid)}",
+          "label": "Hotel desk: renew another principal's consent"
+        },
+        {
+          "act": "sleep",
+          "seconds": 1
+        },
+        {
+          "act": "http",
+          "as": "ib",
+          "actor": "nidhi",
+          "path": "/admin/inbox?alias=rohan",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the request is accepted on the wire but nothing is queued for Rohan",
+          "check": "ck.status == 202 and ib.body.requests == []",
+          "req": [
+            "LCY-002",
+            "SEC-003"
+          ],
+          "kind": "refusal"
+        }
+      ]
+    },
+    {
+      "id": "served",
+      "title": "A purpose is served",
+      "narrate": "Asha's stay is over. The hotel erases her data because the purpose is served, on its own initiative.",
+      "notice": "No directive exists, and Nidhi's consent state does not change: the consent may stay in force for other purposes.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c3",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/purpose-served",
+          "body": {
+            "artefact_id": "${c3.aid}",
+            "inactivity_code": "THIRD_SCHEDULE_ECOMMERCE"
+          },
+          "label": "Hotel desk: purpose served"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c3.aid}",
+          "until": "r.erasure_status",
+          "timeout": 15,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b3",
+          "artefact": "${c3.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v3",
+          "bundle": "b3"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt carries the trigger PURPOSE_SERVED and no directive time; CM-A recorded it and changed no consent state",
+          "check": "decode(b3.receipts[-1]).trigger == 'PURPOSE_SERVED' and 'directive_received_at' not in decode(b3.receipts[-1]) and types(b3.events) == ['GRANTED']",
+          "req": [
+            "LCY-005",
+            "LCY-006"
+          ]
+        },
+        {
+          "msg": "the offline verifier checks the served purposes belong to the artefact",
+          "check": "v3.ok and 'LCY-005' in v3.ids",
+          "req": [
+            "LCY-005"
+          ]
+        }
+      ]
+    }
+  ]
+}

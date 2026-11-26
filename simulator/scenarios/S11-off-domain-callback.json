@@ -1,0 +1,53 @@
+{
+  "id": "S11",
+  "title": "Off-domain callback",
+  "goal": "Ask for a decision to be delivered to a URL outside the fiduciary's Consent Manager and see it refused.",
+  "tags": [
+    "Attack"
+  ],
+  "tier": "core",
+  "requirements": [
+    "FLO-003",
+    "DIR-007"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "evil",
+      "title": "A callback URL on someone else's domain",
+      "narrate": "A request asks Nidhi to deliver Rohan's decision to evil.example.net.",
+      "notice": "Nidhi resolves the fiduciary's Consent Manager through the registry and refuses any callback off its domain. Directives go only to that resolved Consent Manager.",
+      "do": [
+        {
+          "act": "set",
+          "as": "evil",
+          "expr": "valid_request(callback_url='https://evil.example.net/dpdp/v1/consent/artefact')"
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${evil}",
+          "refuse": "ERR_INVALID_REQUEST",
+          "msg": "a callback outside the intermediary CM's domain is refused",
+          "req": [
+            "FLO-003",
+            "DIR-007"
+          ],
+          "label": "Test client: off-domain callback"
+        }
+      ],
+      "expect": []
+    }
+  ]
+}

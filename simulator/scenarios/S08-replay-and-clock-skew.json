@@ -1,0 +1,139 @@
+{
+  "id": "S08",
+  "title": "Replay and clock skew",
+  "goal": "Send the same request twice, send a stale one, and move a party's clock, and see each refused.",
+  "tags": [
+    "Attack"
+  ],
+  "tier": "core",
+  "requirements": [
+    "SEC-002",
+    "SIG-004"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "replay",
+      "title": "The same request twice",
+      "narrate": "A captured request is sent again with the same X-Request-ID.",
+      "notice": "Receivers remember request ids for 15 minutes.",
+      "do": [
+        {
+          "act": "set",
+          "as": "hdr",
+          "expr": "{'X-Request-ID': uuid4()}"
+        },
+        {
+          "act": "set",
+          "as": "body",
+          "expr": "valid_request()"
+        },
+        {
+          "act": "http",
+          "as": "first",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${body}",
+          "headers": "${hdr}",
+          "accept": true,
+          "msg": "the first request is accepted",
+          "label": "Test client: request"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${body}",
+          "headers": "${hdr}",
+          "refuse": "ERR_REPLAY_DETECTED",
+          "msg": "the same request again is refused",
+          "req": [
+            "SEC-002"
+          ],
+          "label": "Test client: replay"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "stale",
+      "title": "A stale timestamp",
+      "narrate": "A request stamped an hour ago.",
+      "notice": "Receivers accept a 15-minute window.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "headers": {
+            "X-Timestamp": "${iso(-3600)}"
+          },
+          "refuse": "ERR_REPLAY_DETECTED",
+          "msg": "an hour-old timestamp is refused",
+          "req": [
+            "SEC-002",
+            "SIG-004"
+          ],
+          "label": "Test client: stale request"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "skew",
+      "title": "A party whose clock is 20 minutes fast",
+      "narrate": "Kaveri's clock is moved forward 1200 seconds. The hotel's request now looks 20 minutes in the past to Kaveri.",
+      "notice": "The clock is injected into the real party. Move it back and the same request is accepted again.",
+      "do": [
+        {
+          "act": "clock",
+          "actor": "kaveri",
+          "offset": 1200
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "refuse": "ERR_REPLAY_DETECTED",
+          "msg": "a request that looks 20 minutes old to Kaveri is refused",
+          "req": [
+            "SEC-002",
+            "SIG-004"
+          ],
+          "label": "Test client: request to a fast clock"
+        },
+        {
+          "act": "clock",
+          "actor": "kaveri",
+          "offset": 0
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${valid_request()}",
+          "accept": true,
+          "msg": "with the clock restored the same kind of request is accepted",
+          "label": "Test client: request after the clock is restored"
+        }
+      ],
+      "expect": []
+    }
+  ]
+}

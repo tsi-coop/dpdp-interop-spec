@@ -1,0 +1,227 @@
+{
+  "id": "S28",
+  "title": "Sharing between fiduciaries",
+  "goal": "One consent names a source and a transferee fiduciary; the source sends data directly, and tells the Consent Manager only that it did.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "fiduciary-sharing/1",
+  "requirements": [
+    "SHR-001",
+    "SHR-002",
+    "SHR-003",
+    "SHR-004",
+    "SHR-005",
+    "REC-003"
+  ],
+  "cast": {
+    "principal": "asha",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [],
+    "extra": [
+      "tapti",
+      "eastern"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Eastern Travel asks Asha for her hotel data",
+      "narrate": "Eastern (the transferee) asks for Asha's consent to receive her data from Deccan (the source). Asha approves at Nidhi.",
+      "notice": "One PCA names both fiduciaries. It is delivered to Eastern through Eastern's Consent Manager and to Deccan through Kaveri, in a form that has no request id because Deccan asked for nothing.",
+      "do": [
+        {
+          "act": "http",
+          "as": "rq",
+          "actor": "eastern",
+          "method": "POST",
+          "path": "/ops/checkin",
+          "body": "${dict(PEOPLE.asha, handle='asha@nidhicm.example.in', share=SHARE)}",
+          "label": "Eastern's desk: ask for consent to share"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/pending",
+          "until": "'${rq.body.request_id}' in r",
+          "quiet": true
+        },
+        {
+          "act": "http",
+          "as": "rs",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/respond",
+          "body": {
+            "request_id": "${rq.body.request_id}",
+            "grants": {
+              "LOYALTY_MARKETING": false
+            }
+          },
+          "label": "Principal's app: approve sharing"
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${rs.body.artefact_id}",
+          "fiduciaries": [
+            "eastern",
+            "deccan"
+          ]
+        },
+        {
+          "act": "http",
+          "as": "srel",
+          "actor": "deccan",
+          "path": "/ops/relay?artefact_id=${rs.body.artefact_id}",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "one PCA names the transferee that asked and the source that holds the data",
+          "check": "decode(b0.pca_jws).data_fiduciary.fiduciary_id == 'IN-DF-EASTERN-4410' and decode(b0.pca_jws).share.source.fiduciary_id == 'IN-DF-DECCAN-8821'",
+          "req": [
+            "SHR-001"
+          ]
+        },
+        {
+          "msg": "the source received it through its own Consent Manager, with that Consent Manager's attestation",
+          "check": "srel.status == 200 and len(srel.body.relay_attestations) == 1",
+          "req": [
+            "SHR-001",
+            "RLY-004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "send",
+      "title": "Deccan sends the data to Eastern",
+      "narrate": "Deccan sends Asha's data directly to Eastern, then tells Nidhi with a signed, metadata-only sharing notice.",
+      "notice": "The Consent Managers carry the consent and the notice. They never carry the data.",
+      "do": [
+        {
+          "act": "http",
+          "as": "sd",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/share-send",
+          "body": {
+            "artefact_id": "${rs.body.artefact_id}",
+            "transferee_base": "https://eastern.example.in/dpdp/v1",
+            "data": {
+              "surname": "Rao",
+              "id_ref": "PASSPORT-REF-5520"
+            }
+          },
+          "label": "Deccan: send data to the transferee"
+        },
+        {
+          "act": "state",
+          "as": "east",
+          "actor": "eastern"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sk",
+          "actor": "kaveri"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the data went straight from source to transferee, and the sharing notice was recorded",
+          "check": "sd.status == 200 and sd.body.notice == 'RECORDED' and any('shared_data' in c for c in east.holds['personal_data (customers)'])",
+          "req": [
+            "SHR-002",
+            "SHR-005"
+          ]
+        },
+        {
+          "msg": "the Consent Managers hold none of the shared data",
+          "check": "contains_pii([sn, sk]) == []",
+          "req": [
+            "SHR-003"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stranger",
+      "title": "A stranger tries to send data",
+      "narrate": "A message arrives at Eastern from a fiduciary the artefact does not name.",
+      "notice": "Eastern accepts data only from the source named in a live artefact.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "eastern",
+          "method": "POST",
+          "path": "/dpdp/v1/data",
+          "body": {
+            "sender_fiduciary_id": "IN-DF-OTHER-0001",
+            "data": {
+              "surname": "x"
+            },
+            "dpdp_ref": {
+              "basis": {
+                "type": "CONSENT",
+                "artefact_id": "${rs.body.artefact_id}"
+              },
+              "subject_ref": {
+                "scheme": "CM_TOKEN",
+                "id": "${decode(b0.pca_jws).principal.opaque_subject_token}"
+              },
+              "purpose_code": "HOSPITALITY_CHECKIN_KYC"
+            }
+          },
+          "refuse": "ERR_INVALID_REQUEST",
+          "msg": "data from a fiduciary the artefact does not name is refused",
+          "req": [
+            "SHR-002"
+          ],
+          "label": "Test client: a stranger sends data"
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${rs.body.artefact_id}",
+          "fiduciaries": [
+            "eastern",
+            "deccan"
+          ]
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "CM-A keeps the sharing notice with the record; the offline verifier checks the artefact, both deliveries and the notice together",
+          "check": "len(b.share_notices) == 1 and v.ok and {'SHR-001', 'SHR-005'} <= set(v.ids) and hops(b.relay_attestations) == ['CONSENT_DELIVERY', 'SHARE_NOTICE']",
+          "req": [
+            "SHR-001",
+            "SHR-005",
+            "REC-003",
+            "RLY-004"
+          ]
+        }
+      ]
+    }
+  ],
+  "vars": {
+    "SHARE": {
+      "source_fiduciary_id": "IN-DF-DECCAN-8821",
+      "source_name": "Deccan Grand Hotels Pvt Ltd",
+      "source_intermediary_cm_id": "IN-DPB-CM-0029"
+    }
+  }
+}

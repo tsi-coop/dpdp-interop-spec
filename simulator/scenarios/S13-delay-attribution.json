@@ -1,0 +1,118 @@
+{
+  "id": "S13",
+  "title": "Delay attribution",
+  "goal": "Slow one processor and read the signed timestamps to see which hop caused the delay.",
+  "tags": [
+    "Failure"
+  ],
+  "tier": "core",
+  "requirements": [
+    "RLY-001",
+    "RLY-002",
+    "RLY-003",
+    "FAN-002"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "slow",
+      "title": "The SMS gateway answers two seconds late",
+      "narrate": "Everything else is normal. Only the SMS gateway is slow.",
+      "notice": "The timeline is built only from signed artefacts, with no trusted clock.",
+      "do": [
+        {
+          "act": "behaviour",
+          "actor": "sms",
+          "mode": "slow",
+          "ms": 2000
+        },
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 25,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        },
+        {
+          "act": "set",
+          "as": "acks",
+          "expr": "{a.processor_id: decode(a.ack_jws).iat for a in decode(b.receipts[-1]).processor_acks}"
+        },
+        {
+          "act": "set",
+          "as": "att",
+          "expr": "[decode(x) for x in b.relay_attestations if decode(x).hop == 'ERASURE_DIRECTIVE'][0]"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the SMS acknowledgement is at least a second later than the CRM's",
+          "check": "acks['proc_sms_01'] - acks['proc_crm_01'] >= 1",
+          "req": [
+            "FAN-002"
+          ]
+        },
+        {
+          "msg": "the timeline is causally ordered: withdrawal, then each ack, then the receipt that cites it",
+          "check": "decode(b.events[-1]).iat <= min(acks.values()) and max(acks.values()) <= ts(decode(b.receipts[-1]).completed_at)",
+          "req": [
+            "RCP-001"
+          ]
+        },
+        {
+          "msg": "CM-B's attestation is bound to the WITHDRAWN event and its receive time precedes its dispatch time",
+          "check": "att.relayed_sha256 == sha256(b.erasure_request.withdrawn_event_jws) and ts(att.received_from_origin_at) <= ts(att.dispatched_at)",
+          "req": [
+            "RLY-002",
+            "RLY-003"
+          ]
+        },
+        {
+          "msg": "the offline verifier checks all of it",
+          "check": "v.ok",
+          "req": [
+            "RLY-002",
+            "RLY-003"
+          ]
+        }
+      ]
+    }
+  ]
+}

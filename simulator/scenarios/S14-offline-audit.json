@@ -1,0 +1,119 @@
+{
+  "id": "S14",
+  "title": "Offline audit",
+  "goal": "Take a principal's record, verify it with no server, then alter it and see the verifier name the broken rule.",
+  "tags": [
+    "Basics",
+    "Attack"
+  ],
+  "tier": "core",
+  "requirements": [
+    "CON-001",
+    "SIG-002",
+    "EVT-001",
+    "RCP-003"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "bundle",
+      "title": "Export and verify a record",
+      "narrate": "A consent, a withdrawal and an erasure, exported as an audit bundle with the key sets of every issuer.",
+      "notice": "The verifier trusts no server: only the keys inside the bundle.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}",
+          "name": "audit"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the bundle verifies offline",
+          "check": "v.ok and v.n > 20",
+          "req": [
+            "CON-001",
+            "SIG-002",
+            "EVT-001",
+            "RCP-003"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tamper",
+      "title": "Alter it",
+      "narrate": "Change one value in the PCA. Separately, remove an event from the chain.",
+      "notice": "Each alteration breaks a different rule and the verifier says which.",
+      "do": [
+        {
+          "act": "verify",
+          "as": "vt",
+          "bundle": "${tamper_bundle(b)}"
+        },
+        {
+          "act": "verify",
+          "as": "vd",
+          "bundle": "${drop_event(b, 0)}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "an altered PCA fails the signature rule",
+          "check": "not vt.ok and 'SIG-002' in vt.failed",
+          "req": [
+            "SIG-002",
+            "SIG-003"
+          ]
+        },
+        {
+          "msg": "a removed event breaks the chain",
+          "check": "not vd.ok and ('EVT-001' in vd.failed or 'STA-001' in vd.failed)",
+          "req": [
+            "EVT-001",
+            "STA-001"
+          ]
+        }
+      ]
+    }
+  ]
+}

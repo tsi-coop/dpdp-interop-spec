@@ -1,0 +1,227 @@
+{
+  "id": "S31",
+  "title": "Hospital: emergency treatment and a walk-in with no handle",
+  "goal": "A patient treated in an emergency has no consent to record. The hospital carries a lawful-basis code, not an artefact. A walk-in with no Consent Manager gives consent directly to the hospital.",
+  "tags": [
+    "Hospital",
+    "Failure"
+  ],
+  "tier": "lawful-basis/1",
+  "requirements": [
+    "LBS-001",
+    "LBS-002",
+    "LBS-003",
+    "LBS-005",
+    "DL-008",
+    "EXT-002"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "emergency",
+      "title": "An unconscious patient is treated",
+      "narrate": "There is no one to ask. The hospital sends data to its processor under the lawful-basis code MEDICAL_EMERGENCY.",
+      "notice": "The data message names a code, not an artefact. A processor that does not support the pack, or a code that does not exist, is refused.",
+      "do": [
+        {
+          "act": "set",
+          "as": "lb",
+          "expr": "{'dpdp_ref': {'basis': {'type': 'LAWFUL_BASIS', 'code': 'MEDICAL_EMERGENCY'}, 'subject_ref': {'scheme': 'FID_ID', 'id': 'sub_cccccccccccc'}, 'purpose_code': 'CLINICAL_TREATMENT'}, 'data': {'note': 'x'}}"
+        },
+        {
+          "act": "http",
+          "actor": "crm",
+          "method": "POST",
+          "path": "/store",
+          "body": "${lb}",
+          "headers": {
+            "DPDP-Extension": "lawful-basis/1"
+          },
+          "accept": true,
+          "msg": "the processor that supports the pack accepts the emergency basis",
+          "req": [
+            "DL-008"
+          ],
+          "label": "Hospital: store under MEDICAL_EMERGENCY"
+        },
+        {
+          "act": "http",
+          "actor": "crm",
+          "method": "POST",
+          "path": "/store",
+          "body": "${dict(lb, dpdp_ref=dict(lb.dpdp_ref, basis={'type': 'LAWFUL_BASIS', 'code': 'MADE_UP_REASON'}))}",
+          "headers": {
+            "DPDP-Extension": "lawful-basis/1"
+          },
+          "refuse": "ERR_BASIS_MISSING",
+          "msg": "a code that is not a lawful basis is refused",
+          "req": [
+            "DL-008"
+          ],
+          "label": "Test client: unknown lawful-basis code"
+        },
+        {
+          "act": "http",
+          "actor": "sms",
+          "method": "POST",
+          "path": "/store",
+          "body": "${lb}",
+          "headers": {
+            "DPDP-Extension": "lawful-basis/1"
+          },
+          "refuse": "ERR_EXTENSION_UNSUPPORTED",
+          "msg": "a processor without the pack refuses it",
+          "req": [
+            "DL-008",
+            "EXT-002"
+          ],
+          "label": "Test client: pack not supported"
+        },
+        {
+          "act": "http",
+          "as": "ln",
+          "actor": "nidhi",
+          "path": "/admin/log",
+          "quiet": true
+        },
+        {
+          "act": "http",
+          "as": "lk",
+          "actor": "kaveri",
+          "path": "/admin/log",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "no Consent Manager saw the emergency use",
+          "check": "'sub_cccccccccccc' not in json.dumps([ln.body, lk.body])",
+          "req": [
+            "LBS-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "walkin",
+      "title": "A walk-in patient has no Consent Manager handle",
+      "narrate": "The hospital records Kabir's consent itself, signed in the same format as a PCA, with no handle.",
+      "notice": "The hospital signs the consent and every later event. No Consent Manager takes part.",
+      "do": [
+        {
+          "act": "http",
+          "as": "dc",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/direct-consent",
+          "body": "${dict(PEOPLE.kabir, profile=PROFILE)}",
+          "label": "Hospital desk: record a direct consent"
+        },
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/direct-withdraw",
+          "body": {
+            "artefact_id": "${dc.body.artefact_id}"
+          },
+          "label": "Hospital desk: the patient withdraws"
+        },
+        {
+          "act": "poll",
+          "as": "db",
+          "actor": "deccan",
+          "path": "/ops/direct-bundle?artefact_id=${dc.body.artefact_id}",
+          "until": "r.receipts",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "jwks",
+          "as": "jw",
+          "from": [
+            "deccan",
+            "crm",
+            "sms"
+          ]
+        },
+        {
+          "act": "set",
+          "as": "dbun",
+          "expr": "dict(plain(db.body), jwks=plain(jw), exported_at=iso())"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "dbun"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the hospital-signed chain and receipt verify offline",
+          "check": "v.ok and {'LBS-001', 'LBS-002', 'LBS-003'} <= set(v.ids)",
+          "req": [
+            "LBS-001",
+            "LBS-002",
+            "LBS-003",
+            "LBS-005"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "CLINICAL_TREATMENT",
+        "description": "Registration, treatment and care coordination",
+        "data_categories": [
+          "GOVERNMENT_ID_REF",
+          "CONTACT_NUMBER",
+          "HEALTH_RECORD"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "RESEARCH_PARTICIPATION",
+        "description": "De-identified clinical research",
+        "data_categories": [
+          "HEALTH_RECORD"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "CLINICAL_RECORD"
+      ]
+    },
+    "records": [
+      "CLINICAL_RECORD"
+    ],
+    "notice_text": "Sunrise Hospital patient privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-SUNRISEHOSP-3302",
+      "name": "Sunrise Multispeciality Hospital",
+      "domain": "sunrisehospital.example.in",
+      "desk": "Hospital desk"
+    },
+    "purposes": [
+      "CLINICAL_TREATMENT",
+      "RESEARCH_PARTICIPATION"
+    ]
+  },
+  "industry": "Hospital"
+}

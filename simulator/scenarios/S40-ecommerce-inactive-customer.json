@@ -1,0 +1,158 @@
+{
+  "id": "S40",
+  "title": "E-commerce: erasing an inactive customer",
+  "goal": "A shop erases a customer's data after a long period of inactivity, using the Third Schedule inactivity code. GST invoices are kept under a hold. The consent itself is not ended.",
+  "tags": [
+    "E-commerce",
+    "Basics"
+  ],
+  "tier": "lifecycle/1",
+  "requirements": [
+    "LCY-005",
+    "LCY-006",
+    "HLD-002",
+    "RCP-001"
+  ],
+  "cast": {
+    "principal": "divya",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Divya shops and consents",
+      "narrate": "Order fulfilment is required; personalised offers she refuses.",
+      "notice": "Her order generated a GST invoice.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "divya@nidhicm.example.in",
+          "person": "divya",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "order fulfilment is granted, offers are not",
+          "check": "[(p.purpose_code, p.granted) for p in decode(b0.pca_jws).purposes] == [('ORDER_FULFILMENT', True), ('PERSONALISED_OFFERS', False)]",
+          "req": [
+            "FLO-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "inactive",
+      "title": "Three years pass with no activity; the shop erases",
+      "narrate": "The shop decides the purpose is served because she has been inactive. The receipt carries the code.",
+      "notice": "The inactivity code comes from the Third Schedule list. The shop acts on its own initiative: no directive.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/purpose-served",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "inactivity_code": "THIRD_SCHEDULE_ECOMMERCE"
+          },
+          "label": "Online store: inactive for three years"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt names the trigger and the inactivity code, with no directive time",
+          "check": "decode(b.receipts[-1]).trigger == 'PURPOSE_SERVED' and decode(b.receipts[-1]).inactivity_code == 'THIRD_SCHEDULE_ECOMMERCE' and 'directive_received_at' not in decode(b.receipts[-1])",
+          "req": [
+            "LCY-005"
+          ]
+        },
+        {
+          "msg": "the GST invoice is kept under its basis",
+          "check": "any(h.legal_basis_code == 'IN_CGST_ACT_2017_SEC_36' for h in decode(b.receipts[-1]).retained_under_legal_hold)",
+          "req": [
+            "HLD-002"
+          ]
+        },
+        {
+          "msg": "the consent state is unchanged and the record verifies",
+          "check": "types(b.events) == ['GRANTED'] and v.ok",
+          "req": [
+            "LCY-006"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "ORDER_FULFILMENT",
+        "description": "Order processing and delivery",
+        "data_categories": [
+          "CONTACT_NUMBER",
+          "EMAIL"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "PERSONALISED_OFFERS",
+        "description": "Personalised offers",
+        "data_categories": [
+          "EMAIL"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "TAX_GST_INVOICE"
+      ]
+    },
+    "notice_text": "Kartly customer privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-KARTLY-7743",
+      "name": "Kartly Online Pvt Ltd",
+      "domain": "kartly.example.in",
+      "desk": "Online store"
+    },
+    "purposes": [
+      "ORDER_FULFILMENT",
+      "PERSONALISED_OFFERS"
+    ]
+  },
+  "industry": "E-commerce"
+}

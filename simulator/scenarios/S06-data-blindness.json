@@ -1,0 +1,137 @@
+{
+  "id": "S06",
+  "title": "Data blindness",
+  "goal": "Try to put personal data into a Consent Manager message and see it refused; then check what the Consent Managers hold.",
+  "tags": [
+    "Attack",
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "BLD-001",
+    "BLD-002",
+    "PRI-002",
+    "DL-001"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "leak",
+      "title": "Personal data in a consent request",
+      "narrate": "A consent request is edited to carry an email address, first as an extra field and then inside a purpose description.",
+      "notice": "Consent Manager payloads are closed schemas, and a heuristic guard looks for email and phone patterns. It is a heuristic, not a guarantee.",
+      "do": [
+        {
+          "act": "set",
+          "as": "bad1",
+          "expr": "dict(valid_request(), email='rohan.verma@example.com')"
+        },
+        {
+          "act": "set",
+          "as": "bad2",
+          "expr": "valid_request(purposes=[{'purpose_code': 'HOSPITALITY_CHECKIN_KYC', 'description': 'Verification for rohan.verma@example.com', 'data_categories': ['GOVERNMENT_ID_REF'], 'required': True}])"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${bad1}",
+          "refuse": "ERR_PII_IN_PAYLOAD",
+          "msg": "an extra field carrying an email is refused",
+          "req": [
+            "BLD-001",
+            "PRI-002"
+          ],
+          "label": "Test client: request with an email field"
+        },
+        {
+          "act": "http",
+          "actor": "kaveri",
+          "method": "POST",
+          "path": "/dpdp/v1/consent/request",
+          "body": "${bad2}",
+          "refuse": "ERR_PII_IN_PAYLOAD",
+          "msg": "an email inside a description is refused",
+          "req": [
+            "BLD-001",
+            "PRI-002"
+          ],
+          "label": "Test client: request with an email in a description"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "hold",
+      "title": "What the Consent Managers hold after a real consent",
+      "narrate": "Run a real consent and look at the party view for the two Consent Managers.",
+      "notice": "They hold identity and consent records only. The hotel holds the personal data.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sk",
+          "actor": "kaveri"
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        },
+        {
+          "act": "http",
+          "as": "ln",
+          "actor": "nidhi",
+          "path": "/admin/log",
+          "quiet": true
+        },
+        {
+          "act": "http",
+          "as": "lk",
+          "actor": "kaveri",
+          "path": "/admin/log",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "no personal-data content in either Consent Manager's state or request log",
+          "check": "contains_pii([sn, sk, ln.body, lk.body]) == []",
+          "req": [
+            "PRI-002",
+            "DL-001",
+            "BLD-002"
+          ]
+        },
+        {
+          "msg": "the hotel, the one party that may, holds it",
+          "check": "len(contains_pii(fs)) > 0",
+          "req": [
+            "PRI-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

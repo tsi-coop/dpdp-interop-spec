@@ -1,0 +1,194 @@
+{
+  "id": "S29",
+  "title": "Moving to another Consent Manager",
+  "goal": "A principal's record moves from one Consent Manager to another: signed, handed over in chunks, verified before import, with nothing re-signed.",
+  "tags": [
+    "Failure"
+  ],
+  "tier": "lifecycle/1",
+  "requirements": [
+    "LCY-007",
+    "LCY-008",
+    "LCY-009",
+    "LCY-010",
+    "CON-001",
+    "CON-005"
+  ],
+  "cast": {
+    "principal": "meera",
+    "cm_a": "tapti",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ],
+    "extra": [
+      "nidhi",
+      "registry"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Meera has a consent at Tapti",
+      "narrate": "Tapti is about to retire.",
+      "notice": "Meera's handle is meera@tapticm.example.in.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "meera@tapticm.example.in",
+          "person": "meera",
+          "cm": "tapti"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "migrate",
+      "title": "Tapti hands her record to Nidhi",
+      "narrate": "Tapti signs a final TRANSFERRED event naming Nidhi, sends the bundle in chunks, and Nidhi verifies the hash and every bundle before it imports anything and signs an attestation.",
+      "notice": "Nidhi does not take Tapti's word: it re-checks the bundle offline. Nothing earlier is re-signed.",
+      "do": [
+        {
+          "act": "registry",
+          "actor": "tapti",
+          "status": "RETIRING",
+          "successor_cm_id": "IN-DPB-CM-0014"
+        },
+        {
+          "act": "http",
+          "as": "mg",
+          "actor": "tapti",
+          "method": "POST",
+          "path": "/admin/migrate",
+          "body": {
+            "successor_cm_id": "IN-DPB-CM-0014"
+          },
+          "label": "Tapti: hand over the principals' records"
+        },
+        {
+          "act": "registry",
+          "actor": "tapti",
+          "status": "RETIRED",
+          "successor_cm_id": "IN-DPB-CM-0014",
+          "jwks_uri": "https://registry.dpdp.example/keys/IN-DPB-CM-0031"
+        },
+        {
+          "act": "http",
+          "actor": "tapti",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "refuse": "ERR_INVALID_REQUEST",
+          "msg": "the retired Consent Manager no longer acts on a moved artefact",
+          "req": [
+            "LCY-008"
+          ],
+          "label": "Principal's app: withdraw at the retired CM"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "TRANSFERRED was signed for the live artefact and the bundles were handed over in chunks",
+          "check": "mg.status == 200 and c1.aid in mg.body.artefacts and mg.body.chunks >= 1",
+          "req": [
+            "LCY-007",
+            "LCY-009"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "after",
+      "title": "Meera withdraws at Nidhi, which now holds her record",
+      "narrate": "Nidhi signs the withdrawal under its own issuer, chaining from Tapti's TRANSFERRED event.",
+      "notice": "Both issuers' events are in one chain. The bundle verifies offline across both.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "as": "wb",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status and r.erasure_status != 'ESCALATED'",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}",
+          "cm": "nidhi"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the chain is GRANTED and TRANSFERRED under Tapti, then WITHDRAWN under Nidhi, linked by hash",
+          "check": "types(b.events) == ['GRANTED', 'TRANSFERRED', 'WITHDRAWN'] and decode(b.events[1]).iss == decode(b.events[0]).iss != decode(b.events[2]).iss and decode(b.events[2]).prev_event_sha256 == sha256(b.events[1])",
+          "req": [
+            "LCY-008"
+          ]
+        },
+        {
+          "msg": "the whole record, across both issuers and with the import attestation, verifies offline",
+          "check": "v.ok and {'LCY-007', 'LCY-008', 'LCY-009'} <= set(v.ids)",
+          "req": [
+            "LCY-007",
+            "LCY-008",
+            "LCY-009",
+            "CON-001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "handle",
+      "title": "A new consent for the old handle",
+      "narrate": "The hotel asks for consent for meera@tapticm.example.in again. The registry sends it to Nidhi.",
+      "notice": "The successor answers for the handles of the principals it imported.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "meera@tapticm.example.in",
+          "person": "meera",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c2.aid}",
+          "cm": "nidhi"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "a new consent for the old handle is served by the successor",
+          "check": "decode(b2.pca_jws).principal.handle == 'meera@tapticm.example.in' and decode(b2.pca_jws).iss == 'https://nidhicm.example.in'",
+          "req": [
+            "LCY-010",
+            "CON-005"
+          ]
+        }
+      ]
+    }
+  ]
+}

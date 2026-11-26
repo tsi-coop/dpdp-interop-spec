@@ -1,0 +1,257 @@
+{
+  "id": "S27",
+  "title": "Rights, grievance and the principal's record",
+  "goal": "A grievance moves through chained, metadata-only statuses; a correction reaches a processor on the data leg; and the principal's whole record exports and verifies offline.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "rights-grievance/1",
+  "requirements": [
+    "RGT-001",
+    "RGT-002",
+    "RGT-003",
+    "RGT-004",
+    "RGT-007",
+    "RGT-008",
+    "REC-001",
+    "REC-002"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "notice",
+      "title": "The notice carries the rights and complaint links",
+      "narrate": "A new consent. The hotel's notice includes where Asha can exercise her rights and complain to the Board.",
+      "notice": "Nidhi copies the links into the PCA, so the record itself says where to go.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c0",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi",
+          "respond": {
+            "deny": true
+          }
+        },
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the PCA carries both links",
+          "check": "decode(b0.pca_jws).notice.rights_url.endswith('/privacy/rights') and decode(b0.pca_jws).notice.complaint_url.endswith('/privacy/complaint')",
+          "req": [
+            "RGT-008"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "grievance",
+      "title": "A grievance, status by status",
+      "narrate": "Asha complains that her record is inaccurate. The hotel records it, works on it, and completes it. Then something tries to reopen the completed record.",
+      "notice": "Each status is a signed record chained to the previous one, carrying only codes and times, never free text. Nidhi refuses an illegal move.",
+      "do": [
+        {
+          "act": "http",
+          "as": "g1",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "type": "GRIEVANCE",
+            "category_code": "DATA_ACCURACY"
+          },
+          "label": "Hotel desk: grievance received"
+        },
+        {
+          "act": "http",
+          "as": "g2",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "record_id": "${g1.body.record_id}",
+            "status": "IN_PROGRESS"
+          },
+          "label": "Hotel desk: grievance in progress"
+        },
+        {
+          "act": "http",
+          "as": "g3",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "record_id": "${g1.body.record_id}",
+            "status": "COMPLETED"
+          },
+          "label": "Hotel desk: grievance completed"
+        },
+        {
+          "act": "http",
+          "as": "g4",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "record_id": "${g1.body.record_id}",
+            "status": "IN_PROGRESS"
+          },
+          "label": "Hotel desk: try to reopen a completed record"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "three statuses were recorded at Nidhi, each relayed through Kaveri with an attestation",
+          "check": "g1.body.outcome == g2.body.outcome == g3.body.outcome == 'RECORDED'",
+          "req": [
+            "RGT-002",
+            "RGT-003"
+          ]
+        },
+        {
+          "msg": "reopening a completed record is refused and escalated",
+          "check": "g4.body.outcome == 'ESCALATED'",
+          "req": [
+            "RGT-002"
+          ],
+          "kind": "refusal"
+        }
+      ]
+    },
+    {
+      "id": "correction",
+      "title": "A correction on the data leg",
+      "narrate": "Asha corrects her email address. The new value goes from the hotel straight to the CRM processor. Nidhi hears only that a correction happened.",
+      "notice": "The new value is personal data, so it never crosses a Consent Manager. The processor returns a signed acknowledgement.",
+      "do": [
+        {
+          "act": "http",
+          "as": "co",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/correct",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "fields": [
+              {
+                "field_code": "EMAIL",
+                "value": "asha.new@example.com"
+              }
+            ]
+          },
+          "label": "Hotel desk: correct a field"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sk",
+          "actor": "kaveri"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the CRM acknowledged the correction with a signed acknowledgement",
+          "check": "co.body.acks['proc_crm_01'] == 'CONFIRMED'",
+          "req": [
+            "RGT-004"
+          ]
+        },
+        {
+          "msg": "neither Consent Manager holds the corrected value",
+          "check": "contains_pii([sn, sk]) == []",
+          "req": [
+            "RGT-004",
+            "PRI-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "record",
+      "title": "The whole record, verified offline",
+      "narrate": "The artefact's bundle now holds every rights status. The principal's export adds the denial notice from the first step.",
+      "notice": "Metadata only: the verifier checks every record is a code, an id or a time.",
+      "do": [
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "set",
+          "as": "bd",
+          "expr": "dict(plain(b), relay_attestations=[x for x in b.relay_attestations if decode(x).outcome == 'DISPATCHED'])"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "bd"
+        },
+        {
+          "act": "http",
+          "as": "ex",
+          "actor": "nidhi",
+          "path": "/admin/export?alias=asha",
+          "quiet": true
+        },
+        {
+          "act": "peer",
+          "as": "pe",
+          "case": {
+            "kind": "export",
+            "export": "${plain(ex.body)}"
+          }
+        }
+      ],
+      "expect": [
+        {
+          "msg": "every status is in the bundle; signatures, chains and permitted moves verify; no record holds a free-text member",
+          "check": "len(b.rights_records) >= 5 and v.ok and {'RGT-001', 'RGT-002', 'RGT-007'} <= set(v.ids) and all(set(decode(j)) <= {'record_id', 'iss', 'type', 'artefact_id', 'request_id', 'subject_ref', 'category_code', 'received_at', 'status', 'reason_code', 'seq', 'prev_record_sha256', 'iat', 'acted_by'} for j in b.rights_records)",
+          "req": [
+            "RGT-001",
+            "RGT-002",
+            "RGT-007"
+          ]
+        },
+        {
+          "msg": "the principal's export includes the denial notice and verifies offline",
+          "check": "pe.ok and len(ex.body.denials) >= 1 and {'REC-001', 'REC-002'} <= set(pe.ids)",
+          "req": [
+            "REC-001",
+            "REC-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

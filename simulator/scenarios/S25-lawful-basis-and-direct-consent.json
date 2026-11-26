@@ -1,0 +1,194 @@
+{
+  "id": "S25",
+  "title": "Lawful basis and direct consent",
+  "goal": "A principal with no handle consents directly to the hotel with no Consent Manager involved, and a use that rests on no consent is carried under a lawful-basis code.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "lawful-basis/1",
+  "requirements": [
+    "LBS-001",
+    "LBS-002",
+    "LBS-003",
+    "LBS-004",
+    "LBS-005",
+    "DL-008"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "direct",
+      "title": "Kabir consents directly to the hotel",
+      "narrate": "Kabir has no Consent Manager handle. The hotel issues and signs his consent record itself, and holds his data at the processors under an id it minted.",
+      "notice": "No Consent Manager sees any of it. The consent record is signed by the hotel in the same format as a PCA, with no handle.",
+      "do": [
+        {
+          "act": "http",
+          "as": "dc",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/direct-consent",
+          "body": "${PEOPLE.kabir}",
+          "label": "Hotel desk: record a direct consent"
+        },
+        {
+          "act": "state",
+          "as": "crm",
+          "actor": "crm"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the hotel issued a direct consent and the processors hold the data under its FID_ID",
+          "check": "dc.status == 200 and any(k.startswith('sub_') for k in crm.subjects)",
+          "req": [
+            "LBS-001",
+            "LBS-004"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "withdraw",
+      "title": "Kabir withdraws at the hotel; everything stays at the hotel",
+      "narrate": "The hotel signs the WITHDRAWN event itself, erases, and signs a receipt bound to its own event.",
+      "notice": "There is no directive, no relay and no Consent Manager to send the receipt to.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/direct-withdraw",
+          "body": {
+            "artefact_id": "${dc.body.artefact_id}"
+          },
+          "label": "Hotel desk: Kabir withdraws"
+        },
+        {
+          "act": "poll",
+          "as": "db",
+          "actor": "deccan",
+          "path": "/ops/direct-bundle?artefact_id=${dc.body.artefact_id}",
+          "until": "r.receipts",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "jwks",
+          "as": "jw",
+          "from": [
+            "deccan",
+            "crm",
+            "sms"
+          ]
+        },
+        {
+          "act": "set",
+          "as": "dbun",
+          "expr": "dict(plain(db.body), jwks=plain(jw), exported_at=iso())"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "dbun"
+        },
+        {
+          "act": "http",
+          "as": "ln",
+          "actor": "nidhi",
+          "path": "/admin/log",
+          "quiet": true
+        },
+        {
+          "act": "http",
+          "as": "lt",
+          "actor": "tapti",
+          "path": "/admin/log",
+          "quiet": true
+        },
+        {
+          "act": "http",
+          "as": "lk",
+          "actor": "kaveri",
+          "path": "/admin/log",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the fiduciary-signed chain and its receipt verify offline",
+          "check": "v.ok and {'LBS-001', 'LBS-002', 'LBS-003'} <= set(v.ids)",
+          "req": [
+            "LBS-001",
+            "LBS-002",
+            "LBS-003",
+            "LBS-005"
+          ]
+        },
+        {
+          "msg": "no Consent Manager saw any of it",
+          "check": "dc.body.artefact_id not in json.dumps([ln.body, lt.body, lk.body])",
+          "req": [
+            "LBS-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lawful",
+      "title": "A use that rests on no consent",
+      "narrate": "A data message carries a lawful-basis code instead of an artefact, to a processor that supports the extension and one that does not.",
+      "notice": "A receiver without the pack answers ERR_EXTENSION_UNSUPPORTED. It never silently accepts or ignores it.",
+      "do": [
+        {
+          "act": "set",
+          "as": "lb",
+          "expr": "{'dpdp_ref': {'basis': {'type': 'LAWFUL_BASIS', 'code': 'LEGAL_OBLIGATION'}, 'subject_ref': {'scheme': 'FID_ID', 'id': 'sub_bbbbbbbbbbbb'}, 'purpose_code': 'HOSPITALITY_CHECKIN_KYC'}, 'data': {'note': 'x'}}"
+        },
+        {
+          "act": "http",
+          "actor": "crm",
+          "method": "POST",
+          "path": "/store",
+          "body": "${lb}",
+          "headers": {
+            "DPDP-Extension": "lawful-basis/1"
+          },
+          "accept": true,
+          "msg": "the processor that supports the pack accepts it",
+          "req": [
+            "DL-008"
+          ],
+          "label": "Test client: lawful-basis data to the CRM"
+        },
+        {
+          "act": "http",
+          "actor": "sms",
+          "method": "POST",
+          "path": "/store",
+          "body": "${lb}",
+          "headers": {
+            "DPDP-Extension": "lawful-basis/1"
+          },
+          "refuse": "ERR_EXTENSION_UNSUPPORTED",
+          "msg": "the processor without the pack refuses it",
+          "req": [
+            "DL-008",
+            "EXT-002"
+          ],
+          "label": "Test client: lawful-basis data to the SMS gateway"
+        }
+      ],
+      "expect": []
+    }
+  ]
+}

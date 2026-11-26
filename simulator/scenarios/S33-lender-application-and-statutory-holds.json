@@ -1,0 +1,193 @@
+{
+  "id": "S33",
+  "title": "Lender: application, denial and statutory holds",
+  "goal": "An applicant who declines the required KYC purpose gets no consent record, only a signed denial. Another consents and later withdraws: KYC records and loan account books are kept under holds.",
+  "tags": [
+    "Lender",
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "FLO-004",
+    "REC-001",
+    "HLD-001",
+    "HLD-002",
+    "RCP-001"
+  ],
+  "cast": {
+    "principal": "vikram",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "deny",
+      "title": "Asha declines KYC",
+      "narrate": "KYC is required for the loan. Asha declines it.",
+      "notice": "No artefact exists. The lender holds a signed denial; so does the Consent Manager.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c0",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi",
+          "respond": {
+            "grants": {
+              "LOAN_ORIGINATION": false
+            }
+          }
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the decision was a denial and no artefact was issued",
+          "check": "c0.denied and c0.aid is None and len(fs.holds['consent_artefacts (copies)']) == 0",
+          "req": [
+            "FLO-004",
+            "REC-001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "consent",
+      "title": "Vikram consents to origination and refuses partner offers",
+      "narrate": "The loan is processed on his consent for origination alone.",
+      "notice": "Partner offers are optional. Refusing them does not affect the loan.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "vikram@nidhicm.example.in",
+          "person": "vikram",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "origination granted, partner offers not",
+          "check": "[(p.purpose_code, p.granted) for p in decode(b0.pca_jws).purposes] == [('LOAN_ORIGINATION', True), ('PARTNER_OFFERS', False)]",
+          "req": [
+            "FLO-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "withdraw",
+      "title": "Vikram withdraws",
+      "narrate": "The lender stops, erases contact data, and keeps what it must.",
+      "notice": "Two holds, each with its own basis code, are reported in the receipt. The basis codes come from the register of illustrative codes and are marked for legal review.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt is PARTIAL_WITH_LEGAL_HOLD with a KYC hold and an account-books hold",
+          "check": "decode(b.receipts[-1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD' and {h.legal_basis_code for h in decode(b.receipts[-1]).retained_under_legal_hold} >= {'IN_PMLA_2002_SEC_12', 'IN_IT_ACT_1961_SEC_44AA'}",
+          "req": [
+            "HLD-002",
+            "RCP-001"
+          ]
+        },
+        {
+          "msg": "the record verifies offline",
+          "check": "v.ok",
+          "req": [
+            "RCP-001"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "LOAN_ORIGINATION",
+        "description": "Loan application assessment and KYC",
+        "data_categories": [
+          "GOVERNMENT_ID_REF",
+          "CONTACT_NUMBER",
+          "FINANCIAL_PROFILE"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "PARTNER_OFFERS",
+        "description": "Offers from partner lenders",
+        "data_categories": [
+          "CONTACT_NUMBER"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "KYC_RECORDS",
+        "LOAN_ACCOUNT_BOOKS"
+      ]
+    },
+    "records": [
+      "KYC_RECORDS",
+      "LOAN_ACCOUNT_BOOKS"
+    ],
+    "notice_text": "Meridian Finance loan applicant privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-MERIDIAN-5107",
+      "name": "Meridian Finance Ltd",
+      "domain": "meridianfinance.example.in",
+      "desk": "Loan desk"
+    },
+    "purposes": [
+      "LOAN_ORIGINATION",
+      "PARTNER_OFFERS"
+    ]
+  },
+  "industry": "Lender"
+}

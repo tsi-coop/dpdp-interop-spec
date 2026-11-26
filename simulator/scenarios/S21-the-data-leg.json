@@ -1,0 +1,147 @@
+{
+  "id": "S21",
+  "title": "The data leg",
+  "goal": "Send data to a processor with no basis, outside its contract, or with the handle as the subject, and see each refused; then watch a real consent carry data correctly.",
+  "tags": [
+    "Attack",
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "DL-001",
+    "DL-002",
+    "DL-003",
+    "PRI-002"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "refuse",
+      "title": "Three bad data messages",
+      "narrate": "Each is posted straight to the CRM processor.",
+      "notice": "The processor, not a Consent Manager, enforces the basis reference. The handle never appears on the data leg.",
+      "do": [
+        {
+          "act": "set",
+          "as": "ref",
+          "expr": "{'basis': {'type': 'CONSENT', 'artefact_id': new_id('pca')}, 'subject_ref': {'scheme': 'CM_TOKEN', 'id': 'sub_aaaaaaaaaaaa'}, 'purpose_code': 'HOSPITALITY_CHECKIN_KYC'}"
+        },
+        {
+          "act": "http",
+          "actor": "crm",
+          "method": "POST",
+          "path": "/store",
+          "body": {
+            "data": {
+              "email": "x@example.com"
+            }
+          },
+          "refuse": "ERR_BASIS_MISSING",
+          "msg": "a data message with no basis reference is refused",
+          "req": [
+            "DL-003"
+          ],
+          "label": "Test client: data with no basis"
+        },
+        {
+          "act": "http",
+          "actor": "crm",
+          "method": "POST",
+          "path": "/store",
+          "body": {
+            "dpdp_ref": "${dict(ref, purpose_code='LOYALTY_MARKETING')}",
+            "data": {
+              "email": "x@example.com"
+            }
+          },
+          "refuse": "ERR_BASIS_MISSING",
+          "msg": "a purpose outside the processor's contract is refused",
+          "req": [
+            "DL-002",
+            "DL-003"
+          ],
+          "label": "Test client: purpose outside the contract"
+        },
+        {
+          "act": "http",
+          "actor": "crm",
+          "method": "POST",
+          "path": "/store",
+          "body": {
+            "dpdp_ref": "${dict(ref, subject_ref={'scheme': 'CM_TOKEN', 'id': 'rohan@nidhicm.example.in'})}",
+            "data": {}
+          },
+          "refuse": "ERR_BASIS_MISSING",
+          "msg": "the handle used as the subject reference is refused",
+          "req": [
+            "DL-003",
+            "PRI-002"
+          ],
+          "label": "Test client: handle as subject"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "real",
+      "title": "A real consent carries data under its basis",
+      "narrate": "The hotel stores Rohan's contact data at the CRM and SMS processors, each message naming the artefact, an opaque subject token and a purpose.",
+      "notice": "Neither Consent Manager sees any of it.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "crm",
+          "actor": "crm"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sk",
+          "actor": "kaveri"
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the CRM holds the data under the opaque token, not under the handle",
+          "check": "list(crm.data) == [decode(b.pca_jws).principal.opaque_subject_token] and 'rohan@' not in json.dumps(crm.data)",
+          "req": [
+            "DL-003",
+            "PRI-002"
+          ]
+        },
+        {
+          "msg": "the Consent Managers hold none of it",
+          "check": "contains_pii([sn, sk]) == []",
+          "req": [
+            "DL-001"
+          ]
+        }
+      ]
+    }
+  ]
+}

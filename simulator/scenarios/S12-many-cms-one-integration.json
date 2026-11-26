@@ -1,0 +1,93 @@
+{
+  "id": "S12",
+  "title": "Many Consent Managers, one integration",
+  "goal": "One hotel, configured with one Consent Manager, obtains verified consents from principals on two other Consent Managers.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "DIR-001",
+    "DIR-002",
+    "FLO-003"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "two",
+      "title": "Rohan (Nidhi) and Meera (Tapti) both check in",
+      "narrate": "The hotel is connected only to Kaveri. Rohan's Consent Manager is Nidhi; Meera's is Tapti.",
+      "notice": "No onboarding between the hotel and Nidhi or Tapti was needed: the registry made them reachable.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        },
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "meera@tapticm.example.in",
+          "person": "meera",
+          "cm": "tapti"
+        },
+        {
+          "act": "bundle",
+          "as": "b1",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c2.aid}",
+          "cm": "tapti"
+        },
+        {
+          "act": "verify",
+          "as": "v1",
+          "bundle": "b1"
+        },
+        {
+          "act": "verify",
+          "as": "v2",
+          "bundle": "b2"
+        },
+        {
+          "act": "http",
+          "as": "cfg",
+          "actor": "deccan",
+          "path": "/ops/config",
+          "quiet": true
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the hotel is configured with exactly one Consent Manager",
+          "check": "cfg.body.cm_domains == ['kavericm.example.in']",
+          "req": [
+            "DIR-001"
+          ]
+        },
+        {
+          "msg": "it nonetheless holds verified PCAs from two different Consent Managers",
+          "check": "{decode(b1.pca_jws).iss, decode(b2.pca_jws).iss} == {'https://nidhicm.example.in', 'https://tapticm.example.in'} and v1.ok and v2.ok",
+          "req": [
+            "DIR-002",
+            "FLO-003"
+          ]
+        }
+      ]
+    }
+  ]
+}

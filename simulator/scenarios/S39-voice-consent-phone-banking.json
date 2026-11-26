@@ -1,0 +1,167 @@
+{
+  "id": "S39",
+  "title": "Voice: consent given and withdrawn over a phone call",
+  "goal": "A customer gives and withdraws consent in a call with the lender's phone banking line. The channel changes how the principal decides, not what travels between parties, so the records are the same.",
+  "tags": [
+    "Lender",
+    "Voice"
+  ],
+  "tier": "core",
+  "requirements": [
+    "FLO-001",
+    "FLO-002",
+    "NTC-001",
+    "NTC-002",
+    "PRI-003",
+    "SIG-002"
+  ],
+  "cast": {
+    "principal": "vikram",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "call",
+      "title": "Divya says yes to the loan application and no to partner offers",
+      "narrate": "The phone line reads the notice, including how to withdraw, and asks the two questions. The Consent Manager hears the answers through the customer's own app or voice service and records them.",
+      "notice": "The notice read aloud is the notice that was hashed. The protocol has no 'channel' field: a call produces the same PCA as a tap.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "vikram@nidhicm.example.in",
+          "person": "vikram",
+          "cm": "nidhi",
+          "respond_label": "Caller (by voice): says 'yes' to the loan, 'no' to partner offers"
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v0",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the PCA records the two answers and carries the withdrawal link read out in the notice",
+          "check": "[p.granted for p in decode(b.pca_jws).purposes] == [True, False] and decode(b.pca_jws).notice.withdrawal_url.endswith('/privacy/withdraw')",
+          "req": [
+            "FLO-002",
+            "NTC-002"
+          ]
+        },
+        {
+          "msg": "nothing in the artefact depends on the channel, and it verifies offline",
+          "check": "'channel' not in decode(b.pca_jws) and v0.ok",
+          "req": [
+            "PRI-003",
+            "SIG-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "withdraw",
+      "title": "The caller phones again to withdraw",
+      "narrate": "'Press 9 to withdraw.' The line asks the customer's Consent Manager to withdraw.",
+      "notice": "Withdrawal by voice takes the same path as withdrawal in an app.",
+      "do": [
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Caller (by voice): presses 9 to withdraw"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b2",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b2"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the chain, directive and receipt are the same as for an app withdrawal",
+          "check": "types(b2.events) == ['GRANTED', 'WITHDRAWN'] and decode(b2.receipts[-1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD' and v.ok",
+          "req": [
+            "FLO-001",
+            "RCP-001"
+          ]
+        }
+      ]
+    }
+  ],
+  "profile": {
+    "purposes": [
+      {
+        "purpose_code": "LOAN_ORIGINATION",
+        "description": "Loan application assessment and KYC",
+        "data_categories": [
+          "GOVERNMENT_ID_REF",
+          "CONTACT_NUMBER",
+          "FINANCIAL_PROFILE"
+        ],
+        "required": true
+      },
+      {
+        "purpose_code": "PARTNER_OFFERS",
+        "description": "Offers from partner lenders",
+        "data_categories": [
+          "CONTACT_NUMBER"
+        ],
+        "required": false
+      }
+    ],
+    "retention": {
+      "max_retention_days_after_purpose_end": 30,
+      "statutory_hold_categories": [
+        "KYC_RECORDS",
+        "LOAN_ACCOUNT_BOOKS"
+      ]
+    },
+    "records": [
+      "KYC_RECORDS",
+      "LOAN_ACCOUNT_BOOKS"
+    ],
+    "notice_text": "Meridian Finance loan applicant privacy notice v1 (en)"
+  },
+  "world": {
+    "fiduciary": {
+      "fid": "IN-DF-MERIDIAN-5107",
+      "name": "Meridian Finance Ltd",
+      "domain": "meridianfinance.example.in",
+      "desk": "Loan desk"
+    },
+    "purposes": [
+      "LOAN_ORIGINATION",
+      "PARTNER_OFFERS"
+    ]
+  },
+  "industry": "Voice"
+}

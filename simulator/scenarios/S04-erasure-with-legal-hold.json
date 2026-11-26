@@ -1,0 +1,139 @@
+{
+  "id": "S04",
+  "title": "Erasure with legal hold",
+  "goal": "Withdraw a consent and see the receipt separate what was purged from what the law requires to be kept, and why.",
+  "tags": [
+    "Basics"
+  ],
+  "tier": "core",
+  "requirements": [
+    "HLD-001",
+    "HLD-002",
+    "RCP-001",
+    "RET-001",
+    "RET-002",
+    "FAN-002"
+  ],
+  "cast": {
+    "principal": "rohan",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Rohan checks in",
+      "narrate": "A consent, then data at the hotel, a CRM and an SMS gateway.",
+      "notice": "The hotel holds a GST invoice for the stay and keeps its access logs.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "rohan@nidhicm.example.in",
+          "person": "rohan",
+          "cm": "nidhi"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "withdraw",
+      "title": "Rohan withdraws",
+      "narrate": "The directive reaches the hotel, which purges and tells its processors.",
+      "notice": "The hotel may not purge a GST invoice or its logs; it isolates them and says so.",
+      "do": [
+        {
+          "act": "http",
+          "as": "w",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "as": "wb",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "quiet": true
+        },
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        },
+        {
+          "act": "state",
+          "as": "fs",
+          "actor": "deccan"
+        },
+        {
+          "act": "state",
+          "as": "crm",
+          "actor": "crm"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the receipt is PARTIAL_WITH_LEGAL_HOLD, not COMPLETED_FULL",
+          "check": "decode(b.receipts[-1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD'",
+          "req": [
+            "PRI-004",
+            "RCP-001"
+          ]
+        },
+        {
+          "msg": "contact data was purged",
+          "check": "'EMAIL' in decode(b.receipts[-1]).purged_categories and 'CONTACT_NUMBER' in decode(b.receipts[-1]).purged_categories",
+          "req": [
+            "HLD-001"
+          ]
+        },
+        {
+          "msg": "the GST invoice was isolated under its statutory basis",
+          "check": "any(h.legal_basis_code == 'IN_CGST_ACT_2017_SEC_36' and h.data_category == 'TAX_GST_INVOICE' for h in decode(b.receipts[-1]).retained_under_legal_hold)",
+          "req": [
+            "HLD-002"
+          ]
+        },
+        {
+          "msg": "mandatory log retention is reported by the fiduciary and by the CRM processor",
+          "check": "sorted((h.data_category, h.legal_basis_code) for h in decode(b.receipts[-1]).retained_under_legal_hold if h.legal_basis_code == 'MIN_RETENTION_LOGS') == [('ACCESS_LOGS', 'MIN_RETENTION_LOGS'), ('TRAFFIC_LOGS', 'MIN_RETENTION_LOGS')]",
+          "req": [
+            "RET-001",
+            "RET-002"
+          ]
+        },
+        {
+          "msg": "the hotel purged the contact data and kept the invoice",
+          "check": "all('email' not in c for c in fs.holds['personal_data (customers)']) and all(c['invoices'] for c in fs.holds['personal_data (customers)'])",
+          "req": [
+            "HLD-001",
+            "HLD-002"
+          ]
+        },
+        {
+          "msg": "the offline verifier checks the processor's hold appears in the receipt",
+          "check": "v.ok and 'RET-002' in v.ids",
+          "req": [
+            "RET-002"
+          ]
+        }
+      ]
+    }
+  ]
+}

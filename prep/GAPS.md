@@ -32,7 +32,7 @@ A **protocol gap** is a flow, message or rule the wire protocol does not define.
 | DG6 | **Nominee** | Opaque `acted_by {role, ref}` on events and rights records; whether the CM holds any nomination state (Rule 14(4) points to the fiduciary) | G1.2; I |
 | DG7 | **Direct consent** (principal with no handle) | How the fiduciary evidences it: a fiduciary-issued consent record (issuer role DF) in the signed format; same erasure path | B6; G1.3; E 5 |
 | DG8 | **CM exit, failure and migration** | Export, key and JWKS retention, handle rebinding, moving a principal between CMs, what a fiduciary does when the home CM goes away. Highest priority among the CM items | E 1, E 3; G1.17; I |
-| DG9 | **Attesting the return paths; proof of a failed dispatch** | Relay attestation on the receipt return path and the consent-delivery path; a signed proof when a dispatch fails | B5; E 4; G1.4 |
+| DG9 | **Attesting the return paths; proof of a failed dispatch** | Relay attestation on the receipt return path and the consent-delivery path; a signed proof when a dispatch fails. **Settled 26 Nov 2026 (SD 6.3.1, 6.7):** CM-B attests the consent-delivery and receipt return paths as well as the erasure directive (RLY-004). Specified ahead of the demo code: the reference CM and fiduciary apps do not yet issue or verify these attestations. | B5; E 4; G1.4 |
 | DG10 | **Refusals and sharing records** | Whether refusals and data sharing are also recorded by the CM (Part B item 3), and the machine-readable copy given to the principal (Part B item 4) **[LEGAL-REVIEW]** | E 6 |
 | DG11 | **Sharing between fiduciaries through a CM** (Part B item 1, Case 2: the principal routes consent so that the fiduciary holding her data, B2, sends it to the requesting fiduciary, B1) | The design covers fiduciary to processor only. Needed: the flow, the source and transferee fiduciary roles, the consent reference on a fiduciary-to-fiduciary leg, and the CM's record of the sharing (Part B item 3(c)) | Rules Part B items 1, 3; DG10 |
 | DG12 | **Mandatory minimum retention versus erasure** (Rule 8(3), Rule 6(1)(e): personal data, traffic data and logs kept at least one year, including by the processor) | How this appears in the erasure model: a standard legal-hold basis code, whether it binds processors, what the receipt reports, and how it sits with the seven-year CM record (Part B item 4(c)) **[LEGAL-REVIEW]** | Rules 6, 8; HLD |
@@ -197,7 +197,7 @@ Decided in the text, so confirm each is right: token scope per principal and fid
 
 ### G4. Review gate (was section 18): conditions before any change is made
 
-1. Section 1 decisions agreed and section 13 questions answered or deferred.
+1. Section 1 decisions agreed. The reviewer questions were removed from the system design; carry any still open into the specification.
 2. Spikes S1 to S8 show no fatal mismatch (especially S1, S3, S5).
 3. The service catalogue (6.7) and role lock (6.5) accepted as the weave point.
 4. The fiduciary-and-processor slice judged worth building on its own.

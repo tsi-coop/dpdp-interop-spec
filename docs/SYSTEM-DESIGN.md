@@ -8,7 +8,7 @@
 
 > This document describes the system as released: the functional design (what the network does and guarantees) and the technical design (how a conforming node is built on a signed registry). The design is vendor-neutral: any implementation that passes the conformance vectors takes part, and TSI DX Node is the reference implementation.
 >
-> **Status & Scope Note (v0.1 — 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour—it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
+> **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
 
 ## 0. How to read this
 * **Coverage.** This design includes withdrawal at the fiduciary (4.8), sharing between fiduciaries (4.9), erasure triggers, mandatory retention and failure evidence (4.10), CM exit and move (4.11), processing without consent (4.5) and representation by a nominee or guardian (4.7), as well as the core flows.
@@ -17,7 +17,7 @@
 * **Part B (sections 6 to 11): technical design.** How a conforming node is built on a registry. DX Node is the reference implementation.
 * Names and values in the figures are examples.
 * **What runs in v0.1 today, and what is specified.** Executable today: the CM-to-CM wire specification (`spec/`), the schemas, the offline verifier (`conformance/verify.py`), 24 test vectors and the three-CM demo (`demo/`). Specified in this document, not yet built: the DPDP profile in the reference implementation, DX Node (profile loader, registry-derived channels, role lock in the node), and the Simulator. The unbuilt parts are listed so that a reviewer does not mistake them for omissions.
-* **Part C (sections 12 to 17): risks, questions for reviewers, components, traceability, summary and scope limits.**
+* **Part C (sections 12 and 13): summary and scope limits.**
 
 ## 1. Design decisions
 
@@ -37,7 +37,7 @@
 | D9 | **Register once, no invitations.** Channels between nodes are **derived** from registry entries and role rules (role, relationship, status), never negotiated pair by pair. With N fiduciaries and M Consent Managers, N×M pairwise onboardings become N+M registrations: effort grows with the number of participants, not with the number of pairs. Data contracts are the exception: the receiving node authors them (6.6) |
 | D10 | **Two lanes.** Every message uses one of two lanes. **Sync** where the caller needs an answer now to decide or to prove something and the answer is quick; **async** where the message must arrive reliably, in order and with evidence even if the receiver is slow or down, or where the work is long. The consent decision is async because it waits on a person; the consent request and the erasure directive are sync because the caller needs an immediate answer or an attestation (6.7) |
 
-Matters outside the design are listed in the last section, 17.
+Matters outside the design are listed in the last section, 13.
 
 **Why a reference enforcement node (TSI DX Node)?** Plain HTTPS and JSON define a message format, but leave every participant to build signature verification, replay protection, role enforcement, PII guards and audit chaining on its own. DX Node provides this layer behind a single responder URL, so it can sit in front of a legacy CMS. The wire contract is defined by the published peer protocol, not by DX Node; any party may build natively, and conformance is decided by the vectors. See the [Whitepaper](WHITEPAPER.md) (section 6) for the rationale.
 
@@ -299,9 +299,9 @@ Part B item 1 of the First Schedule lets a principal give consent "directly to s
 
 ### 6.1 Overview
 
-![Figure 1. The network at a glance: role-locked nodes, a registry that is not in the message path, a data-blind consent plane and a data plane.](diagrams/fig-architecture.svg)
+![Figure 1. The network at a glance: role-locked nodes, a registry that is not in the message path, a content-blind consent plane and a data plane.](diagrams/fig-architecture.svg)
 
-*Figure 1. The network at a glance: role-locked nodes, a registry that is not in the message path, a data-blind consent plane and a data plane.*
+*Figure 1. The network at a glance: role-locked nodes, a registry that is not in the message path, a content-blind consent plane and a data plane.*
 
 * **Node** (role-locked; any conforming implementation, with DX Node as the reference): identity, signed peer messages, channels from the registry, governance of every exchange, delivery, audit.
 * **Role application**: business logic of the role. Talks to **its own node only**: calls out through the Client API; is called in through a **responder URL** (sync) and a **collect or hook interface** (async).
@@ -346,6 +346,33 @@ Artefacts are JWS with `typ` per kind (`dpdp-pca+jwt`, `dpdp-event+jwt`, `dpdp-a
   "payload": { "...business fields..." } }
 ```
 For a use that does not rest on consent, `basis` is `{ "type": "LAWFUL_BASIS", "code": "..." }` (DL-008). A batch (async) is a list of such messages, or one header plus records each carrying `subject_ref`.
+
+### 6.3.1 Service payloads at a glance
+
+Key fields only. Full bodies, schemas, preconditions and error mapping belong to the specification (service bindings). Signed objects travel in `artefacts[]`, never inside `body`. The caller's identity comes from the authenticated channel, not from `body`. Bodies carry no personal data (`ERR_PII_IN_PAYLOAD`).
+
+| Service | `body` (key fields) | `artefacts[]` | Response |
+|---|---|---|---|
+| `relay.consent.submit` | `handle`, `notice{id, sha256}`, `purposes[]`, `retention` | none | `request_id`, `PENDING` |
+| `cm.consent.request` | the same, plus `request_id`, `data_fiduciary` | none | `PENDING`, or an identical refusal for unknown handles |
+| `relay.consent.decision` | `request_id`, `outcome` (GRANTED, UPDATED, DENIED) | PCA and event, or denial | node `Delivered` |
+| `fid.consent.deliver` | as above | PCA, event, relay attestation | node `Delivered` |
+| `relay.erasure.directive` | `erasure_request_id`, `artefact_id`, `opaque_subject_token`, `trigger`, `withdrawn_purposes` | WITHDRAWN event | `ACCEPTED` + relay attestation |
+| `fid.erasure.directive` | same | WITHDRAWN event | 2xx = acceptance |
+| `fid.lifecycle.event` | `artefact_id`, `event_type` | event (+ new PCA on UPDATED) | node `Delivered` |
+| `proc.erasure.directive`, `fid.erasure.pending` | `erasure_request_id`, `artefact_id`, `opaque_subject_token` (pull: `limit`, `cursor`) | none | pull: `items[]`, `next_cursor` |
+| `fid.erasure.ack` | `erasure_request_id` | processor ack | `ACCEPTED` |
+| `relay.receipt.forward`, `cm.receipt.submit` | `erasure_request_id`, `artefact_id`, `erasure_status` | receipt, relay attestation | node `Delivered` |
+| `relay.withdrawal.request`, `cm.withdrawal.request` | `request_id`, `artefact_id`, `withdrawn_purposes`, `requested_at`, `initiated_via` | signed request | `PENDING` |
+| `*.rights.record`, `*.rights.status` | `record_id`, `type`, `artefact_id`, `subject_ref`, `category_code`, `status`, `acted_by` (no free text) | status receipt | node `Delivered` |
+| `proc.correction.directive` | `correction_request_id`, `artefact_id`, `fields[]` (data leg only) | none | ack via `fid.correction.ack` |
+| `relay.share.notice`, `cm.share.notice` | `artefact_id`, `transferee_id`, `data_categories`, `shared_at` | signed notice | node `Delivered` |
+| `relay.failure.notice` | `failed_service`, `outcome: DISPATCH_FAILED`, `reason_code`, `attempts` | relay statement | node `Delivered` |
+| `cm.migration.transfer` | `migration_id`, `successor_cm_id`, `bundle_sha256`, `chunk` | TRANSFERRED event | import attestation |
+| `<owner>.data.<contract>` | business fields from the contract, with `dpdp_ref` (6.3) | none | per contract |
+| `*.request.status` | the original id | none | `status`, `updated_at` |
+
+**Design choices the specification must carry.** (1) A decision returns on the channel (`relay.consent.decision`), so the REST `callback_url` is not carried. (2) The processor acknowledgement returns through `fid.erasure.ack`, not in the push response. (3) CM-B attests the consent path and the receipt path as well as the erasure directive (RLY-004). (4) The authoritative `seq` and `receipt_seq` stay inside the signed JWS only. The sender copies them into a transport header (`DPDP-Seq`) as an ordering hint for the node. The receiver MUST take the sequence from the JWS, so the header cannot disagree with the record. (5) Handlers are idempotent by business id (6.9).
 
 ### 6.4 Trust and identity
 * **Two key families per node.** *Transport key* (node identity; signs peer messages). *Artefact keys* (CM, fiduciary, processor signing keys; sign JWS). Both are listed in the registry entry; artefact keys as a JWKS with key ids and validity (retired keys stay published, SIG-005).
@@ -416,7 +443,7 @@ For a use that does not rest on consent, `basis` is `{ "type": "LAWFUL_BASIS", "
 | DP or DF | `<owner>.data.<contract>` | per data contract | **sync** (per record) or **async** (batch) | Data leg | Record: caller needs acceptance at once. Batch: staged, retried, recorded at both ends |
 | CM / DF | `relay.rights.record`, `fid.rights.record`, `relay.rights.status`, `cm.rights.status` | its CM-B, any registered CM (record); the fiduciary (status) | **async** | Rights records and status (4.7) | Durable, ordered, evidenced |
 | DP | `proc.correction.directive` (and pull list, `fid.correction.ack`) | fiduciaries it serves | **async** | Correction on the data leg (4.7) | Same reasoning as erasure |
-| DF | `relay.withdrawal.request` | its fiduciaries (to CM-B) | sync | Fiduciary-portal withdrawal request (4.8) | The fiduciary needs an instant "received, pending" |
+| CM (as CM-B) | `relay.withdrawal.request` | its fiduciaries (to CM-B) | sync | Fiduciary-portal withdrawal request (4.8) | The fiduciary needs an instant "received, pending" |
 | CM (as CM-A) | `cm.withdrawal.request` | any registered CM | sync | Forwarded withdrawal request; CM-A signs the event | Instant acknowledgement, with a relay attestation |
 | CM / DF | `relay.share.notice`, `cm.share.notice` | source fiduciary and its CM-B, any registered CM | **async** | Signed sharing notice for the CM's record (4.9) | Durable, ordered, evidenced |
 | CM (as CM-B) | `relay.failure.notice` | any registered CM, its fiduciaries | **async** | `DISPATCH_FAILED` statement to the originator (4.10) | Must itself survive the failure it reports |
@@ -550,7 +577,7 @@ Reused unchanged: partner registry model, signed messages, both lanes, receiver-
 
 ## 9. Conformance and testing
 * **Artefact vectors** (`conformance/`) are transport independent and stay.
-* **Behaviour scenarios** (the Builder's S01 onward) run against the node network and double as acceptance tests.
+* **Behaviour scenarios** (the Simulator's S01 onward) run against the node network and double as acceptance tests.
 * **Negative scenarios for the role lock and registry:** CM node creates a data contract; fiduciary calls CM-A; processor calls a CM; node asserts a role not in the registry; suspended CM at request time; expired snapshot; off-profile schema on a CM contract.
 * **Scenarios for the newer flows:** withdrawal at the fiduciary (fiduciary stops first; CM-A signs; a request from a fiduciary not named in the artefact is refused; a race at both ends yields one event; CM-A unreachable leaves `CM_RECORD_PENDING`); share between fiduciaries (a call with no live share artefact is refused; the CM never sees the data; withdrawal stops the source); data with no basis is refused and one with a lawful-basis code is accepted; retention holds reported by fiduciary and processor; a failed dispatch yields a signed `DISPATCH_FAILED`; CM exit with `TRANSFERRED` and a successor that verifies and imports the bundle; a guardian consent with verification, and an `ERASURE` request at the fiduciary.
 * **Reports** use PASS, FAIL, NOT-TESTABLE-EXTERNALLY, NOT-COVERED-YET. Never an overall "compliant" score.
@@ -568,74 +595,17 @@ Governance principles (contribution policy, maintainers from more than one organ
 
 | Item | Content |
 |---|---|
-| `spec/` | Architecture and flows as services over DX; the data-leg part; the rights and renewal part (RGT-*); roles and registry parts; erasure and relay including the return paths; security |
+| `spec/` | Architecture and flows as services over DX; service bindings (full payloads per service); the data-leg part; the rights and renewal part (RGT-*); roles and registry parts; erasure and relay including the return paths; security |
 | `profile/` | Service contracts, role packs, registry entry schema, data-contract template |
 | `schemas/` | Envelope, `subject_ref`, registry entry, data-contract template, rights record, `acted_by`, and the signed records |
 | `conformance/` | Artefact vectors and behaviour scenarios |
 | `demo/ref` | Source of role-application logic |
 | `requirements.json`, `TRACEABILITY.md` | Requirement register and its test mapping |
 
-## 12. Risks
-
-| # | Risk | View |
-|---|---|---|
-| R1 | A spec built around one product becomes that product | Peer protocol, second implementation, governance (10) |
-| R2 | Registry compromise or slow revocation | Short validity, signed snapshots |
-| R3 | Role lock only as strong as registry onboarding | Stand-in registry; say so |
-| R4 | Nested sync calls exceed the timeout | Acknowledge-then-forward; C9 |
-| R5 | Two languages (Java node, Python verifier and apps) must agree on JCS and JWS | Shared vectors, including ES256 and float cases |
-| R6 | DX single-process limits (ordering, breaker, nonce cache) | Documented in the node README |
-| R7 | Receipts and attestations carry legal weight we cannot settle | **[LEGAL-REVIEW]** |
-| R8 | Rights flows widen the scope beyond consent and erasure | Metadata-only records; execution stays with the fiduciary |
-| R9 | Grievance or nominee details leak personal data through a CM | No free text, opaque `acted_by`, no-PII guard on CM contracts |
-
-## 13. Questions for reviewers
-
-1. Is the subject token right per principal and fiduciary, or should it be per artefact?
-2. Should a fiduciary declare its processors in the registry, or invite each one?
-3. After `EXPIRED`: stop only, or erase unless held? Any grace period? **[LEGAL-REVIEW]**
-4. Nominee: is any nomination state held at the CM, or only at the fiduciary (Rule 14(4) points to the fiduciary)?
-5. Access: how far does the rail go for the fiduciary-side answer (processor list per artefact)?
-6. Grievance: which category codes, and does the protocol express "escalated to the Board"?
-7. How long should async retry run before a failure is escalated?
-8. Where do the specification, profile and node live? (Governance and who signs the registry are covered in the [Whitepaper](WHITEPAPER.md), section 9.)
-
-## 14. Components
-
-| Component | What it is |
-|---|---|
-| **Spec text** | Normative requirements and the data-leg part |
-| **Profile** | Machine-readable service packs, role rules, schemas, registry entry format |
-| **Peer protocol document** | Transport-agnostic node-to-node wire definition with vectors; DX Node and native implementations conform to it |
-| **Artefact vectors and scenarios** | Conformance |
-| **Reference node** | DX Node with the capabilities of section 8; any other node that passes the vectors is equally valid |
-| **Role applications** | Reference CM, fiduciary and processor apps |
-| **Registry service** | Stand-in snapshot publisher |
-| **Simulator and Verifier** | Observer: simulator and verifier modes |
-
-## 15. Traceability to the existing spec (families)
-
-| Existing family | Where addressed here |
-|---|---|
-| DIR-\* directory | 6.4, 6.6 |
-| FLO-\*, STA-\*, EVT-\*, SIG-\* | 4.3, 6.3, 6.8 |
-| PRI-\*, BLD-\* | 4.4, 4.6, 6.5 (BLD-003 replaced by 4.5) |
-| RLY-\*, RCP-\*, FAN-\* | 6.7, 6.8 |
-| HLD-\*, ERQ-\* | 6.8 |
-| SEC-\* | 6.4, 6.12, C13 |
-| RGT-\* | 4.7, 6.7 |
-| NTC-\* notice | 4.3 |
-| WFD-\* withdrawal at the fiduciary | 4.8, 6.7 |
-| SHR-\* sharing between fiduciaries | 4.9, 6.5, 6.7 |
-| TRG-\*, RET-\*, RLY-004, RLY-005 | 4.10 |
-| REC-\* records kept by the CM | 4.3 |
-| CON-\* continuity | 4.11, 6.4 |
-| DL-008 processing without consent | 4.5, 6.3 |
-
-## 16. Summary
+## 12. Summary
 The system is a network of role-locked nodes, any implementation that passes the conformance vectors (TSI DX Node is the reference), whose trust and channels come from a signed registry. CMs carry consent, never data; fiduciaries and processors carry data under a consent reference that uses an opaque subject id, never the handle. Sync serves answers needed now; async serves durable, ordered delivery. Evidence is signed JWS verifiable offline, and the same scenarios run on simulated and real nodes. The weave points are the profile, the registry, the role lock and the artefact layer.
 
-## 17. Scope limits
+## 13. Scope limits
 
 * **Consent gate.** The node never judges consent. DX Node's consent channel only checks that a consent message is well formed. It does not decide whether a consent is valid or whether data may be processed; that is the receiving application's job. In this design, stopping processing on a directive is the **processor application's** duty (DL-004).
 * Sector-specific Consent Managers are not addressed.

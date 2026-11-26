@@ -33,7 +33,7 @@
 
 ## 1. DPDP Open Interoperability Spec (0-16s) [1. What is this]
 
-**Narration / subtitles:** This is a short introduction to an open, early-draft proposal for how Consent Managers could work together under India's DPDP law. It is a solution design approach, not legal advice, and no lawyer has reviewed it.
+**Narration / subtitles:** This is a short introduction to an open, early-draft proposal for how Consent Managers could work together under India's DPDP law. It is a technical solution design that has not yet had formal legal review.
 
 **Backed by:** README.md; spec/00-front.md disclaimer
 
@@ -156,7 +156,7 @@
 * No voiceover yet; review the silent cut first.
 * Cut 4: added the positioning learnt from the Gazette text and press (CM registration open since 14 Nov 2026; Rules ask for interoperable CM platforms certified against Board standards; this draft is a proposal, not the standard). New 'Where this fits' scene.
 * Cut 4: the federated 'our proposal, not required' disclosure stays on screen and in narration (resolves the earlier open question). CM-B is described as passing messages only, to avoid implying it acts for the enterprise.
-* Cut 4: 'solution design approach, not legal advice, feedback welcome' appears in the title, limits and call-to-action scenes.
+* Cut 4: 'technical solution design, feedback welcome' appears in the title, limits and call-to-action scenes.
 * Cut 5: renamed 'solution architect draft' to 'solution design approach'; stated that this draft will be withdrawn in favour of official interoperability standards when released.
 * Cut 6: 'four-corner' renamed 'federated' everywhere (it was a stand-in for the right term). Described as federated with a shared registry, not fully decentralised.
 * Cut 7: replaced the withdrawal scene with a 7-scene step-by-step flow (14 steps, adapted from the author's TSI TechAdvisory post 'Visualising DPDP Consent Manager Interoperability', 20 Nov) showing, per stage, what is passed and what is never passed. Names follow the post (Deccan Grand Hotels).

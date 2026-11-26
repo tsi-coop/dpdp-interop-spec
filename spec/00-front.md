@@ -1,4 +1,6 @@
-# DPDP Interoperability Reference Blueprint & Open Protocol Specification (v0.1, Early Draft)
+# Consent Manager Interoperability for DPDP: A Federated Protocol Specification (v0.1, Early Draft)
+
+*Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.*
 
 * **Document ID:** DPDP-REF-001
 * **Version:** 1.0 (Draft)
@@ -6,9 +8,9 @@
 * **Status:** Open Community Reference Blueprint & Implementation Guide (Informational / Non-Notified)
 * **License:** CC-BY-4.0 (Specification) / Apache License 2.0 (Schemas & Reference Code)
 
-> **Solution design approach. Not legal advice.** This specification is a technical proposal prepared by a non-lawyer, and it has **not been reviewed by any legal professional**. When official interoperability standards or frameworks are released, this draft will be withdrawn in favour of them. References to the DPDP Act and Rules reflect the author's own reading of the published texts (the Rules were read from the Gazette notification G.S.R. 846(E), 13 Nov 2025) and may be incomplete or wrong. It is not issued, endorsed or reviewed by the Data Protection Board of India, MeitY or any government body, and implementing it does not make anyone compliant with the Act or Rules. Anyone relying on it for compliance, registration or product decisions should take their own legal advice. **Feedback and corrections are welcome, especially on legal interpretation**: please open an issue or pull request, and we will review and revise the draft in the open.
+> **Status & Scope Note (v0.1 — 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour—it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
 
-> **Drafting status.** Statutory points marked **[LEGAL-REVIEW]** are the author's reading and have had no legal review; treat them as open questions and invite correction. A standalone simulation (the three-CM demo) and conformance verifier with test vectors exist in `conformance/`, but no implementation has been run against them and none is claimed to conform.
+> **Implementation status.** A standalone simulation (the three-CM demo) and conformance verifier with test vectors exist in `conformance/`, but no implementation has been run against them and none is claimed to conform.
 
 ---
 

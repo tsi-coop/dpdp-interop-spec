@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 680" width="1200" height="680">
 <rect x="6" y="6" width="1188" height="668" rx="18" fill="#ffffff" stroke="#e4dfd0" stroke-width="2"/>
-<text x="34.0" y="44.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1f2430" text-anchor="start">Inside a node: what DX Node does and what the role application does</text>
+<text x="34.0" y="44.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1f2430" text-anchor="start">Inside a node: what the node does and what the role application does</text>
 <line x1="34.0" y1="54.0" x2="154.0" y2="54.0" stroke="#38b6e8" stroke-width="3" stroke-linecap="round"/>
 <rect x="34.0" y="130.0" width="260.0" height="400.0" rx="16" fill="#fff" stroke="#149d84" stroke-width="2.4"/>
 <rect x="34.0" y="130.0" width="260.0" height="40.0" rx="16" fill="#149d84"/>
@@ -31,7 +31,7 @@
 <text x="334.0" y="428.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#333" text-anchor="middle">collect / hook</text>
 <text x="334.0" y="458.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#6b7280" text-anchor="middle" font-style="italic">async in</text>
 <rect x="374.0" y="100.0" width="520.0" height="540.0" rx="18" fill="#f8f9fb" stroke="#3a4350" stroke-width="2.6"/>
-<text x="634.0" y="130.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15" font-weight="bold" fill="#1f2430" text-anchor="middle">DX Node  (one role, one database)</text>
+<text x="634.0" y="130.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="15" font-weight="bold" fill="#1f2430" text-anchor="middle">Node  (one role, one database)</text>
 <rect x="396.0" y="148.0" width="486.0" height="62.0" rx="10" fill="#b4412e"/>
 <text x="412.0" y="174.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="start">Role lock</text>
 <text x="412.0" y="194.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#fff" text-anchor="start" opacity="0.95">one immutable role; checked on create, accept, send and receive</text>
@@ -76,5 +76,5 @@
 <line x1="892.0" y1="546.0" x2="922.0" y2="546.0" stroke="#3a4350" stroke-width="3" stroke-linecap="round"/>
 <polygon points="930.0,546.0 920.0,541.0 920.0,551.0" fill="#3a4350"/>
 <polygon points="884.0,546.0 894.0,551.0 894.0,541.0" fill="#3a4350"/>
-<text x="40.0" y="600.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" font-weight="normal" fill="#6b7280" text-anchor="start">DX Node gives the courier, trust, governance and audit. The application keeps every decision about consent and data.</text>
+<text x="40.0" y="600.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" font-weight="normal" fill="#6b7280" text-anchor="start">The node gives the courier, trust, governance and audit. The application keeps every decision about consent and data.</text>
 </svg>

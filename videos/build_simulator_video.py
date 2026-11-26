@@ -83,7 +83,7 @@ def base(sc, frac=1.0):
             d.text((90, y + 4), rid, font=font("DejaVuSansMono.ttf", 21), fill=ACC); d.text((250, y + 4), tx, font=font("DejaVu" + "Sans.ttf", 22), fill=FG)
             d.rounded_rectangle((W - 260, y, W - 100, y + 34), 17, outline=col, width=2); d.text((W - 180, y + 17), st, font=font("DejaVuSans-Bold.ttf", 17), fill=col, anchor="mm"); y += 42
         d.text((W // 2, 568), x["foot"], font=font("DejaVuSans.ttf", 19), fill=WARN, anchor="mm")
-    d.text((60, 698), "dpdp-interop-spec  |  ILLUSTRATIVE MOCK-UP: the simulator is not built yet  |  not legal advice", font=font("DejaVuSans.ttf", 15), fill="#64748b")
+    d.text((60, 698), "dpdp-interop-spec  |  ILLUSTRATIVE MOCK-UP: the simulator is not built yet", font=font("DejaVuSans.ttf", 15), fill="#64748b")
     return im
 def main():
     tmp = tempfile.mkdtemp(prefix="dpdp-simvideo-", dir=os.environ.get("VIDEO_TMP")); fr = os.path.join(tmp, "frames"); os.makedirs(fr); n, t, k, tl = 0, 0.0, 1, []

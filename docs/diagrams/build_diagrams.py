@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Generates the figures used by SYSTEM-DESIGN.md and WHITEPAPER-DRAFT.md.
-Run:  python3 prep/diagrams/build_diagrams.py   (writes *.svg next to this file)"""
+"""Generates the figures used by SYSTEM-DESIGN.md and WHITEPAPER.md.
+Run:  python3 docs/diagrams/build_diagrams.py   (writes *.svg next to this file)"""
 import os, math, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from svglib import *
@@ -72,7 +72,7 @@ def node_box(s, x, y, w, h, color, role, name, appline, badge=None, badgecol=Non
     s.rect(x, y, w, 36, r=14, fill=color)
     s.rect(x, y + 20, w, 16, r=0, fill=color)
     s.text(x + w / 2, y + 24, name, size=14.5, weight="bold", fill="#fff", anchor="middle")
-    s.text(x + 12, y + 58, f"DX Node · role {role}", size=11.5, weight="bold", fill=color)
+    s.text(x + 12, y + 58, f"Node · role {role}", size=11.5, weight="bold", fill=color)
     s.rect(x + 12, y + 70, w - 24, h - 120, r=8, fill="#f4f6f8", stroke="#d5d9df", sw=1.2)
     s.lines(x + 22, y + 92, appline, size=11.5, fill="#333", lh=1.35)
     if badge:
@@ -80,10 +80,10 @@ def node_box(s, x, y, w, h, color, role, name, appline, badge=None, badgecol=Non
 
 def fig_architecture():
     s = SVG(1240, 800)
-    s.title("The network at a glance", "Role-locked DX Nodes. Trust and channels come from a signed registry. Consent and data travel on different planes.")
+    s.title("The network at a glance", "Role-locked nodes. Trust and channels come from a signed registry. Consent and data travel on different planes.")
     # planes
     s.rect(150, 218, 510, 330, r=18, fill="#fffaf0", stroke=C["consent"], sw=1.6, dash="8 6")
-    s.text(168, 242, "CONSENT PLANE  ·  data-blind", size=12.5, weight="bold", fill=C["consent"])
+    s.text(168, 242, "CONSENT PLANE  ·  content-blind", size=12.5, weight="bold", fill=C["consent"])
     s.rect(680, 218, 540, 330, r=18, fill="#f1faf8", stroke=C["erasure"], sw=1.6, dash="8 6")
     s.text(698, 242, "DATA PLANE  ·  data contracts, erasure", size=12.5, weight="bold", fill=C["erasure"])
     # registry
@@ -105,7 +105,7 @@ def fig_architecture():
         s.rect(x, y, 250, 124, r=14, fill="#fff", stroke=C["proc"], sw=2.4)
         s.rect(x, y, 250, 34, r=14, fill=C["proc"]); s.rect(x, y + 20, 250, 14, r=0, fill=C["proc"])
         s.text(x + 125, y + 23, name, size=14, weight="bold", fill="#fff", anchor="middle")
-        s.text(x + 12, y + 54, "DX Node · role DP", size=11.5, weight="bold", fill=C["proc"])
+        s.text(x + 12, y + 54, "Node · role DP", size=11.5, weight="bold", fill=C["proc"])
         s.lines(x + 12, y + 74, app, size=11.5, fill="#333")
         s.pill(0, y + 104, "data contracts", C["data"], size=10.5, h=20, x=x + 130)
     # registry dotted lines
@@ -129,7 +129,7 @@ def fig_architecture():
     s.text(100, 380, "approves", size=10.5, italic=True, fill=C["mute"])
     # observer
     s.rect(150, 590, 1060, 64, r=14, fill="#f4f6f8", stroke="#9aa3ad", sw=1.6, dash="6 5")
-    s.text(680, 618, "Observer: Scenario Builder · Interop Simulator & Verifier", size=14, weight="bold", fill="#3a4350", anchor="middle")
+    s.text(680, 618, "Observer: Simulator & Verifier", size=14, weight="bold", fill="#3a4350", anchor="middle")
     s.text(680, 640, "reads every node's audit stream; in test mode plays any missing party; synthetic data and test keys only", size=12, fill="#555", anchor="middle")
     # legend
     ly = 704
@@ -137,12 +137,12 @@ def fig_architecture():
         x0 = 40 + i * 400
         s.line(x0, ly, x0 + 44, ly, col, 3.4); s.head(x0 + 44, ly, 0, col)
         s.text(x0 + 56, ly + 4, t, size=12, fill=C["mute"])
-    s.text(40, 752, "Sync and async lanes of the same DX Node carry every arrow. One role per node; the role is fixed at set-up and confirmed by the registry.", size=12, fill=C["mute"])
+    s.text(40, 752, "Sync and async lanes of the same node carry every arrow. One role per node; the role is fixed at set-up and confirmed by the registry.", size=12, fill=C["mute"])
     s.save(P("fig-architecture.svg"))
 
 def fig_node():
     s = SVG(1200, 680)
-    s.title("Inside a node: what DX Node does and what the role application does")
+    s.title("Inside a node: what the node does and what the role application does")
     # app
     s.rect(34, 130, 260, 400, r=16, fill="#fff", stroke=C["deccan"], sw=2.4)
     s.rect(34, 130, 260, 40, r=16, fill=C["deccan"]); s.rect(34, 154, 260, 16, r=0, fill=C["deccan"])
@@ -163,7 +163,7 @@ def fig_node():
     s.text(334, 458, "async in", size=11, italic=True, anchor="middle", fill=C["mute"])
     # node stack
     s.rect(374, 100, 520, 540, r=18, fill="#f8f9fb", stroke="#3a4350", sw=2.6)
-    s.text(634, 130, "DX Node  (one role, one database)", size=15, weight="bold", anchor="middle")
+    s.text(634, 130, "Node  (one role, one database)", size=15, weight="bold", anchor="middle")
     layers = [("Role lock", "one immutable role; checked on create, accept, send and receive", "#b4412e", "#fff"),
               ("Service channels", "contracts derived from the profile and the registry", C["reg"], "#fff"),
               ("Governance", "L1 structure · L2 PII · artefact checks (JWS, role, freshness)", C["consent"], "#fff"),
@@ -203,7 +203,7 @@ def fig_node():
     s.text(1048, 552, "signed sync calls and", size=11, fill="#444", anchor="middle")
     s.text(1048, 568, "async packages", size=11, fill="#444", anchor="middle")
     s.arrow(884, 546, 930, 546, "#3a4350", 3, both=True, head=10)
-    s.text(40, 600, "DX Node gives the courier, trust, governance and audit. The application keeps every decision about consent and data.", size=12, fill=C["mute"])
+    s.text(40, 600, "The node gives the courier, trust, governance and audit. The application keeps every decision about consent and data.", size=12, fill=C["mute"])
     s.save(P("fig-node.svg"))
 
 def fig_channels():
@@ -246,7 +246,7 @@ def fig_rolelock():
     s.title("Role lock: who may reach whom", "One role per node. The registry, not the caller, says what the role is.")
     cols = ["Other CMs", "Its own CM", "Fiduciaries", "Processors", "Data contracts"]
     rows = [("CM", C["nidhi"], ["yes:relay", "n/a", "yes:its own", "no", "never"]),
-            ("Fiduciary", C["deccan"], ["no", "yes:only this one", "n/a", "yes:its own", "yes:host / receive"]),
+            ("Fiduciary", C["deccan"], ["no", "yes:only this one", "yes:sharing only", "yes:its own", "yes:host / receive"]),
             ("Processor", C["proc"], ["no", "no", "yes:those it serves", "n/a", "yes:host / receive"])]
     x0, y0, cw, rh = 230, 150, 188, 84
     for i, c in enumerate(cols):
@@ -262,7 +262,7 @@ def fig_rolelock():
             else: f, st, mark, mc = "#f2f3f5", "#c8ccd2", "–", "#9aa0a8"
             s.rect(x + 6, y + 4, cw - 12, rh - 12, r=10, fill=f, stroke=st, sw=1.6)
             lab = txt or ("not allowed" if kind == "no" else ("never" if kind == "never" else "n/a"))
-            if kind == "never": lab = "never: data-blind"
+            if kind == "never": lab = "never: data content"
             s.text(x + cw / 2, y + 40, mark, size=22, weight="bold", fill=mc, anchor="middle")
             s.text(x + cw / 2, y + 62, lab, size=11, fill="#444", anchor="middle")
     yb = y0 + 3 * rh + 22
@@ -276,8 +276,8 @@ def fig_rolelock():
 def fig_holds():
     s = SVG(1200, 560)
     s.title("What each node holds, and never holds")
-    cards = [("CM node", C["nidhi"], ["principals and handles", "handle → token mapping", "PCAs, consent events, denials", "receipts, relay attestations", "audit trail"], ["personal data content", "data contracts", "customer records"]),
-             ("Fiduciary node", C["deccan"], ["customer data (own systems)", "PCA copies, token binding", "receipts, processor acks", "data-contract audit"], ["the handle outside the consent", "flow (to confirm)"]),
+    cards = [("CM node", C["nidhi"], ["principals and handles", "handle → token mapping", "PCAs, consent events, denials", "receipts, relay attestations", "audit trail"], ["fiduciary-held personal data content", "data contracts", "customer records"]),
+             ("Fiduciary node", C["deccan"], ["customer data (own systems)", "PCA copies, token binding", "receipts, processor acks", "data-contract audit"], ["the handle outside the consent", "CM-to-CM relay traffic"]),
              ("Processor node", C["proc"], ["data received under contract", "erasure directives", "its own signed acks"], ["PCAs and notices", "handles", "any CM connection"])]
     for i, (name, col, holds, never) in enumerate(cards):
         x = 40 + i * 380
@@ -338,13 +338,13 @@ def fig_testworld():
     # builder
     s.rect(40, 110, 340, 250, r=16, fill="#fff", stroke=C["nidhi"], sw=2.4)
     s.rect(40, 110, 340, 40, r=16, fill=C["nidhi"]); s.rect(40, 134, 340, 16, r=0, fill=C["nidhi"])
-    s.text(210, 137, "Scenario Builder", size=15, weight="bold", fill="#fff", anchor="middle")
-    s.lines(60, 182, ["drag parties onto a canvas", "wire them, set data and faults", "press Play: simulated actors", "step, inspect, export the run"], size=12.5, fill="#333", lh=1.5)
-    s.pill(0, 332, "simulated · visual · no install", "#eef1ff", color=C["nidhi"], size=11, h=22, x=60)
+    s.text(210, 137, "Simulator", size=15, weight="bold", fill="#fff", anchor="middle")
+    s.lines(60, 182, ["reference actors play the parties", "set the data and inject faults", "step, inspect, export the run", "party view: who holds what"], size=12.5, fill="#333", lh=1.5)
+    s.pill(0, 332, "simulated · self-hosted", "#eef1ff", color=C["nidhi"], size=11, h=22, x=60)
     # network
     s.rect(860, 110, 340, 250, r=16, fill="#fff", stroke=C["deccan"], sw=2.4)
     s.rect(860, 110, 340, 40, r=16, fill=C["deccan"]); s.rect(860, 134, 340, 16, r=0, fill=C["deccan"])
-    s.text(1030, 137, "DX Node network", size=15, weight="bold", fill="#fff", anchor="middle")
+    s.text(1030, 137, "Real node network", size=15, weight="bold", fill="#fff", anchor="middle")
     s.lines(880, 182, ["real nodes, real signatures", "registry-derived channels", "your own system plugs in", "audit streams exported"], size=12.5, fill="#333", lh=1.5)
     s.pill(0, 332, "real · self-hosted · test keys", "#e9f7f3", color=C["deccan"], size=11, h=22, x=880)
     # scenario in middle

@@ -1,0 +1,264 @@
+# Gaps to close for v0.1 (release register)
+
+> **Status: the single working list for v0.1.** The whitepaper and system design in `docs/` are written as release text: they describe the network, DX Node, the specification and the tools as complete. This file lists everything that must be done, in the spec, the Scenario Builder, DX Node, the repository and governance, so that the text is true. Tick a line with the evidence (commit, test, demo run).
+>
+> **Reference keys.** **WP** = `docs/WHITEPAPER.md` (narrative), **SD** = `docs/SYSTEM-DESIGN.md` (mechanism), **SV** = `docs/SIMULATOR-VERIFIER-SPEC.md`. A reference such as "SD 6.6" is the section that makes the claim.
+>
+> The DX Node items come from its v0.3.0 documentation, **not its source**; check each against the code. Statutory points are **[LEGAL-REVIEW]**.
+
+## How to use this register
+
+1. Each row names the section (WP or SD) that makes the claim, the claim, what is true today, and what closes the gap.
+2. When a gap closes, tick it and note the evidence (commit, test, demo run).
+3. Before release, re-read the whitepaper and the system design against the ticked rows. Anything unticked is either fixed, or the wording is softened and the change noted here.
+4. If a claim cannot be made true, edit the document, not the register.
+5. **Order of work.** Items tagged **[DESIGN-GAP DGn]** are flows or rules the design does not yet define. They are settled first (design, then spec text), after the current review and before any implementation. Everything else is implementation or release work, taken one item at a time once the design gaps are closed.
+
+## Design gaps (settle first)
+
+A **protocol gap** is a flow, message or rule the wire protocol does not define. These, and only these, go into the specification (messages, schemas, requirement ids, vectors, a Simulator scenario). A **non-protocol gap** is a legal, governance, process or scope question that the protocol does not need to carry. Those stay on this list as decisions to make or to record as out of scope. Tags in sections B, E, G and I point back here.
+
+### Protocol gaps (specification work)
+
+> **Whitepaper and system design status.** From 26 November 2026 both documents are written as if the protocol gaps below are implemented: the whitepaper in §5.1 to 5.4, the system design in 4.3 to 4.11, 6.3 to 6.7 and 6.10. The system design names proposed requirement families for them (NTC, WFD, SHR, TRG, RET, REC, CON, DL-008, RGT-008, RLY-004, RLY-005) and new services in 6.7. **Nothing is in `spec/`, `schemas/`, `openapi/`, the demo or the conformance vectors yet.** During implementation, use this file to close each gap, then reconcile the spec, vectors and both documents.
+
+| Id | Design gap | What is undecided | Related |
+|---|---|---|---|
+| DG1 | **Withdrawal at the fiduciary's own portal** (consent granted through a CM, withdrawn directly at the fiduciary). **High priority** | Today only CM-A originates a withdrawal. Needed: a fiduciary-to-CM withdrawal request relayed CM-B to CM-A; CM-A stays the only issuer of the WITHDRAWN event; the fiduciary stops processing at once, without waiting for CM-A **[LEGAL-REVIEW]**; then the normal directive, erasure and receipt. Race at both ends, CM-A unreachable, principal authenticated only at the fiduciary | E 1a; SD J5 |
+| DG2 | **Renewal, re-consent and expiry** | Flow for a new PCA with `supersedes` and `renews`; what `EXPIRED` means for processing and erasure (stop only, or erase unless held; grace period) **[LEGAL-REVIEW]**; `RetentionPolicyExpiry` as an erasure trigger; reminders sit outside the protocol | G1.2; I |
+| DG3 | **Correction** | A correction directive on the data leg (`type: CORRECTION` beside erasure), signed ack, metadata-only record to the CM | G1.2; I |
+| DG4 | **Access requests** | Whether the CM's offline bundle meets the machine-readable copy duty (Part B item 4); optional fiduciary service listing processors per artefact | G1.2; I; E 6 |
+| DG5 | **Grievance** | Metadata-only record (artefact, category code, reference id, status), signed receipts per hop, chained status so the 90-day clock can be evidenced, category codes; free text stays in each party's portal. Rule 14(3) applies to CMs **[LEGAL-REVIEW]** | G1.2; I; E 7 |
+| DG6 | **Nominee** | Opaque `acted_by {role, ref}` on events and rights records; whether the CM holds any nomination state (Rule 14(4) points to the fiduciary) | G1.2; I |
+| DG7 | **Direct consent** (principal with no handle) | How the fiduciary evidences it: a fiduciary-issued consent record (issuer role DF) in the signed format; same erasure path | B6; G1.3; E 5 |
+| DG8 | **CM exit, failure and migration** | Export, key and JWKS retention, handle rebinding, moving a principal between CMs, what a fiduciary does when the home CM goes away. Highest priority among the CM items | E 1, E 3; G1.17; I |
+| DG9 | **Attesting the return paths; proof of a failed dispatch** | Relay attestation on the receipt return path and the consent-delivery path; a signed proof when a dispatch fails | B5; E 4; G1.4 |
+| DG10 | **Refusals and sharing records** | Whether refusals and data sharing are also recorded by the CM (Part B item 3), and the machine-readable copy given to the principal (Part B item 4) **[LEGAL-REVIEW]** | E 6 |
+| DG11 | **Sharing between fiduciaries through a CM** (Part B item 1, Case 2: the principal routes consent so that the fiduciary holding her data, B2, sends it to the requesting fiduciary, B1) | The design covers fiduciary to processor only. Needed: the flow, the source and transferee fiduciary roles, the consent reference on a fiduciary-to-fiduciary leg, and the CM's record of the sharing (Part B item 3(c)) | Rules Part B items 1, 3; DG10 |
+| DG12 | **Mandatory minimum retention versus erasure** (Rule 8(3), Rule 6(1)(e): personal data, traffic data and logs kept at least one year, including by the processor) | How this appears in the erasure model: a standard legal-hold basis code, whether it binds processors, what the receipt reports, and how it sits with the seven-year CM record (Part B item 4(c)) **[LEGAL-REVIEW]** | Rules 6, 8; HLD |
+| DG13 | **Inactivity-based erasure** (Rule 8(1) to (2), Third Schedule) | A third erasure trigger beside withdrawal and expiry. **Protocol part (small):** a trigger code on the erasure directive and its receipt. **Non-protocol part:** the 48-hour warning to the principal and the principal's contact resetting the clock, which are fiduciary-local | Rule 8; DG2 |
+| DG14 | **Processing without consent** (Act s.7, legitimate uses; Act not verified, see note below) | The data leg requires a consent reference. Needed: a non-consent basis reference, and whether the erasure directive applies | Act s.7 |
+| DG15 | **Children and persons with a lawful guardian** (Rules 10 and 11; Act s.9) | Verifiable parental or guardian consent. **Protocol part:** carrying the guardian evidence and recording a consent given on behalf of another person (overlaps DG6). **Non-protocol part:** verifying the guardian, which the Rules put on the fiduciary | Rules 10, 11 |
+| DG17 | **Rights exercised directly at the fiduciary** (Rule 14(2); Act s.11 to 13, not verified) | A standalone erasure or correction request that is not a consent withdrawal, made at the fiduciary and not at a CM; what, if anything, reaches the CM (extends DG1, DG3, DG4) | Rule 14 |
+| DG18 | **What the notice and consent request must carry** (Rule 3) | The notice must itemise the data and purposes, and give the link and the means to withdraw (as easy as giving consent), to exercise rights and to complain to the Board. The consent request has data categories and purposes, but no withdrawal, rights or complaint links. Multilingual notice (Eighth Schedule) | Rule 3; DG1 |
+
+### Non-protocol gaps (decisions, not spec text)
+
+| Id | Design gap | What is undecided | Related |
+|---|---|---|---|
+| DG16 | **Consent already held before the network** (Act s.5(2); not verified) | Importing or re-confirming existing consents: notice, and what happens when the principal does not respond. A migration process; it becomes protocol only if a `LEGACY` basis on the consent record is wanted | Act s.5 |
+| DG19 | **CM duties to the Board, and control transfer** | Audit reporting export for the Board (Part B item 12); disclosure fields (promoters, shareholders over 2 per cent; item 11); Board approval of a change of control (item 13) and how a registry reflects it; what happens to principals' consents when the Board suspends or cancels a CM (the protocol side is DG8). In or out of the protocol | Rule 4, Part B |
+| DG20 | **Breach intimation** (Rule 7; Part B item 7) | Not in the protocol. Decide in or out: a signed processor-to-fiduciary breach notice, and a CM breach notice to its principals. **Scope decision** | Rule 7 |
+| DG21 | **Transfer outside India** (Rule 15) | Whether a data contract or registry entry declares where a processor operates. Low priority. **Scope decision** | Rule 15 |
+
+> **Basis for DG11 to DG21.** Checked against the Rules text in `docs/sources/DPDP_Rules_2025_English_only.pdf`. The Act itself was **not** verified: the official copies could not be fetched on 26 November 2026 (HTTP 403), so every point marked "Act" above rests on the author's memory of the sections and must be confirmed against the Act text.
+
+## A. DX Node (separate repository, `tsi-dx-node`)
+
+The system design (section 8, and whitepaper section 6) says DX Node provides all of the following.
+
+| # | Claim (reference) | State today (v0.3.0 docs) | To close | Ref |
+|---|---|---|---|---|
+| A1 | A **registry client** turns verified registry entries into trusted partners, with status re-checked when a request arrives (SD 6.6) | Trust is bilateral: invite and accept, one pair at a time | Build E1: verify snapshot, cache, derive partners, re-check status at call time | E1 |
+| A2 | A **role and role lock**, immutable, enforced at four points; a CM node cannot create, host or accept a data contract; CM contracts carry a no-PII guard (SD 6.5) | No role concept | Build E2. Negative tests for all four points | E2 |
+| A3 | A **profile loader** creates service channels and derives allowed callers from role and relationship; versioned services (SD 6.6) | Contracts and invitations are manual; terms freeze at first invitation | Build E3 | E3 |
+| A4 | An **artefact layer** signs and verifies JWS (JCS, EdDSA, ES256, RS256 refused) with keys held by the node (SD 6.12, SD 8) | Node signs the transport only; CEF documents are plain JSON | Build E4. Must pass `conformance/` vectors in Java too (JCS, ES256, float cases) | E4, R11 |
+| A5 | Node identity keys of the artefact families (Ed25519 or ES256) published in the registry | RSA or ECDSA identity keys | Build E6, or document the mapping | E6 |
+| A6 | **Reliable async** with configurable retry, and **receiver-side de-duplication** (SD 6.7, SD 8) | Retry exists on async, but not configurable; duplicate suppression needs checking on the receiver | Build E5 | E5 |
+| A7 | Applications **receive async arrivals** by push (SD 8) | The receiver polls the console API | Build the arrival callback | E5/E3 |
+| A8 | A **response schema** for sync calls (SD 8) | Responses are anonymised, not schema-checked | Build E11 | E11 |
+| A9 | **Per-service fault isolation** (circuit breaker per partner and service) (SD 8) | One breaker per partner | Build E7 | E7 |
+| A10 | **Deadline and trace propagation** across nested calls (SD 8) | Not present | Build E9 | E9 |
+| A11 | **Authentication on the hop to the application** (SD 8) | Not present (to confirm in source) | Build and document | |
+| A12 | **Audit export** in the Simulator's trace format, with a test-mode banner and synthetic-keys-only flag (SD 8, WP 7) | Audit and transfer logs exist; no export format | Build E10 | E10 |
+| A13 | **mTLS** at the connector and **encrypted identity keys at rest** (SD 8, SEC-001) | Both on DX Node's own planned list; keys are PEM in the database | Build E12 | E12 |
+| A14 | The **`DPDP-ARTEFACTS`** contract carries the spec's JWS unchanged; **CEF-EVENTS** stays for partners not on the spec, with a CEF-to-spec mapping (SD 8) | CEF `principal_id` is unmasked and the document is unsigned; `deadline_at` is required on erasure | Write the contract; E13 (`principal_id` to `subject_token`, bridge); decide `deadline_at` handling | E13 |
+| A15 | The subject reference on the data leg is **opaque**, never the handle (WP 5.3 / SD 4.5) | CEF carries a plain business id | Enforce in the data-leg contract and test | D6 |
+| A16 | DX Node is released with a named **version** that contains A1 to A15 | v0.3.0 | Tag the release; update section 5 and 6 and the front notice | |
+| A17 | **Idempotency by business identifier** in handlers (SD 6.9) | Node does not track `event_id`; the application must | Profile rule plus tests | |
+| A18 | **Limits** that matter to multi-node operation (one process per database, per-process ordering and breaker state, no streaming, whole async package in memory) | Present | Decide whether to fix or to document in the node README. Not stated in the whitepaper. | R12 |
+
+**Check first against the source:** CEF behaviour, participant sync, signature scheme, how arrivals reach an application, whether signed records pass L1 and L2 unchanged, whether the node can hold Ed25519 and ES256 keys, whether the system-contract mechanism can take a profile, and what a failed async transfer looks like (the "phase 0" read-only checks the old section 8 described).
+
+## B. Specification and repository
+
+| # | Claim (reference) | State today | To close |
+|---|---|---|---|
+| B1 | The specification defines the **data leg** (`DL-001` to `DL-006`), **roles** (`ROL`) and the **registry** (`REG`) as numbered requirements (WP 2, WP 5.3 / SD 4.5, SD 6.5, SD 6.6) | Spec v0.1 is a REST protocol between CMs with 48 requirements. No DL, ROL or REG. `BLD-003` still says real data moves out of band | Write the parts; reconcile `BLD-003`; rebuild `requirements.json` and `TRACEABILITY.md` |
+| B2 | A **profile** (service catalogue, role packs, registry entry schema, data-contract template) is published (WP 2, SD 6.6) | Does not exist (`openapi/` is the REST description) | Draft `profile/`; decide its home (this repo, CC-BY, is the working assumption) |
+| B3 | The **node-to-node protocol** is published as a document with test vectors (SD 8, WP 9) | Only in DX Node's architecture doc | Write it (E14); add vectors |
+| B4 | Flows use the **request, acknowledge, callback** pattern with no callback URLs in payloads (WP 5.1, SD 6.7) | Spec 05 still uses `callback_url` | Rewrite spec 05 |
+| B5 | **[DG9]** **Relay attestation** also covers the receipt return path and the consent delivery path (WP 5.1, WP 5.2, SV) | Only the erasure directive is attested | Specify, add vectors |
+| B6 | **[DG7]** **Direct consent** (a principal with no handle): the fiduciary mints the subject id and the same erasure path applies (WP 5.3 / SD 4.5) | Not specified; how the fiduciary evidences such consent is undecided | Decide and specify |
+| B7 | **SEC-001 TLS and mTLS** is tested in the suite (SV) | Not exercised; the demo uses plain HTTP | Add a transport scenario |
+| B8 | **SIG-004 clock skew** and **stale timestamp** scenarios (SV) | Expiry exists; skew and stale are new | Add vectors |
+| B9 | **SIG-005 retired key stays published** scenario (SV) | Not covered | Add vector |
+| B10 | **Revoked CM** rejected at request time (SV) | Suspended and unregistered are tested; revoked is not | Add to demo and vectors |
+| B11 | **Pull mode** live check; **retry timing** check (SV) | Examples only; timing not asserted | Add scenarios |
+| B12 | **Two fiduciaries on one principal** (SV, WP 10) | Argued on paper, not shown | Add demo step and scenario |
+| B13 | The repo counts in the old section 6 and 14 (48 requirements, 15 schemas, 24 vectors) | Stale once B1 lands | Re-count at release. The whitepaper no longer states numbers |
+| B14 | **CI** runs the checks on GitHub (README) | Workflow written, never run | Run it; fix |
+| B15 | The existing checks (`conformance/run.py`, `tools/validate.py`, `demo/run_demo.py`) pass | **Not run for the whitepaper** | Run all three and record the result |
+| B16 | `demo/` and `openapi/` fate once the profile is agreed (old open question 9) | Undecided. The whitepaper says the demo supplies role-application logic | Decide; update section 6 |
+| B17 | **Traceability** coverage: the old table showed many requirements with no test, schema-only, or demo-only (CM-A 2 untested, CM-B 4, fiduciary 4, shared 7; 3 processor requirements) | Still the case | Close, then regenerate the table if it is shown again |
+
+## C. Simulator & Verifier
+
+| # | Claim (reference) | State today | To close |
+|---|---|---|---|
+| C1 | **Simulator mode** exists: reference actors play the parties, step through a scenario, inspect messages, edit data, inject faults; every arrow is a real signed message; "what does each party hold" view (WP 7) | Functional spec only (`docs/SIMULATOR-VERIFIER-SPEC.md`). Not built | Build to the functional spec |
+| C2 | The **Simulator & Verifier** exists in simulator and verifier mode and produces the report of 7.5 (one line per requirement) | Not built. `conformance/verify.py` is offline and artefact-level only | Build; point the same checks at a live system |
+| C3 | **One scenario runs on simulated actors and on real nodes** and the traces are compared (WP 7, WP Fig. 9) | Needs C1, C2 and A12 | Build trace ingestion |
+| C4 | The scenario catalogue of 7.4 is implemented, including **ROL** negative scenarios, **DL** scenarios and the async consent-decision scenario | Only the rows that were marked "Exists" in the old catalogue run today | Implement each row; tick per row |
+| C5 | The tools **refuse to start without a test trust root** and cannot be pointed at real principals (WP 7) | Not built | Implement |
+| C6 | **CMS products** are tested as the fiduciary role, with a published list of which fiduciary requirements a CMS can meet alone (WP 7) | List not written | Write it |
+| C7 | The **location** of the tools in the repository is not named in the whitepaper | | Add the path when it exists |
+
+## D. Governance and neutrality
+
+| # | Whitepaper claim (WP 9) | State today | To close |
+|---|---|---|---|
+| D1 | A **contribution policy with maintainers from more than one organisation** | One organisation | Recruit; publish policy (DCO) |
+| D2 | A **second implementation** of the node protocol | None | Python reference actors speaking the peer protocol, or a third-party node |
+| D3 | A **naming rule** separating the product (TSI DX Node) from the profile | Not written | Write it |
+| D4 | A **registry operator** separate from the code owner, or a plain statement of who signs | Undecided. For the release: who signs the snapshot (old open question 1) | Decide and state |
+| D5 | The **home** for code, specification and governance | Undecided | Decide; the whitepaper says it is announced with the release |
+| D6 | **Independent review** before any claim beyond a reference deployment | None | Commission |
+
+## E. Further specification gaps
+
+The release text does not list these. Fix each, then confirm no sentence in `docs/` contradicts it.
+
+1. **[DESIGN-GAP DG8] CM exit or failure.** Export, key retention and handle rebinding are not specified. **Highest priority.** The release text says only that the record is an offline-verifiable bundle and that keys stay published under SIG-005.
+1a. **[DESIGN-GAP DG1] Withdrawal initiated at the fiduciary's own portal** (consent was granted through a CM, the principal withdraws directly at the fiduciary). **Not specified; high priority.** Today only CM-A originates a withdrawal (`docs/SYSTEM-DESIGN.md` J5; `spec/06`). Needed: a fiduciary-to-CM withdrawal request relayed CM-B to CM-A; CM-A remains the issuer of the signed WITHDRAWN event so the chain stays single-writer; the fiduciary stops processing at once without waiting for CM-A (**[LEGAL-REVIEW]**: the ease-of-withdrawal duty in the Act); then the normal erasure fan-out and receipt; handling of a race (withdrawal at both ends), an unreachable CM-A, and a principal authenticated only at the fiduciary. Add a journey, requirements, vectors and a Simulator scenario.
+2. **Retention and legal weight** of a relay attestation are not defined. **[LEGAL-REVIEW]**
+3. **[DESIGN-GAP DG8] Moving a principal between CMs** is not specified.
+4. **[DESIGN-GAP DG9] A failed dispatch produces no signed proof**; only the sender's own record exists.
+5. **[DESIGN-GAP DG7] Direct consent evidence** (also B6).
+6. **[DESIGN-GAP DG4, DG10] Questions raised by the Rules:** must refusals and data sharing also be recorded (Part B item 3); machine-readable copy of the record to the principal (Part B item 4); should the registry track Board approval of a change of control (Part B item 13).
+7. **[DESIGN-GAP DG2 to DG6] Grievance, correction, nominee, renewal and access flows** (`docs/SYSTEM-DESIGN.md` 4.7; see also I below). Rule 14(3) applies a grievance system to CMs, so the old question row "the Rules give CMs no duty on grievances" was dropped from the whitepaper. The spec has no grievance flow yet.
+8. **Hard-question rows (whitepaper section 10):** "the value of the CM must be shown against a no-CM baseline"; "a scenario for a person with two CMs is needed"; "who operates the registry will be pressed".
+9. **Cost and funding.** Who funds the registry, the CMs and the nodes, and how a lapse must never strand a principal's records. Qualitative only; **no pricing or fee figures anywhere in the whitepaper or spec** (standing decision).
+
+## F. Other release checks
+
+* [ ] Front notice date and version number (now 0.1); the single Status & Scope Note stays at the top (no repeated "not legal advice" elsewhere; **[LEGAL-REVIEW]** markers stay).
+* [ ] Regenerate **diagrams** (`docs/diagrams/build_diagrams.py`); the old section 14 said the figures were illustrations with example names and values. Check that `fig-node.svg` shows the components in A, and that the lane and role-lock figures match the profile.
+* [ ] Regenerate the PDFs at release with `python3 docs/build_pdfs.py` (last built 26 November 2026, after the whitepaper was shortened).
+* [ ] Wording rules from the author: keep "CM interoperability"; say nothing about agents; no pricing or fee figures.
+* [ ] Approved statement stays exact: "Passed Simulator & Verifier version X against specification version Y."
+* [ ] Statutory references re-checked against `docs/sources/DPDP_Rules_2025_English_only.pdf` and the final Gazette text.
+* [ ] The Board's interoperability standard: if published before release, the withdrawal clause applies.
+
+## G. System design (`docs/SYSTEM-DESIGN.md`) written as released
+
+`SYSTEM-DESIGN.md` is now release text like the whitepaper. Everything it removed is recorded here. Its DX Node capabilities C1 to C16 are the same work as A1 to A18 above; the table below only adds what is specific to the design.
+
+### G1. Claims the design makes that are not true yet
+
+| # | Design claim | State today | To close |
+|---|---|---|---|
+| G1.1 | Section 4.5: `DL-001` to `DL-007` exist, and `BLD-003` is replaced | Not in the spec | B1 |
+| G1.2 | **[DG2 to DG6]** Section 4.7: `RGT-001` to `RGT-007`: renewal flow, `acted_by`, access, correction directive (`type: CORRECTION`), grievance and nomination records, signed receipts per hop, rights records in the offline bundle, `RetentionPolicyExpiry` as an erasure trigger | Partly: `UPDATED`, `EXPIRED`, `supersedes` exist. Rest not covered | Specify, schema, vectors, scenarios (also E7) |
+| G1.3 | **[DG7]** Section 4.4: direct consent produces a **fiduciary-issued consent record** (issuer role DF) in the signed format | Not designed | B6 |
+| G1.4 | **[DG9]** Section 4.3: relay attestations on the receipt return path and the consent-delivery path | Only the erasure directive | B5 |
+| G1.5 | Section 6.7: every service in the catalogue, including `relay.rights.*`, `proc.correction.directive` and `*.request.status` | Catalogue is a sketch | Write the profile (B2) |
+| G1.6 | Section 6.4: snapshot fields (`valid_until`, sequence number), registry entry fields (`profile_versions[]`, declared processors), `/.well-known/dpdp-cm` replaced by the registry entry | Spec DIR-006 snapshot has `iss`, `iat`, `entries[]` only | Update DIR-006 and the schema |
+| G1.7 | Section 6.10: `ERR_ROLE_NOT_PERMITTED` and the HTTP-status-to-error mapping table | Code not in spec 08; table not written | Add code; write table |
+| G1.8 | Section 6.6: contract ids are name-based UUIDs of `profile_version + service + owner node_id`; reconcile loop; relationship rules | Design only | Build (A3) and test |
+| G1.9 | Section 6.3: message envelope (`dpdp`, `service`, `message_id`, `correlation_id`, `artefacts`, `body`) and data message (`dpdp_ref`, `payload`) | No schema | Add to `schemas/` |
+| G1.10 | Section 4.6: "CM holds 0 personal-data content fields (identity and consent records only)" assertion in tests | Not written | Add to conformance |
+| G1.11 | Section 7: reference deployment (registry service, 3 CM nodes, 1 to 2 DF nodes, 2 DP nodes, Observer, one database per node) | `demo/` is one machine, REST, no nodes | Build |
+| G1.12 | Section 9: negative scenarios (CM creates a data contract; fiduciary calls CM-A; processor calls a CM; role not in registry; suspended CM; expired snapshot; off-profile schema on a CM contract) | Not built | C4 (section C above) |
+| G1.13 | Section 6.13: test mode as a node setting: synthetic keys only, banner, refusal to start with a production-flagged registry | Not built | A12 |
+| G1.14 | Section 6.11: whether a fiduciary may hold the handle beyond what the CM channel delivered | Marked "confirm" in the old text | Confirm and state |
+| G1.15 | Section 5: notice hash verified by CM-A  | Open item | Specify |
+| G1.16 | Section 6.12: multi-signer registry and a revocation channel faster than the snapshot; KMS hook for keys | Not built (also in the whitepaper's risks table as "later") | Build, or soften both documents |
+| G1.17 | **[DG8]** Section 17: CM lapse or migration (J10) | Not specified | E1, E3 |
+
+### G2. Validation spikes (were section 17; read-only, none changes the repos)
+
+Run these against the DX Node source before building. A fatal mismatch means the design or the whitepaper changes.
+
+| # | Check | Decides |
+|---|---|---|
+| S1 | How does a receiving application get an async arrival today? Client API or console API only? | C5 / A7 |
+| S2 | Can a sync responder call its own node's Client API for a nested call within the budget? | The relay pattern |
+| S3 | Does L2 on a response touch JWS strings or unknown fields? Does `additionalProperties` block extra fields? | Whether signed records pass governance unchanged |
+| S4 | Can the node host and verify Ed25519 or ES256 identity keys, and how are keys stored? | C11, C4 |
+| S5 | How are system contracts (`CEF-EVENTS`) created and kept in step (`CefEvents.sync`)? Can the same mechanism take a profile? | Size of C3 |
+| S6 | What does a failed async transfer look like after retries, and can it be resent? (Documented today: five attempts over about 43 minutes, then Failed.) | C6, FAN-003 |
+| S7 | Do contract schemas allow versioned ids and the frozen-terms rule with derived ids? | 6.6 |
+| S8 | Measure a sync round-trip and async delivery on two local nodes | Timeouts and nesting |
+
+### G3. Questions the old design left open (now stated as decided or moved to reviewers)
+
+Decided in the text, so confirm each is right: token scope per principal and fiduciary (old Q1); processors declared in the registry (Q2); relay attestation on the receipt and delivery paths (Q5). Fiduciary CMS as a separate system behind the application (Q3) and registry onboarding evidence (Q7) are unresolved. Fate of REST `/dpdp/v1`, `openapi/` and `demo/ref` (Q8, B16) and the home for spec, profile, node and governance (Q9, D5) are unresolved. Still listed for reviewers in section 13: expiry semantics, nominee state, access scope, grievance codes, retry horizon, registry operator. Whether rights records come before or after the rest (old Q14) is an implementation-order choice, see H5.
+
+### G4. Review gate (was section 18): conditions before any change is made
+
+1. Section 1 decisions agreed and section 13 questions answered or deferred.
+2. Spikes S1 to S8 show no fatal mismatch (especially S1, S3, S5).
+3. The service catalogue (6.7) and role lock (6.5) accepted as the weave point.
+4. The fiduciary-and-processor slice judged worth building on its own.
+5. A neutrality plan exists (section D), even if its home is undecided.
+6. Legal review items logged, not blocking the reference deployment.
+
+
+### G5. Suggested implementation order (was section 12; relative size, no dates)
+
+| Phase | Content | Exit test |
+|---|---|---|
+| 0 | Agree both documents. Spikes. Draft the profile and the peer protocol. No code | Review gate passed |
+| 1 | DX changes C1 to C5 and C7 with a static registry: DF and DP nodes, erasure leg, signed acks, chained receipts, the data leg (sync and async) | Processor-down, legal-hold and role-lock negative scenarios pass on real nodes |
+| 2 | CM nodes and handle resolution: consent request, decision, delivery, withdrawal with relay attestation; C6 and C8 to C12 | Full consent-to-erasure run; add a CM with no fiduciary change |
+| 3 | Attest the return paths; second fiduciary; renewal and rights records; Simulator on real nodes; trace comparison | Same scenario, simulated and real, equivalent traces |
+| 4 | Hardening (C13), peer protocol document and second implementation, spec rewrite, traceability rebuilt | Independent review; conformance report |
+
+Figure `fig-phases.svg` still shows this order and is referenced by neither document.
+
+## H. Release blockers and repository hygiene
+
+- [ ] **Maintainer contact.** `README.md` still says "Add a contact address here before publishing: TODO maintainer". Add a real contact for private security and legal reports.
+- [ ] **`CODE_OF_CONDUCT.md`** (`CONTRIBUTING.md` says it is still to be added) and **`CHANGELOG.md`**.
+- [ ] **Legal review** of everything tagged `[LEGAL-REVIEW]` in `spec/`, `README.md` and `docs/`: Rule 4, s.2(i)/(j)/(k), First Schedule Part B, seven-year retention, erasure periods, the 13 November 2026 and 13 May 2027 dates, legal-hold codes (`IN_SARFAIS_HOSPITALITY_REG` has no known basis: verify or remove). Decide who owns it.
+- [ ] **Permanent spec URL and GitHub org**, so the schema `$id` host can replace the placeholder `spec.dpdp-interop.example`. Decide when to push and tag (suggestion: push as a labelled draft, tag after review).
+- [ ] **Push to GitHub and get CI green** (the workflow has never run). Add `rfc3339-validator` and `rfc3987` so `format` checks are enforced.
+- [ ] **Run `openapi/` through a real OpenAPI validator** and add it to CI.
+- [ ] **Re-run the demo with docker compose** (updated for Tapti, not re-run), and re-run `demo/run_demo.py`, `conformance/run.py` and `tools/validate.py` before publishing.
+- [ ] **Third-party material.** Confirm the DPDP Rules PDF in `docs/sources/` may be redistributed, or remove it.
+- [ ] **Licence follow-ups.** Decide on SPDX headers; confirm the scope of "documentation" under CC-BY-4.0 (`AA-lessons.md`, `CM-REGISTRATION-NOTES.md`, `README.md`, `CONTRIBUTING.md`, `docs/`); decide the licence of the videos and captions.
+- [ ] **Videos.** Rebuild the intro and mock-up videos (title, tagline, content-blind wording and notice changes are in the sources, not in the MP4s). Undecided: whether to keep, soften or drop the on-screen "the federated model is our proposal, not mandated by the Act or Rules" disclosure.
+- [ ] **`tsi-dpdp-cms` alignment claims.** The earlier code review was a keyword search only (commit 959eb54). Re-run it before any public claim about conformance. README's "Partial" is a traceability reading, not a conformance result.
+- [ ] **Traceability.** Update `tools/traceability.json` `test` fields to cite demo steps that already assert behaviour (SEC-002, SEC-003, DIR-005, FAN-003, RCP-003, BLD-001); regenerate `spec/TRACEABILITY.md`.
+- [ ] **Published posts.** Decide which corrections to apply to the three published Substack posts (the correction notes were removed from the tree; see git history, `prep/POST-CORRECTIONS.md`), and add the repo link and date.
+
+## I. Specification gaps from the earlier working log (not covered in B or E)
+
+- [ ] **SEC-001 mTLS entity binding:** how a client certificate maps to a registered `cm_id` or fiduciary id (extends B7).
+- [ ] **Notice distribution** so CM-A can verify `notice_sha256` (`ERR_NOTICE_HASH_MISMATCH` is unused today).
+- [ ] **UPDATED, EXPIRED and supersession flows [DG2]:** spec text exists, but no demo steps or vectors. Also key-rotation overlap (SIG-005, B9) and `jti` replay vectors.
+- [ ] **Pull mode (FAN-006 to FAN-008):** a demo processor and vectors for an ack matched to the wrong item, a replayed ack, and an unacknowledged item leaving the receipt INCOMPLETE (extends B11).
+- [ ] **Verifier:** full RFC 8785 (floats), ES256 vectors, denial-notice verification.
+- [ ] **Statutory SLAs and timings** (erasure deadlines) after legal review; multilingual (Eighth Schedule) notice detail.
+- [ ] **[DESIGN-GAP DG8] CM switching, lapse and exit** (see E1): old artefacts stay verifiable after a CM exits (key and JWKS retention), machine-readable export, control transfer, what a fiduciary does when the home CM goes away.
+- [ ] **Non-goals:** the protocol must not depend on any commercial model, and a payment lapse must never strand consent records. Decide whether this becomes `SUN-*` requirements.
+- [ ] **Sector-specific CMs** (health, insurance): decide whether a registry entry carries a scope. Open question; no field yet.
+- [ ] **CM obligations check** against the final Rules in `docs/sources/` (disputes, data-subject requests; Rule 14(3) grievance is confirmed).
+- [ ] **[DESIGN-GAP DG2 to DG6] Rights events (RGT-001 to RGT-007):** renewal and expiry (`supersedes`, `renews`, `RetentionPolicyExpiry` as an erasure trigger, meaning of `EXPIRED`); nominee (`acted_by {role, ref}`, no nominee identity in CM-channel payloads); access (offline bundle meets Part B item 4; optional fiduciary service listing processors per artefact); correction directive on the data leg; grievance records (metadata only, signed receipts per hop, category codes, 90-day clock evidence). Add to the spec after the review gate (G4).
+- [ ] **`AA-lessons.md`:** add the "CMs add friction, AAs solve a real problem" counter-view to the limits section; verify or keep the "architectural context only" wording for AA facts (no AA numbers as fact).
+- [ ] **Cost model (optional for v0.1):** a benchmark script in `tools/` and an illustrative whitepaper section (starting figures, Python, one core, about 800 B payload: sign about 126 µs, verify about 312 µs, SHA-256 about 2.5 µs). No pricing or fee figures.
+
+## J. Simulator & Verifier spec updates (`docs/SIMULATOR-VERIFIER-SPEC.md`)
+
+- [ ] DX Node as a system under test; trace ingestion (E10); role-lock negative scenarios; the content-blind assertion strip.
+- [ ] Allow a Fiduciary with **zero** CM wires (change SIM-200 from "exactly one" to "zero or one") and add a no-CM baseline scenario.
+- [ ] A scenario for a principal with two CMs (fragmentation; the home-CM model).
+- [ ] **Cost meter:** per run and per party, count messages, signatures, verifications and bytes stored; show in the party view and export with the run (new SIM requirement).
+- [ ] Rights scenarios once RGT lands: renewal before and after expiry, correction reaching a processor, grievance routed with status updates, nominee acting, PII in a grievance refused.
+- [ ] Open decisions: owner of the test trust root and registry snapshot signer; language and packaging (container, Python start); mandatory versus informational requirements in the first suite; whether "passed suite vX against spec vY" implies certification (legal read of the report wording); first step: make the demo checks reusable as scenario files.
+
+## K. Whitepaper and system design text checks
+
+- [ ] Whitepaper: sharpen the answer to "who runs the registry" (DIR-006).
+- [ ] Re-derive the requirement-prefix table (BLD, ENU, FLO, STA, EVT meanings were inferred from section titles) from the spec text.

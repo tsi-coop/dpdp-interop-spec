@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone DPDP-REF-001 artefact verifier.
+"""Standalone offline verifier for "Consent Manager Interoperability for DPDP: A Federated Protocol Specification" (DPDP-REF-001).
 
 Checks a bundle OFFLINE, trusting no server: only the JWKS you supply (obtained out of
 band from the CM directory) is a trust anchor.

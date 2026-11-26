@@ -105,7 +105,7 @@ Every lifecycle change is a signed Consent Event, JWS-signed under the rules of 
 
 ### 4.5 Consent Wallets (informative)
 
-*This subsection is explanatory and is a solution design approach, not legal advice. It has had no legal review, creates no requirements, and does not claim that any implementation complies with the Act or Rules. Points marked **[LEGAL-REVIEW]** are the author's reading and corrections are welcome.*
+*This subsection is explanatory and creates no requirements.*
 
 **Idea.** A PCA is a signed record that any party can verify offline (4.3). A Data Principal can therefore keep copies of their artefacts, and the events that go with them, in a *consent wallet*: a view of their consents across fiduciaries in one place. A wallet is a client role, not a protocol role. It can be part of a Consent Manager's own app or part of any other consumer app.
 

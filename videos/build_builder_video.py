@@ -58,7 +58,7 @@ def scene_img(sc, p):
     for t in ("Scenario: untitled ▾", "Presets ▾", "Save", "Verify mode ▾"):
         w = d.textlength(t, font=f(14)) + 24; d.rounded_rectangle((x, 9, x + w, 35), 7, fill=BOX, outline=LINE); d.text((x + 12, 22), t, font=f(14), fill=FG, anchor="lm"); x += w + 10
     rb = st.get("run_on"); d.rounded_rectangle((W - 130, 8, W - 20, 36), 8, fill="#14532d" if rb else "#166534", outline=OK, width=3 if rb else 1); d.text((W - 75, 22), "▶ Run" if not st.get("running") else "● Running", font=f(15, True), fill=OK, anchor="mm")
-    d.rectangle((0, 44, W, 66), fill="#3b2f0a"); d.text((18, 55), "⚠ Demonstrator: plaintext HTTP, test keys, synthetic data, heuristic PII guard. Not legal advice. MOCK-UP: not built yet.", font=f(13), fill=WARN, anchor="lm")
+    d.rectangle((0, 44, W, 66), fill="#3b2f0a"); d.text((18, 55), "⚠ Demonstrator: plaintext HTTP, test keys, synthetic data, heuristic PII guard. MOCK-UP: not built yet.", font=f(13), fill=WARN, anchor="lm")
     # palette
     d.rectangle((0, 66, 140, 640), fill="#0e1729"); d.line((140, 66, 140, 640), fill=LINE); d.text((14, 92), "PALETTE", font=f(12, True), fill=DIM); d.text((14, 112), "drag onto canvas", font=f(11), fill=DIM)
     for t in PAL:
@@ -121,7 +121,7 @@ def scene_img(sc, p):
         d.text((906, 560), "Test result on a test trust root.", font=f(11), fill=WARN); d.text((906, 576), "Not a certificate. No compliance claim.", font=f(11), fill=WARN)
     # cursor
     if st.get("cursor"): cx, cy = st["cursor"]; d.polygon([(cx, cy), (cx, cy + 18), (cx + 5, cy + 14), (cx + 9, cy + 22), (cx + 12, cy + 20), (cx + 8, cy + 13), (cx + 14, cy + 13)], fill="white", outline="black")
-    d.text((24, 700), "dpdp-interop-spec  |  MOCK-UP of the proposed Scenario Builder: not built yet  |  synthetic data  |  not legal advice", font=f(14), fill="#64748b")
+    d.text((24, 700), "dpdp-interop-spec  |  MOCK-UP of the proposed Scenario Builder: not built yet  |  synthetic data", font=f(14), fill="#64748b")
     return im
 
 def title_img(sc):
@@ -134,7 +134,7 @@ def title_img(sc):
             d.ellipse((64, y + 12, 78, y + 26), fill=ACC)
             for l in bv.wrap(d, it, f(30), 1100): d.text((100, y), l, font=f(30), fill=FG); y += 40
             y += 24
-    d.text((60, 698), "dpdp-interop-spec  |  MOCK-UP: not built yet  |  not legal advice", font=f(15), fill="#64748b"); return im
+    d.text((60, 698), "dpdp-interop-spec  |  MOCK-UP: not built yet", font=f(15), fill="#64748b"); return im
 
 # ---------- scene state functions ----------
 def mix(a, b, q): return (a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q)

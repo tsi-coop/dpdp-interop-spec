@@ -1,10 +1,10 @@
 openapi: 3.1.0
 info:
-  title: DPDP Interoperability API
+  title: "Consent Manager Interoperability for DPDP: A Federated Protocol Specification (wire API)"
   version: 1.0.0-draft
-  summary: Draft wire contract for Consent Manager / Data Fiduciary interoperability (DPDP-REF-001).
+  summary: "Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025. (DPDP-REF-001)"
   description: |
-    Draft; not legal advice and not endorsed by any government body. Message bodies are
+    Draft wire contract. Message bodies are
     defined by the JSON Schemas in `../schemas`. Transport requires TLS 1.2+ with mutual
     authentication (spec section 7). Every request carries `X-Request-ID` and `X-Timestamp`.
   license:

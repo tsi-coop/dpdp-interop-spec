@@ -44,4 +44,4 @@ Needs `jsonschema` and `cryptography`. Audit bundles are written to `demo/out/` 
 5. Registry snapshot: signed, schema-defined, at most 24 hours old (DIR-006).
 6. Receipt supersession: hash-chained `receipt_seq`; INCOMPLETE is non-final; nothing follows a final receipt (RCP-003).
 
-Open: see `prep/NOTES.md`.
+Open items: see `prep/GAPS.md`.

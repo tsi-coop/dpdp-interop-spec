@@ -5,8 +5,8 @@ Consent Managers could work together under India's DPDP law.
 
 2
 00:00:08,800 --> 00:00:15,100
-It is a solution design approach, not legal advice, and no lawyer has
-reviewed it.
+It is a technical solution design that has not yet had formal legal
+review.
 
 3
 00:00:15,800 --> 00:00:19,300

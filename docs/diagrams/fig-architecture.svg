@@ -2,9 +2,9 @@
 <rect x="6" y="6" width="1228" height="788" rx="18" fill="#ffffff" stroke="#e4dfd0" stroke-width="2"/>
 <text x="34.0" y="44.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1f2430" text-anchor="start">The network at a glance</text>
 <line x1="34.0" y1="54.0" x2="154.0" y2="54.0" stroke="#38b6e8" stroke-width="3" stroke-linecap="round"/>
-<text x="34.0" y="76.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="normal" fill="#6b7280" text-anchor="start">Role-locked DX Nodes. Trust and channels come from a signed registry. Consent and data travel on different planes.</text>
+<text x="34.0" y="76.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="normal" fill="#6b7280" text-anchor="start">Role-locked nodes. Trust and channels come from a signed registry. Consent and data travel on different planes.</text>
 <rect x="150.0" y="218.0" width="510.0" height="330.0" rx="18" fill="#fffaf0" stroke="#c97d10" stroke-width="1.6" stroke-dasharray="8 6"/>
-<text x="168.0" y="242.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#c97d10" text-anchor="start">CONSENT PLANE  ·  data-blind</text>
+<text x="168.0" y="242.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#c97d10" text-anchor="start">CONSENT PLANE  ·  content-blind</text>
 <rect x="680.0" y="218.0" width="540.0" height="330.0" rx="18" fill="#f1faf8" stroke="#149d84" stroke-width="1.6" stroke-dasharray="8 6"/>
 <text x="698.0" y="242.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12.5" font-weight="bold" fill="#149d84" text-anchor="start">DATA PLANE  ·  data contracts, erasure</text>
 <rect x="430.0" y="100.0" width="380.0" height="70.0" rx="14" fill="#eef0ff" stroke="#5b6bd6" stroke-width="2.2"/>
@@ -19,7 +19,7 @@
 <rect x="170.0" y="262.0" width="190.0" height="36.0" rx="14" fill="#3b4fd8"/>
 <rect x="170.0" y="282.0" width="190.0" height="16.0" rx="0" fill="#3b4fd8"/>
 <text x="265.0" y="286.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="bold" fill="#fff" text-anchor="middle">Nidhi CM</text>
-<text x="182.0" y="320.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#3b4fd8" text-anchor="start">DX Node · role CM</text>
+<text x="182.0" y="320.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#3b4fd8" text-anchor="start">Node · role CM</text>
 <rect x="182.0" y="332.0" width="166.0" height="150.0" rx="8" fill="#f4f6f8" stroke="#d5d9df" stroke-width="1.2"/>
 <text x="192.0" y="354.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">CM app</text>
 <text x="192.0" y="369.5" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">CM-A functions</text>
@@ -32,7 +32,7 @@
 <rect x="440.0" y="262.0" width="190.0" height="36.0" rx="14" fill="#8a3fd0"/>
 <rect x="440.0" y="282.0" width="190.0" height="16.0" rx="0" fill="#8a3fd0"/>
 <text x="535.0" y="286.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="bold" fill="#fff" text-anchor="middle">Kaveri CM</text>
-<text x="452.0" y="320.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#8a3fd0" text-anchor="start">DX Node · role CM</text>
+<text x="452.0" y="320.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#8a3fd0" text-anchor="start">Node · role CM</text>
 <rect x="452.0" y="332.0" width="166.0" height="150.0" rx="8" fill="#f4f6f8" stroke="#d5d9df" stroke-width="1.2"/>
 <text x="462.0" y="354.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">CM app</text>
 <text x="462.0" y="369.5" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">CM-B relay functions</text>
@@ -45,7 +45,7 @@
 <rect x="722.0" y="262.0" width="190.0" height="36.0" rx="14" fill="#149d84"/>
 <rect x="722.0" y="282.0" width="190.0" height="16.0" rx="0" fill="#149d84"/>
 <text x="817.0" y="286.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="bold" fill="#fff" text-anchor="middle">Deccan Grand Hotels</text>
-<text x="734.0" y="320.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#149d84" text-anchor="start">DX Node · role DF</text>
+<text x="734.0" y="320.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#149d84" text-anchor="start">Node · role DF</text>
 <rect x="734.0" y="332.0" width="166.0" height="150.0" rx="8" fill="#f4f6f8" stroke="#d5d9df" stroke-width="1.2"/>
 <text x="744.0" y="354.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">Fiduciary app / CMS</text>
 <text x="744.0" y="369.5" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">consent records</text>
@@ -58,7 +58,7 @@
 <rect x="950.0" y="262.0" width="250.0" height="34.0" rx="14" fill="#2d7f9d"/>
 <rect x="950.0" y="282.0" width="250.0" height="14.0" rx="0" fill="#2d7f9d"/>
 <text x="1075.0" y="285.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">CRM (processor)</text>
-<text x="962.0" y="316.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#2d7f9d" text-anchor="start">DX Node · role DP</text>
+<text x="962.0" y="316.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#2d7f9d" text-anchor="start">Node · role DP</text>
 <text x="962.0" y="336.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">Processor app</text>
 <text x="962.0" y="351.5" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">holds data under</text>
 <text x="962.0" y="367.1" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">contract</text>
@@ -68,7 +68,7 @@
 <rect x="950.0" y="400.0" width="250.0" height="34.0" rx="14" fill="#2d7f9d"/>
 <rect x="950.0" y="420.0" width="250.0" height="14.0" rx="0" fill="#2d7f9d"/>
 <text x="1075.0" y="423.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">SMS (processor)</text>
-<text x="962.0" y="454.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#2d7f9d" text-anchor="start">DX Node · role DP</text>
+<text x="962.0" y="454.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="bold" fill="#2d7f9d" text-anchor="start">Node · role DP</text>
 <text x="962.0" y="474.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">Processor app</text>
 <text x="962.0" y="489.5" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">holds data under</text>
 <text x="962.0" y="505.1" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11.5" font-weight="normal" fill="#333" text-anchor="start">contract</text>
@@ -111,7 +111,7 @@
 <text x="931.0" y="379.2" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="9.5" font-weight="bold" fill="#fff" text-anchor="middle">acks</text>
 <text x="100.0" y="380.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="10.5" font-weight="normal" fill="#6b7280" text-anchor="start" font-style="italic">approves</text>
 <rect x="150.0" y="590.0" width="1060.0" height="64.0" rx="14" fill="#f4f6f8" stroke="#9aa3ad" stroke-width="1.6" stroke-dasharray="6 5"/>
-<text x="680.0" y="618.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#3a4350" text-anchor="middle">Observer: Scenario Builder · Interop Simulator &amp; Verifier</text>
+<text x="680.0" y="618.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#3a4350" text-anchor="middle">Observer: Simulator &amp; Verifier</text>
 <text x="680.0" y="640.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" font-weight="normal" fill="#555" text-anchor="middle">reads every node's audit stream; in test mode plays any missing party; synthetic data and test keys only</text>
 <line x1="40.0" y1="704.0" x2="84.0" y2="704.0" stroke="#c97d10" stroke-width="3.4" stroke-linecap="round"/>
 <polygon points="84.0,704.0 73.0,698.5 73.0,709.5" fill="#c97d10"/>
@@ -122,5 +122,5 @@
 <line x1="840.0" y1="704.0" x2="884.0" y2="704.0" stroke="#149d84" stroke-width="3.4" stroke-linecap="round"/>
 <polygon points="884.0,704.0 873.0,698.5 873.0,709.5" fill="#149d84"/>
 <text x="896.0" y="708.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" font-weight="normal" fill="#6b7280" text-anchor="start">erasure directives, acknowledgements, receipts</text>
-<text x="40.0" y="752.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" font-weight="normal" fill="#6b7280" text-anchor="start">Sync and async lanes of the same DX Node carry every arrow. One role per node; the role is fixed at set-up and confirmed by the registry.</text>
+<text x="40.0" y="752.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="12" font-weight="normal" fill="#6b7280" text-anchor="start">Sync and async lanes of the same node carry every arrow. One role per node; the role is fixed at set-up and confirmed by the registry.</text>
 </svg>

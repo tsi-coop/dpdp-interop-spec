@@ -90,10 +90,10 @@ def main():
             "processors hold data only under the opaque subject token")
         r = V.verify_bundle(bundle); say(not r.failed_ids(), "offline verifier: PCA + GRANTED event valid")
 
-        head("Data-blindness: CM logs and state contain no personal data")
+        head("Content-blindness: CM logs and state hold no personal-data content (identity and consent records only)")
         blobs = json.dumps([http(s, "GET", "/admin/log")[1] for s in ("nidhi", "kaveri")])
         leaks = [s for s in ("rohan.verma@example.com", "98450 12345", "Rohan Verma", "AADHAAR-REF-7741") if s in blobs]
-        say(not leaks, "no PII strings in either Consent Manager's request log or state" + (f" (leaked: {leaks})" if leaks else ""))
+        say(not leaks, "no personal-data content strings (email, phone, name, ID reference) in either Consent Manager's request log or state" + (f" (leaked: {leaks})" if leaks else ""))
 
         head("Withdrawal: Nidhi -> Kaveri -> Deccan -> CRM + SMS")
         st, w = http("nidhi", "POST", "/admin/withdraw", {"artefact_id": aid}); say(st == 202, "withdrawal directive accepted")

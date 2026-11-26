@@ -37,7 +37,9 @@ def cues(narr):
 def base(scene):
     im = Image.new("RGB", (W, H), BG); d = ImageDraw.Draw(im); v, x = scene["visual"], scene["data"]
     if v == "title":
-        d.text((W // 2, 230), scene["title"], font=font("DejaVuSans-Bold.ttf", 54), fill=FG, anchor="mm")
+        t1, _, t2 = scene["title"].partition(": ")
+        d.text((W // 2, 190), t1 + ":", font=font("DejaVuSans-Bold.ttf", 40), fill=FG, anchor="mm")
+        d.text((W // 2, 250), t2, font=font("DejaVuSans-Bold.ttf", 40), fill=FG, anchor="mm")
         for i, l in enumerate(wrap(d, x["sub"], font("DejaVuSans.ttf", 30), 1120)): d.text((W // 2, 310 + 42 * i), l, font=font("DejaVuSans.ttf", 30), fill=ACC, anchor="mm")
         d.text((W // 2, 440), x["tag"], font=font("DejaVuSans.ttf", 22), fill=WARN, anchor="mm")
     else:
@@ -143,7 +145,7 @@ def base(scene):
         d.line((755, yy - 4, W - 60, yy - 4), fill="#334155", width=1)
         for ln in wrap(d, "Never passed: " + x["never"], font("DejaVuSans.ttf", 16), W - 60 - 755): d.text((755, yy + 10), ln, font=font("DejaVuSans.ttf", 16), fill="#f87171", anchor="lm"); yy += 22
         d.text((W - 60, 700), "Flow adapted from the TSI TechAdvisory post (Nov 2026)", font=font("DejaVuSans.ttf", 13), fill="#64748b", anchor="rm")
-    d.text((60, 698), "dpdp-interop-spec  |  v0.1 Early Draft  |  not legal advice  |  silent cut " + str(S.get("cut", 1)) + "", font=font("DejaVuSans.ttf", 15), fill="#64748b")
+    d.text((60, 698), "dpdp-interop-spec  |  v0.1 Early Draft  |  silent cut " + str(S.get("cut", 1)) + "", font=font("DejaVuSans.ttf", 15), fill="#64748b")
     return im
 
 def subtitle(im, text):

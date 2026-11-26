@@ -1,10 +1,10 @@
-# DPDP Open Interoperability Specification (`dpdp-interop-spec`)
+# Consent Manager Interoperability for DPDP: A Federated Protocol Specification (`dpdp-interop-spec`)
 
 > **Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.**
 
-> **Solution design approach, open for feedback.** This is a technical proposal, not legal advice, prepared by a non-lawyer, and it has not had legal review. When official interoperability standards or frameworks are released, this draft will be withdrawn in favour of them. Our reading of the DPDP Act and Rules may be wrong or incomplete. If you spot an error or have a different view, please open an issue or pull request (see [`CONTRIBUTING.md`](CONTRIBUTING.md)). We will review it and course-correct in the open. Do not rely on this for compliance decisions without your own legal advice.
+> **Status & Scope Note (v0.1 — 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour—it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India. Corrections and different views are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-> **Status: early draft.** Not legal advice, not issued or endorsed by the Data Protection Board of India or any government body. Statutory citations are the author's reading and are pending legal review. A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the three-CM demo (Nidhi, Kaveri, Tapti) runs over plaintext HTTP on localhost, without TLS or mTLS.
+> **Implementation status.** A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the three-CM demo (Nidhi, Kaveri, Tapti) runs over plaintext HTTP on localhost, without TLS or mTLS.
 >
 > The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope. See [`AA-lessons.md`](AA-lessons.md) for what we took from the Account Aggregator rollout and what the demo proves.
 
@@ -25,7 +25,7 @@ Without a shared wire protocol, every hospital, bank, and hotel integrating with
 ## Core Design Principles
 
 1. **Single control plane for Data Principals:** manage consent across connected Data Fiduciaries with one routable Consent Handle (`<alias>@<cm_domain>`, e.g. `rohan@nidhicm.example.in`, where the domain is a DNS name discovered via `/.well-known/dpdp-cm`).
-2. **Data-blind control plane:** a Consent Manager holds principal identity and handle mappings but has no access to personal data content held by fiduciaries. Protocol messages carry only opaque IDs, purpose codes and hashes.
+2. **Content-blind control plane ("data-blind"):** a Consent Manager never sees the personal data content held by fiduciaries. It does hold principal identity, handle mappings and consent records, and is itself a fiduciary for those records **[LEGAL-REVIEW]**. Protocol messages carry only opaque IDs, purpose codes and hashes.
 3. **Cryptographic verifiability:** each PCA is an immutable signed JWS. Grants, updates, withdrawals and erasure completions are separate signed, hash-chained events, retained for the period the Rules require (seven years assumed, pending legal review).
 4. **Statutory legal hold isolation:** erasure separates deletable data from records retained under statutory mandates (e.g. GST invoices), and receipts state which was which.
 
@@ -37,7 +37,8 @@ Run `python3 conformance/run.py` for the verifier test vectors, `python3 conform
 
 ```text
 dpdp-interop-spec/
-├── prep/NOTES.md               # Working notes; delete once migrated
+├── docs/                       # Whitepaper, system design, Simulator & Verifier spec, figures; build_pdfs.py
+├── prep/GAPS.md                # What remains to make v0.1 complete
 ├── spec/                       # Spec per section (00-front … 09-references), requirements.json, TRACEABILITY.md
 ├── schemas/                    # JSON Schemas (draft 2020-12): directory entry, PCA, consent event, requests, receipt, error
 ├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)
@@ -59,6 +60,14 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 | Illustrative reference (`demo/`) | All parties (principal's CM, fiduciary's CM, fiduciary, processors), in-memory | Apache 2.0 | [demo/](demo/) | Passes `conformance/`; no TLS/mTLS; not production code |
 
 *Building something aligned with `DPDP-REF-001`? Open a Pull Request to add it. New entries start as "Not yet assessed" until they are run against `conformance/`.*
+
+---
+
+## What Runs Today, and What Is Specified
+
+* **Executable in v0.1:** the CM-to-CM wire specification (`spec/`), the schemas, the offline verifier (`conformance/`), 24 test vectors and the three-CM demo (`demo/`).
+* **Two ways to implement:** build natively to the transport-agnostic wire spec and prove it against `conformance/`, or use TSI DX Node, the reference enforcement runtime, which supplies signing, replay protection, role enforcement and audit chaining out of the box. Both are equally conforming.
+* **Specified, not yet built:** the DX Node DPDP profile and the Simulator, described in [`docs/SYSTEM-DESIGN.md`](docs/SYSTEM-DESIGN.md). They are design, not omissions.
 
 ---
 

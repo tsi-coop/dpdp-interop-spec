@@ -12,7 +12,7 @@ This document answers those questions with normative schemas, state machines, an
 
 ### 1.2 Four Core Design Principles
 1. **[PRI-001]** **Single Control Plane for Data Principals:** Any individual MUST be able to view, update, and withdraw consent across all connected Data Fiduciaries using a single Consent Handle (`<alias>@<cm_domain>`).
-2. **[PRI-002]** **Data-Blind Control Plane:** A Consent Manager necessarily holds principal identity and the mapping from a handle to its opaque subject tokens. It MUST have no access to the personal data content held by Data Fiduciaries, and protocol messages MUST carry only opaque identifiers, purpose codes and hashes.
+2. **[PRI-002]** **Data-Blind (Content-Blind) Control Plane:** A Consent Manager necessarily holds principal identity, the mapping from a handle to its opaque subject tokens, and consent records, and is a fiduciary for those records **[LEGAL-REVIEW]**. It MUST have no access to the personal data content held by Data Fiduciaries, and protocol messages MUST carry only opaque identifiers, purpose codes and hashes.
 3. **[PRI-003]** **Cryptographic Verifiability:** Every consent notice, grant, update, and erasure completion MUST produce a tamper-evident, signed record suitable for independent audit and retention for the period required by the Rules (seven years is assumed in this draft **[LEGAL-REVIEW]**).
 4. **[PRI-004]** **Statutory Hold Isolation:** Erasure workflows MUST cleanly separate deletable profile data from records retained under statutory mandates (e.g., tax or financial audit laws).
 

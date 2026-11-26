@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mock-up video of the proposed FUNCTIONAL simulator UI (prep/SIMULATOR-FUNCTIONAL-SPEC.md). Nothing here is built yet.
+"""Mock-up video of the proposed FUNCTIONAL simulator UI (docs/SIMULATOR-VERIFIER-SPEC.md). Nothing here is built yet.
 Silent, subtitles burned in. Reuses helpers from build_video.py.   python3 videos/build_simulator_ui_video.py"""
 import json, math, os, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,7 +32,7 @@ def frame(d, scenario, msgs, n, sel=None, tab="Narration", hl=None, play=True, s
     for t in (f"Scenario: {scenario} ▾", "Data ▾", "World ▾", "Faults ▾", "Export"):
         w = d.textlength(t, font=f(14)) + 24; d.rounded_rectangle((x, 9, x + w, 35), 7, fill=BOX, outline=LINE); d.text((x + 12, 22), t, font=f(14), fill=FG, anchor="lm"); x += w + 10
     if banner:
-        d.rectangle((0, 44, W, 68), fill="#3b2f0a"); d.text((18, 56), "⚠ Demonstrator: plaintext HTTP, test keys, synthetic data, heuristic PII guard. Not legal advice. MOCK-UP: not built yet.", font=f(13), fill=WARN, anchor="lm")
+        d.rectangle((0, 44, W, 68), fill="#3b2f0a"); d.text((18, 56), "⚠ Demonstrator: plaintext HTTP, test keys, synthetic data, heuristic PII guard. MOCK-UP: not built yet.", font=f(13), fill=WARN, anchor="lm")
     d.text((40, 84), "Sequence diagram (every arrow is a real message)", font=f(13), fill=DIM)
     for nm, xx in zip(LANES, LX):
         tw = d.textlength(nm, font=f(13, True)) + 16; d.rounded_rectangle((xx - tw / 2, 100, xx + tw / 2, 124), 12, fill=BOX, outline=LINE); d.text((xx, 112), nm, font=f(13, True), fill=FG, anchor="mm")
@@ -173,8 +173,8 @@ def scene_img(sc, state):
             ls = wrapd(d, it, f(30), 1100); d.ellipse((64, y + 12, 78, y + 26), fill=ACC)
             for l in ls: d.text((100, y), l, font=f(30), fill=FG); y += 40
             y += 24
-    if kind not in ("title", "close"): d.text((24, 700), "dpdp-interop-spec  |  MOCK-UP of the proposed simulator: not built yet  |  synthetic data  |  not legal advice", font=f(14), fill="#64748b")
-    else: d.text((60, 698), "dpdp-interop-spec  |  MOCK-UP: not built yet  |  not legal advice", font=f(15), fill="#64748b")
+    if kind not in ("title", "close"): d.text((24, 700), "dpdp-interop-spec  |  MOCK-UP of the proposed simulator: not built yet  |  synthetic data", font=f(14), fill="#64748b")
+    else: d.text((60, 698), "dpdp-interop-spec  |  MOCK-UP: not built yet", font=f(15), fill="#64748b")
     return im
 
 LEAKY = ["POST /dpdp/v1/consent/request", "{", '  "fiduciary_id": "IN-DF-DECCAN-8821",', '  "handle": "rohan@nidhicm.example.in",', '  "purposes": [{', '    "id": "kyc",', '    "description": "Verify ID, mail rohan.test@example.in",', '    "categories": ["identity"],', '    "retention_days": 365 }]', "}"]
@@ -191,8 +191,8 @@ SCENES = [
   "narr": "Click any arrow and the inspector opens. Headers, the decoded signed token, who signed it, and the checks it passed, with the requirement IDs. You can copy it as a curl command and replay it against your own system."},
  {"id": "party", "kind": "party", "anim": (8, 8), "tab": "Party view", "strip": "CM-A personal fields: 0", 
   "cols": [("CM-A Nidhi", [("rohan@nidhicm…", "meta"), ("PCA + events", "sig"), ("tok_8f3a91", "tok"), ("no name, email, phone", "zero")]), ("Fiduciary", [("Rohan K., email, phone", "pii"), ("tok_8f3a91", "tok"), ("PCA", "sig")]), ("CRM", [("tok_8f3a91", "tok"), ("email, phone copy", "pii")])],
-  "strip2": "Observed in this run: CM-A holds 0 personal fields. CM-B holds 0 consent records. Heuristic, not a guarantee.",
-  "narr": "The party view is the data-blindness demo. Choose who to look at, or compare side by side. The Consent Manager holds a handle, signed artefacts and an opaque token, and no personal data. The fiduciary holds the person's data. The processor holds it only under the token. Anything personal that shows up at a Consent Manager is flagged in red."},
+  "strip2": "Observed in this run: CM-A holds 0 personal-data content fields (identity and consent records only). CM-B holds 0 consent records. Heuristic, not a guarantee.",
+  "narr": "The party view is the data-blindness demo. Choose who to look at, or compare side by side. The Consent Manager holds a handle, signed artefacts and an opaque token, and none of the fiduciary's personal data content. The fiduciary holds the person's data. The processor holds it only under the token. Anything personal that shows up at a Consent Manager is flagged in red."},
  {"id": "editor", "kind": "editor", "msgs": [(3, 2, "consent request", "bad")], "anim": (1, 1), "tab": "Inspector", "scn": "S06 Data blindness", "strip": "refused at the first hop",
   "lines": LEAKY, "resp": ["400  ERR_PII_IN_PAYLOAD", "rule: BLD-001  (spec 3.3)", "payload appears to contain personal data", "nothing was forwarded to CM-A"],
   "narr": "Now try to break it. Choose the Leaky preset, or type your own: here an email address inside a purpose description. Send it, and the protocol refuses at the first hop, with the error code, the rule, and nothing forwarded. Every preset is editable, and every edit is validated live against the schemas."},

@@ -20,7 +20,7 @@ Cross-platform consent exchange follows a **federated** model: independent Conse
 
 #### 3.1.1 Rationale and positioning (informative)
 
-*This subsection is explanatory and is a solution design approach, not legal advice. It has not been reviewed by a lawyer, creates no requirements, and does not claim that any implementation complies with the Act or Rules. Statutory points marked **[LEGAL-REVIEW]** are the author's reading and we welcome corrections.*
+*This subsection is explanatory and creates no requirements.*
 
 **The question.** The Rules require a Consent Manager to operate an interoperable platform (First Schedule, Part A, item 9) but, as far as this draft has been able to establish, do not describe how a Data Principal's CM and a Data Fiduciary's CM exchange consent when they are different entities. Where several Consent Managers are registered, that case will arise.
 

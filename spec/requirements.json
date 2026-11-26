@@ -11,7 +11,7 @@
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
   "line": 15,
-  "text": "Data-Blind Control Plane:** A Consent Manager necessarily holds principal identity and the mapping from a handle to its opaque subject tokens. It MUST have no access to the personal data content held by Data Fiduciaries, and protocol messages MUST carry only opaque identifiers, purpose codes and hashes"
+  "text": "Data-Blind (Content-Blind) Control Plane:** A Consent Manager necessarily holds principal identity, the mapping from a handle to its opaque subject tokens, and consent records, and is a fiduciary for those records **[LEGAL-REVIEW]**. It MUST have no access to the personal data content held by Data Fiduciaries, and protocol messages MUST carry only opaque identifiers, purpose codes and hashes"
  },
  {
   "id": "PRI-003",

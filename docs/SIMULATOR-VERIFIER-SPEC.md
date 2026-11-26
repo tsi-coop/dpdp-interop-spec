@@ -1,8 +1,14 @@
-# Functional Simulator: functional specification (draft)
+**Consent Manager Interoperability for DPDP: A Federated Protocol Specification**
 
-> **Direction changed 2026-11-24:** the primary UI is a drag-and-drop **Scenario Builder** (section 18). Sections 7.1 to 7.9 (diagram, inspector, party view, data editor, plugins, faults, coverage) still apply as the *run* views; the scenario picker (7.5) becomes a preset loader for saved graphs.
+# Simulator & Verifier
+
+**Functional specification (draft)**
+
+*Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.*
+
+> **Scope for v0.1:** the tool that ships is the Simulator & Verifier. The drag-and-drop Scenario Builder (section 18) is a possible later front end and is **not part of v0.1**. Sections 7.1 to 7.9 (diagram, inspector, party view, data editor, plugins, faults, coverage) are the run views, and scenarios are plain files (7.5).
 >
-> Working draft, not normative. Status: **proposal, nothing built**. Written 2026-11-24. Supersedes the "report-first" framing in `WHITEPAPER-DRAFT.md` section 7: the simulator is now the first deliverable and the verifier builds on it. Not legal advice; no compliance claim anywhere in the tool.
+> Working draft, not normative. Status: **proposal, nothing built**. Written 2026-11-24. Supersedes the "report-first" framing in `WHITEPAPER.md` section 7: the simulator is now the first deliverable and the verifier builds on it. No compliance claim anywhere in the tool.
 
 ## 1. Purpose
 
@@ -122,7 +128,7 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 * **SIM-030** A **Party view** switcher (Principal, CM-A, CM-B, Fiduciary, each processor, Registry) MUST show, for the current step, what that party **holds** (state) and **has received** (messages).
 * **SIM-031** Each field shown MUST be tagged: `personal data`, `opaque token`, `public/protocol metadata`, `signature`. Personal data appearing at a CM or the registry MUST be flagged in red (it never should).
 * **SIM-032** A **Compare** view shows the same moment for two or more parties side by side, for example CM-A vs Fiduciary vs CRM.
-* **SIM-033** A data-blindness **assertion strip** MUST show live: "CM-A holds 0 personal fields", "CM-B holds 0 consent records", "CRM holds data only under token tok_...". Counts come from actor state, not from the UI.
+* **SIM-033** A data-blindness **assertion strip** MUST show live: "CM-A holds 0 personal-data content fields (identity and consent records only)", "CM-B holds 0 consent records", "CRM holds data only under token tok_...". Counts come from actor state, not from the UI.
 * **SIM-034** The strip's wording MUST say "observed in this run", never "guaranteed" (the PII guard is a heuristic: see 12).
 
 ### 7.5 Scenario library
@@ -136,7 +142,7 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 | S03 | Denial of a required purpose | Signed denial notice, no PCA | FLO-004 |
 | S04 | Erasure with legal hold | `PARTIAL_WITH_LEGAL_HOLD`, purged vs retained with basis code | RCP, HLD |
 | S05 | Processor unreachable | Retry, `ERR_PROCESSOR_UNREACHABLE`, `INCOMPLETE`, later chained final receipt | FAN-003, RCP-003 |
-| S06 | Data blindness | Leaky/extra-field payloads refused; CMs hold no personal data | PRI-002, BLD-001 |
+| S06 | Data blindness | Leaky/extra-field payloads refused; CMs hold no personal-data content (identity and consent records only) | PRI-002, BLD-001 |
 | S07 | Tampered PCA | `ERR_INVALID_JWS_SIGNATURE` | SIG-003 |
 | S08 | Replay | duplicate `X-Request-ID` / stale timestamp → `ERR_REPLAY_DETECTED` | SEC-002, SIG-004 |
 | S09 | Invalid handle / unknown handle | `ERR_INVALID_HANDLE_FORMAT`; anti-enumeration | SEC-003 |
@@ -203,7 +209,7 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 
 ```
 ┌ DPDP Interop Simulator ───────────────  [Scenario ▾ S01]  [Data ▾]  [World]  [Faults]  [Export] ┐
-│ ⚠ Demonstrator: plaintext HTTP, test keys, synthetic data, heuristic PII guard. Not legal advice. │
+│ ⚠ Demonstrator: plaintext HTTP, test keys, synthetic data, heuristic PII guard. │
 ├───────────────────────────────────────────────┬──────────────────────────────────────────────────┤
 │  Sequence diagram                              │  Right panel (tabs)                              │
 │  Principal  CM-A   CM-B  Fiduciary  CRM  SMS   │   • Step narration                               │
@@ -212,7 +218,7 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 │     │        │──2──▶│──3───▶│        │    │    │   • Requirement coverage                         │
 │     ⋮                                          │                                                  │
 ├───────────────────────────────────────────────┴──────────────────────────────────────────────────┤
-│ ▶ Play  ⏸  ⏭ Step  ⏮ Back  Speed 1x   ── timeline ─────●───────────  Data blindness: CM-A 0 PII  │
+│ ▶ Play  ⏸  ⏭ Step  ⏮ Back  Speed 1x   ── timeline ─────●───────────  Content-blind: CM-A 0 content fields │
 └──────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -285,7 +291,7 @@ simulator/
 ## 12. Honest limits (shown in the UI)
 
 * Demonstrator, not a production implementation; plaintext HTTP; throwaway keys; in-memory state.
-* The PII guard is closed schemas plus e-mail/phone-like patterns. It will miss other personal data. "0 personal fields" means "none detected by this heuristic in this run".
+* The PII guard is closed schemas plus e-mail/phone-like patterns. It will miss other personal data. "0 personal-data content fields" means "none detected by this heuristic in this run".
 * Synthetic data only; the tool cannot judge whether a SUT is lawful.
 * Spec is an early draft with open legal review; a pass here is not compliance, certification or endorsement by any authority.
 * Several areas are not simulated yet: mTLS (SEC-001), UPDATED/EXPIRED/supersession, key rotation, notice distribution (`notice_sha256`), failed-dispatch proof, receipt/consent-path attestation.
@@ -338,9 +344,9 @@ simulator/
 ## 17. Out-of-scope for this document
 Detailed UI visual design, authentication for a hosted instance, performance tuning, and the report template (phase 4).
 
-## 18. Scenario Builder (primary UI model)
+## 18. Scenario Builder (later front end, not in v0.1)
 
-Mock-up video: `videos/dpdp-scenario-builder-mockup.mp4`. Replaces "pick a scenario, press play" with "build the ecosystem, wire it, run it".
+Replaces "pick a scenario, press play" with "build the ecosystem, wire it, run it".
 
 ### 18.1 Node types (palette)
 

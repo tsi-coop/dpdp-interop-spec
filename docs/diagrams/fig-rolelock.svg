@@ -24,7 +24,7 @@
 <text x="888.0" y="212.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#444" text-anchor="middle">not allowed</text>
 <rect x="988.0" y="154.0" width="176.0" height="72.0" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="1.6"/>
 <text x="1076.0" y="190.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#c0392b" text-anchor="middle">✕</text>
-<text x="1076.0" y="212.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#444" text-anchor="middle">never: data-blind</text>
+<text x="1076.0" y="212.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#444" text-anchor="middle">never: data content</text>
 <rect x="40.0" y="256.0" width="111.6" height="32.0" rx="16.0" fill="#149d84"/>
 <text x="95.8" y="276.8" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="14" font-weight="bold" fill="#fff" text-anchor="middle">Fiduciary</text>
 <rect x="236.0" y="238.0" width="176.0" height="72.0" rx="10" fill="#fdecea" stroke="#c0392b" stroke-width="1.6"/>
@@ -33,9 +33,9 @@
 <rect x="424.0" y="238.0" width="176.0" height="72.0" rx="10" fill="#e9f7ef" stroke="#1e8e5a" stroke-width="1.6"/>
 <text x="512.0" y="274.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1e8e5a" text-anchor="middle">✓</text>
 <text x="512.0" y="296.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#444" text-anchor="middle">only this one</text>
-<rect x="612.0" y="238.0" width="176.0" height="72.0" rx="10" fill="#f2f3f5" stroke="#c8ccd2" stroke-width="1.6"/>
-<text x="700.0" y="274.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#9aa0a8" text-anchor="middle">–</text>
-<text x="700.0" y="296.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#444" text-anchor="middle">n/a</text>
+<rect x="612.0" y="238.0" width="176.0" height="72.0" rx="10" fill="#e9f7ef" stroke="#1e8e5a" stroke-width="1.6"/>
+<text x="700.0" y="274.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1e8e5a" text-anchor="middle">✓</text>
+<text x="700.0" y="296.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#444" text-anchor="middle">sharing only</text>
 <rect x="800.0" y="238.0" width="176.0" height="72.0" rx="10" fill="#e9f7ef" stroke="#1e8e5a" stroke-width="1.6"/>
 <text x="888.0" y="274.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="22" font-weight="bold" fill="#1e8e5a" text-anchor="middle">✓</text>
 <text x="888.0" y="296.0" font-family="Helvetica, Arial, 'DejaVu Sans', sans-serif" font-size="11" font-weight="normal" fill="#444" text-anchor="middle">its own</text>

@@ -1,6 +1,6 @@
 # Contributing and feedback
 
-This is a **solution design approach**, not a legal opinion, and it has had **no legal review**. When official interoperability standards or frameworks are released, this draft will be withdrawn in favour of them. We would much rather be corrected in the open than be quietly wrong. All feedback is welcome, and the most useful kind is about **legal interpretation** of the DPDP Act 2023 and the DPDP Rules 2025.
+See the Status & Scope Note in the [README](README.md). We would much rather be corrected in the open than be quietly wrong. All feedback is welcome, and the most useful kind is about **legal interpretation** of the DPDP Act 2023 and the DPDP Rules 2025.
 
 ## How to give feedback
 

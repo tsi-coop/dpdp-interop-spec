@@ -2,7 +2,7 @@
 
 > **Status: working note, not normative.** Sources are blogs and trade press (see [spec/09-references.md](spec/09-references.md) §9.3). Everything marked **[VERIFY]** must be checked against the DPDP Act 2023 and the DPDP Rules 2025 (G.S.R. 846(E)) before it goes anywhere near the spec. Read on 2026-11-23.
 
-## VERIFIED against the Gazette text (G.S.R. 846(E), 13 Nov 2025; `prep/DPDP_Rules_2025_English_only.pdf`)
+## VERIFIED against the Gazette text (G.S.R. 846(E), 13 Nov 2025; `docs/sources/DPDP_Rules_2025_English_only.pdf`)
 
 This section supersedes the **[VERIFY]** marks below. Wording is from the PDF; "Part A/B item n" = First Schedule.
 
@@ -28,7 +28,7 @@ This section supersedes the **[VERIFY]** marks below. Wording is from the PDF; "
 2. **Sub-contracting (Part B item 6).** CM-B relaying a CM-A erasure directive is not obviously sub-contracting CM-A's obligations, but the spec should say so after legal review.
 3. **Principal-facing machine-readable export (Part B item 4(b))** is not specified.
 4. **Board-published standards (Part A item 9).** The Rules assume a Board standard and independent certification for interoperability. Our protocol should be positioned as a candidate or a compatible profile, not the standard.
-5. **Cross-CM relay is outside the stated model (Part B item 1).** Keep describing federated routing as our extension (already in prep/NOTES.md).
+5. **Cross-CM relay is outside the stated model (Part B item 1).** Keep describing federated routing as our extension (already stated in the spec).
 6. `[LEGAL-REVIEW]` tags on Rule 4, seven-year retention and the dates can now cite the Gazette instead of being open.
 
 ## What the sources say
@@ -39,15 +39,15 @@ This section supersedes the **[VERIFY]** marks below. Wording is from the PDF; "
 | Must be an Indian-incorporated company; foreign entities cannot register, but foreign investment/partnership is not barred | AK&P (Q5), OneTrust | Registry/directory: `domain` and entity are Indian; no spec change. |
 | Eligibility in Rules "First Schedule, Part A"; minimum net worth INR 2 crore **[VERIFY]**; technical and operational capacity; fit management; conflict-of-interest controls | AK&P (Q2) | Out of protocol scope (DIR registration-context note). |
 | Application to the Board with an **independent certification of interoperability and security**; Board may revoke | AK&P (Q2) | **Candidate learning**: an interoperability certification is a regulator-side hook for our `conformance/` suite. |
-| Consent records kept at least **7 years** (longer if agreed or required by law) **[VERIFY]** | OneTrust | Already a `[LEGAL-REVIEW]` item in prep/NOTES.md. Our event/PCA retention should not be shorter. |
+| Consent records kept at least **7 years** (longer if agreed or required by law) **[VERIFY]** | OneTrust | Already a `[LEGAL-REVIEW]` item in `prep/GAPS.md`. Our event/PCA retention should not be shorter. |
 | Prior Board approval for change of control (merger, sale); Board approval to amend governance provisions; disclosure of promoters/shareholding | OneTrust | **New**: a change of control can alter a CM's `status`. Consider whether registry `SUSPENDED`/`REVOKED` semantics need a "control change pending" signal. Not in spec today. |
-| Fiduciary capacity: act in the principal's interest, conflicts resolved in favour of the principal | AK&P (Q4) | Consistent with CM-A accountable to the principal (NOTES). |
+| Fiduciary capacity: act in the principal's interest, conflicts resolved in favour of the principal | AK&P (Q4) | Consistent with CM-A accountable to the principal (spec 01). |
 | Captive CMs (a bank's or Big Tech's own CM) face strict scrutiny; independent directors, no shared executives | AK&P (Q3) | **New**: a fiduciary that is also owned by CM-B's parent is a conflict. Could be a registry attribute, not currently modelled. |
 | Data blindness: CM sees consent metadata and account info, not the content of the data exchanged | AK&P (Q6) | Consistent with PRI-002 / §3.3. AK&P says "by rule" with no citation **[VERIFY]**. |
 | Using a CM is optional for principals; fiduciaries need not integrate one but must honour consents and withdrawals routed through a registered CM | AK&P (Q1), OneTrust | **Check**: supports the federated model, but our "fiduciary integrates with one CM only" is an architecture choice, not law. Say so in §3. |
 | Selling CMP software does not by itself require CM registration; function is the test | OneTrust | Useful for implementers' FAQ. |
 | Multiple CMs, same standards, ideally interoperable; no pooling of data between CMs; consent-log portability "could be a feature in future" | AK&P (Q9) | Matches open gap 4 in AA-lessons.md (CM migration / handle portability). |
-| Dates: CM provisions effective 12 months after notification (13 Nov 2026); fiduciary operational provisions at 18 months (13 May 2027) | AK&P (Q10) | Matches dates already in prep/NOTES.md. **Today is past 13 Nov 2026**: check whether the Board has opened applications. |
+| Dates: CM provisions effective 12 months after notification (13 Nov 2026); fiduciary operational provisions at 18 months (13 May 2027) | AK&P (Q10) | Matches dates already in the spec. **Today is past 13 Nov 2026**: check whether the Board has opened applications. |
 | Breach: report to Board and users, detailed report within 72 hours; penalties up to INR 250 crore | AK&P (Q7, Q8) | 72h is likely the general fiduciary breach rule, not CM-specific **[VERIFY]**. Our spec has no breach-notification flow. |
 
 ## ET Government article (A. Verma, 15 Nov 2026)
@@ -60,7 +60,7 @@ This section supersedes the **[VERIFY]** marks below. Wording is from the PDF; "
 | Rules prescribe eligibility, technical safeguards, governance, conflict-of-interest limits; CMs keep records and operate **without access to the personal data** whose permissions they manage | Second source for data-blindness, still uncited. Consistent with PRI-002. |
 | Withdrawal does not automatically end every legal basis to retain data; some processing is a "legitimate use" without consent; CMs must explain what withdrawal achieves | **Supports the erasure/legal-hold design (§6, HLD-*)** and PRI-004. Consider a user-facing note that a WITHDRAWN event is not an erasure guarantee. |
 | Multilingual, accessible interfaces and simple withdrawal are adoption factors; fiduciaries must integrate without disproportionate cost | Supports the "fiduciary integrates with one CM" design and the Eighth Schedule notice item in prep/NOTES.md. |
-| Next milestone **13 May 2027** (individual rights, fiduciary obligations, enforcement) | Matches prep/NOTES.md. |
+| Next milestone **13 May 2027** (individual rights, fiduciary obligations, enforcement) | Matches the spec. |
 | Penalty up to INR 250 crore for failing reasonable security safeguards | Same figure as AK&P. |
 
 The article has no rule numbers, no interoperability standard, and no named technical specification. The page text pasted to us also contained an unrelated semiconductor-SEZ article, which was ignored. It is not a source.

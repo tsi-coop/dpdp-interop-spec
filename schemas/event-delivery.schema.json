@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/event-delivery.schema.json",
+  "title": "Lifecycle event delivery CM-A -> CM-B -> fiduciary (spec 4.4, EXP-001): a signed consent event with no new PCA, today an EXPIRED event",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "event_jws"
+  ],
+  "properties": {
+    "event_jws": {
+      "$ref": "common.schema.json#/$defs/jwsCompact"
+    },
+    "chain_head": {
+      "$ref": "common.schema.json#/$defs/chainHead"
+    },
+    "relay_attestation_jws": {
+      "description": "CM-B's attestation for the LIFECYCLE_EVENT hop, added when CM-B forwards to the fiduciary (RLY-004). Absent on the CM-A to CM-B call.",
+      "$ref": "common.schema.json#/$defs/jwsCompact"
+    }
+  }
+}

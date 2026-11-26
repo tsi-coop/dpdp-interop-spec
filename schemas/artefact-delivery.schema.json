@@ -20,6 +20,13 @@
         },
         "event_jws": {
           "$ref": "common.schema.json#/$defs/jwsCompact"
+        },
+        "relay_attestation_jws": {
+          "description": "CM-B's relay attestation for the CONSENT_DELIVERY hop (RLY-004). Present on the CM-B to fiduciary delivery; absent on the CM-A to CM-B callback.",
+          "$ref": "common.schema.json#/$defs/jwsCompact"
+        },
+        "chain_head": {
+          "$ref": "common.schema.json#/$defs/chainHead"
         }
       }
     },
@@ -35,6 +42,10 @@
           "$ref": "common.schema.json#/$defs/requestId"
         },
         "denial_jws": {
+          "$ref": "common.schema.json#/$defs/jwsCompact"
+        },
+        "relay_attestation_jws": {
+          "description": "CM-B's relay attestation for the CONSENT_DELIVERY hop (RLY-004). Present on the CM-B to fiduciary delivery; absent on the CM-A to CM-B callback.",
           "$ref": "common.schema.json#/$defs/jwsCompact"
         }
       }

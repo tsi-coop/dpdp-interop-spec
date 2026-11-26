@@ -24,7 +24,8 @@
   "notice": {
     "notice_id": "ntc_checkin_v2_en",
     "language": "en",
-    "notice_sha256": "5219f4b0476d7d43a61b2cf81f3b2491c82da267810d9bb65a339f59738dd8ed"
+    "notice_sha256": "f41fb1b4425cee844f0d170f9f4375b34900c148002559a2a362f134b24ab89b",
+    "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw"
   },
   "purposes": [
     {

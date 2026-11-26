@@ -120,6 +120,55 @@
           }
         }
       }
+    },
+    "legalHold": {
+      "description": "Data kept under a statutory duty (spec 6.2, RET-001). Basis codes are enumerated in spec 08, illustrative and [LEGAL-REVIEW].",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_category",
+        "legal_basis_code",
+        "retain_until"
+      ],
+      "properties": {
+        "data_category": {
+          "$ref": "#/$defs/code"
+        },
+        "legal_basis_code": {
+          "$ref": "#/$defs/code"
+        },
+        "retain_until": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "chainHead": {
+      "description": "Head of a CM's consent-event chain for one artefact at the time of sending (EVT-002): the seq of the latest event and the SHA-256 of its compact JWS. Optional in v0.1; receivers MUST accept it and MAY ignore it. Reserved so that a later revision can add head comparison, checkpoints or witnesses without a breaking change.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "seq",
+        "hash"
+      ],
+      "properties": {
+        "seq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "hash": {
+          "$ref": "#/$defs/sha256Hex"
+        }
+      }
+    },
+    "extensionId": {
+      "description": "An extension pack identifier, name/major (EXT-004), e.g. rights-grievance/1.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,40}/[1-9][0-9]{0,2}$"
+    },
+    "withdrawalRequestId": {
+      "type": "string",
+      "pattern": "^wdr_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
     }
   }
 }

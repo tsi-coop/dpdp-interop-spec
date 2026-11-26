@@ -18,6 +18,9 @@ def _(b, q): return 200, {"snapshot_jws": sg.sign({"iss": "https://registry.dpdp
 def _(b, q):
     e = next((e for e in entries if e["domain"] == b["domain"]), None)
     if not e: raise ApiError(404, "ERR_CM_NOT_REGISTERED", "unknown")
-    e["status"] = b["status"]; return 200, e
+    e["status"] = b["status"]
+    for k in ("successor_cm_id", "jwks_uri"):   # CON-005 / CON-002; an empty value clears the field
+        if k in b: (e.__setitem__(k, b[k]) if b[k] else e.pop(k, None))
+    return 200, e
 
 app.serve()

@@ -1,0 +1,23 @@
+{
+ "kind": "notice",
+ "request_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "notice_sha256": "f41fb1b4425cee844f0d170f9f4375b34900c148002559a2a362f134b24ab89b",
+  "document": {
+   "notice_id": "ntc_checkin_v2_en",
+   "language": "en",
+   "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+   "text": "Deccan Grand Hotels check-in privacy notice v2 (en)"
+  }
+ },
+ "pca_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "language": "en",
+  "notice_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw"
+ },
+ "_description": "The PCA commits to a different notice from the one in the request.",
+ "expect_fail": [
+  "NTC-002"
+ ]
+}

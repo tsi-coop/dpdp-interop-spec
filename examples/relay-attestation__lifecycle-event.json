@@ -1,0 +1,10 @@
+{
+  "iss": "https://kavericm.example.in",
+  "relay_cm_id": "IN-DPB-CM-0029",
+  "hop": "LIFECYCLE_EVENT",
+  "outcome": "DISPATCHED",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "relayed_sha256": "4b378a0d95db70d63cf434581ee841ada69ba138ca7268e3f63e2cb675d0eaf0",
+  "received_from_origin_at": "2027-05-20T14:30:06+05:30",
+  "dispatched_at": "2027-05-20T14:30:07+05:30"
+}

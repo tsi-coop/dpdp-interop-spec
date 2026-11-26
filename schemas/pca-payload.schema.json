@@ -95,7 +95,8 @@
       "required": [
         "notice_id",
         "language",
-        "notice_sha256"
+        "notice_sha256",
+        "withdrawal_url"
       ],
       "properties": {
         "notice_id": {
@@ -109,6 +110,10 @@
         },
         "notice_sha256": {
           "$ref": "common.schema.json#/$defs/sha256Hex"
+        },
+        "withdrawal_url": {
+          "description": "Copied verbatim from the notice document by CM-A (NTC-002), so the artefact itself says where to withdraw.",
+          "$ref": "common.schema.json#/$defs/httpsUrl"
         }
       }
     },

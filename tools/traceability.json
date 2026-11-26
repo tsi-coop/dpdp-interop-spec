@@ -29,8 +29,8 @@
       "test": "examples/cm-directory-entry.json"
     },
     "DIR-004": {
-      "schema": "cm-directory-entry (status enum, date-time)",
-      "test": ""
+      "schema": "cm-directory-entry (status enum), registry-snapshot",
+      "test": "examples/cm-directory-entry__retiring.json; examples/invalid/cm-directory-entry__retired-status.json"
     },
     "DIR-005": {
       "schema": "error (ERR_CM_NOT_REGISTERED)",
@@ -70,7 +70,7 @@
     },
     "SIG-004": {
       "schema": "pca-payload (iat/nbf/exp)",
-      "test": ""
+      "test": "conformance/vectors/invalid/expired-pca (live chain), withdrawn-after-expiry; valid/terminal-record-verified-after-exp (audit mode)"
     },
     "SIG-005": {
       "schema": "",
@@ -118,7 +118,7 @@
     },
     "SEC-001": {
       "schema": "",
-      "test": ""
+      "test": "conformance/vectors/peer (cert-binding); demo is plaintext HTTP, mTLS not exercised"
     },
     "SEC-002": {
       "schema": "openapi (X-Request-ID, X-Timestamp)",
@@ -169,16 +169,16 @@
       "test": "conformance vectors (receipt chain)"
     },
     "RLY-001": {
-      "schema": "openapi (POST /erasure/request 202 body)",
-      "test": "demo step 11"
+      "schema": "relay-attestation (outcome), openapi 202 and 502",
+      "test": "demo steps 1-3 (attestation returned with 202); demo failed-dispatch step"
     },
     "RLY-002": {
-      "schema": "relay-attestation",
-      "test": "conformance/vectors/invalid/relay-*.json"
+      "schema": "relay-attestation (hop, outcome, relayed_sha256, hop-specific ids)",
+      "test": "conformance/vectors/invalid/relay-wrong-directive, relay-event-hash-mismatch, relay-receipt-hash-mismatch, relay-consent-hash-mismatch, relay-dispatched-before-received; examples/invalid/relay-attestation__*; examples/relay-attestation__withdrawal-request.json; examples/relay-attestation__lifecycle-event.json"
     },
     "RLY-003": {
-      "schema": "relay-attestation",
-      "test": "conformance/vectors/invalid/relay-received-before-withdrawal.json; demo step 11"
+      "schema": "",
+      "test": "conformance/vectors/invalid/relay-received-before-withdrawal"
     },
     "FAN-006": {
       "schema": "processor-erasure-pending",
@@ -191,6 +191,126 @@
     "FAN-008": {
       "schema": "processor-erasure-pending (closed item shape)",
       "test": "examples/invalid/processor-erasure-pending__pii-user-id.json"
+    },
+    "RLY-004": {
+      "schema": "artefact-delivery (relay_attestation_jws); openapi /erasure/receipt",
+      "test": "conformance/vectors/invalid/relay-missing-receipt-hop, relay-missing-consent-hop; demo steps 1-3 and 11 (all three hops attested); invalid/relay-missing-withdrawal-hop; demo portal step (four hops); invalid/relay-missing-lifecycle-hop; demo expiry step (three hops)"
+    },
+    "RLY-005": {
+      "schema": "relay-attestation (DISPATCH_FAILED requires attempts, reason_code, last_attempt_at; forbids dispatched_at)",
+      "test": "conformance/vectors/valid/relay-dispatch-failed; invalid/relay-failure-without-attempts, relay-failure-with-dispatched-at, relay-failure-last-attempt-before-received; demo failed-dispatch step"
+    },
+    "RET-001": {
+      "schema": "common#/$defs/legalHold; erasure-receipt",
+      "test": "conformance/vectors/valid/min-retention-hold; invalid/ret-hold-expires-before-completion; demo step 4 (fiduciary TRAFFIC_LOGS and CRM ACCESS_LOGS holds)"
+    },
+    "RET-002": {
+      "schema": "processor-ack (retained_under_legal_hold)",
+      "test": "conformance/vectors/valid/min-retention-hold; invalid/ret-processor-hold-omitted; demo step 4 (the receipt includes the CRM's hold; the verifier checks it)"
+    },
+    "RET-003": {
+      "schema": "",
+      "test": ""
+    },
+    "DIR-008": {
+      "schema": "cm-directory-entry (extensions), common#/$defs/extensionId",
+      "test": "examples/cm-directory-entry__with-extensions.json; examples/invalid/cm-directory-entry__bad-extension-id.json, __duplicate-extension.json; demo extensions step"
+    },
+    "EXT-001": {
+      "schema": "",
+      "test": "conformance/vectors/peer/invalid/ext-sent-to-unadvertising-peer"
+    },
+    "EXT-002": {
+      "schema": "error (ERR_EXTENSION_UNSUPPORTED)",
+      "test": "conformance/vectors/peer/invalid/ext-unsupported-silently-dropped; examples/error__extension-unsupported.json; demo extensions step"
+    },
+    "EXT-003": {
+      "schema": "",
+      "test": "tools/extract_requirements.py lint (no Core requirement names a pack); demo runs Core with no packs"
+    },
+    "EXT-004": {
+      "schema": "",
+      "test": "conformance/vectors/peer/invalid/version-field-too-new"
+    },
+    "EVT-002": {
+      "schema": "common#/$defs/chainHead; erasure-request, artefact-delivery",
+      "test": "conformance/vectors/invalid/chain-head-hash-mismatch, chain-head-seq-beyond-chain; examples/invalid/erasure-request__chain-head-*.json; demo (CM-A sends, fiduciary checks)"
+    },
+    "SEC-004": {
+      "schema": "jwks (dpdp_status, compromised_since)",
+      "test": "conformance/vectors/valid/compromised-key-anchored-pca, compromised-key-unused; invalid/compromised-key-no-anchor, compromised-key-anchored-too-late; examples/invalid/jwks__*.json"
+    },
+    "SEC-005": {
+      "schema": "",
+      "test": "demo step 'AA lesson 3' (CM-B holds no consent state) and the no-PII log check; retention of handle not yet asserted"
+    },
+    "SEC-006": {
+      "schema": "",
+      "test": "conformance/vectors/peer/invalid/cert-* (six cases); demo does not use TLS"
+    },
+    "CON-001": {
+      "schema": "audit-bundle (jwks, exported_at required)",
+      "test": "conformance/vectors/invalid/bundle-without-key-snapshot, bundle-without-export-time, bundle-malformed-key-set; every valid vector; demo CM exit step"
+    },
+    "CON-002": {
+      "schema": "registry-snapshot (RETIRED requires jwks_uri)",
+      "test": "conformance/vectors/peer/{valid/keys-*,invalid/keys-retired-taken-from-cm}; examples/invalid/registry-snapshot__retired-without-keys.json. Registry hosting and retention period not tested"
+    },
+    "CON-005": {
+      "schema": "registry-snapshot (status, successor_cm_id), cm-directory-entry",
+      "test": "conformance/vectors/peer (route-* : 7 valid, 8 invalid); examples/registry-snapshot__retired.json and invalid/registry-snapshot__*; demo CM exit step"
+    },
+    "TRG-001": {
+      "schema": "erasure-request (trigger required, enum), erasure-receipt (trigger required)",
+      "test": "examples/invalid/erasure-request__missing-trigger, __old-trigger-name, __pack-trigger-without-pack; erasure-receipt__missing-trigger; vectors exp-receipt-* (receipt trigger EXPIRY has no directive)"
+    },
+    "WFD-001": {
+      "schema": "erasure-receipt (processing_stopped_at required), withdrawal-request (requested_at)",
+      "test": "conformance/vectors/invalid/wfd-processing-stopped-after-request; demo portal step"
+    },
+    "WFD-002": {
+      "schema": "withdrawal-request; openapi /withdrawal/request",
+      "test": "examples/withdrawal-request.json; examples/invalid/withdrawal-request__*.json; demo portal step"
+    },
+    "WFD-003": {
+      "schema": "consent-event (details.initiated_via, requested_at)",
+      "test": "conformance/vectors/invalid/wfd-request-from-other-fiduciary, wfd-request-wrong-subject-token, wfd-request-widens-consent, wfd-event-purposes-differ-from-request, wfd-event-requested-at-differs, wfd-portal-event-without-request, wfd-event-before-request; examples/invalid/consent-event__portal-*; demo portal step (widening refused)"
+    },
+    "WFD-004": {
+      "schema": "erasure-receipt (withdrawal_requested_at, directive_received_at)",
+      "test": "conformance/vectors/valid/withdrawal-at-fiduciary; invalid/wfd-receipt-without-request-time, wfd-receipt-request-time-mismatch; examples/invalid/erasure-receipt__requested-without-directive-time.json; demo portal step. Directive idempotency not tested"
+    },
+    "WFD-005": {
+      "schema": "relay-attestation (DISPATCH_FAILED)",
+      "test": "demo portal step (a refused request yields CM-B's failure statement and the fiduciary stays stopped); a CM-A outage is not exercised"
+    },
+    "WFD-006": {
+      "schema": "",
+      "test": "conformance/vectors/invalid/wfd-second-withdrawn-event (STA-001); demo portal step (the same request sent twice)"
+    },
+    "EXP-001": {
+      "schema": "event-delivery; consent-event (EXPIRED, details {}); openapi /consent/event",
+      "test": "conformance/vectors/invalid/exp-expired-signed-early; valid/expiry-erasure, expiry-stop-only; examples/event-delivery.json, consent-event__expired.json; examples/invalid/event-delivery__no-event.json; demo expiry step (refused before exp, signed after)"
+    },
+    "EXP-002": {
+      "schema": "erasure-receipt (processing_stopped_at)",
+      "test": "conformance/vectors/invalid/exp-processing-continued-past-exp; demo expiry step (stopped at exp before any event reached the fiduciary)"
+    },
+    "EXP-003": {
+      "schema": "erasure-receipt (trigger EXPIRY, expired_event_sha256; no directive_received_at)",
+      "test": "conformance/vectors/invalid/exp-receipt-wrong-event-hash, exp-receipt-without-expired-event; valid/expiry-erasure; examples/invalid/erasure-receipt__expiry-*.json, __withdrawal-with-event-hash.json; demo expiry step"
+    },
+    "EXP-004": {
+      "schema": "",
+      "test": "demo expiry step (CM-A accepts the EXPIRY receipt against its own EXPIRED event). No vector: the check needs CM-A's state"
+    },
+    "NTC-001": {
+      "schema": "notice (withdrawal_url https required); consent-request (notice.document required)",
+      "test": "conformance/vectors/peer/{valid/notice-ok,invalid/notice-link-swapped-after-hashing, notice-id-mismatch, notice-no-withdrawal-link, notice-http-link}; examples/notice.json; examples/invalid/notice__*.json, consent-request__notice-*.json; demo negative cases (swapped link refused, missing link refused)"
+    },
+    "NTC-002": {
+      "schema": "pca-payload (notice.withdrawal_url required)",
+      "test": "conformance/vectors/peer/invalid/notice-pca-link-differs, notice-pca-language-differs, notice-pca-hash-differs; examples/invalid/pca-payload__notice-without-withdrawal-url.json; demo (the PCA carries the fiduciary's link; CM-A refuses a bad notice)"
     }
   }
 }

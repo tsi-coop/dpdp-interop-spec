@@ -3,7 +3,7 @@
    python3 demo/run_demo.py            # starts and stops its own services
    python3 demo/run_demo.py --external # services already running (docker compose); see demo/README.md
 """
-import json, os, subprocess, sys, tempfile, time, urllib.error, urllib.request, uuid, copy, base64
+import hashlib, json, os, subprocess, sys, tempfile, time, urllib.error, urllib.request, uuid, copy, base64
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
@@ -38,7 +38,7 @@ def start(procs, rundir):
     run("cm.py", "--port", str(P["nidhi"]), "--domain", DOM["nidhi"], "--cm-id", "IN-DPB-CM-0014", "--principal", "rohan", "--principal", "asha")
     run("cm.py", "--port", str(P["tapti"]), "--domain", DOM["tapti"], "--cm-id", "IN-DPB-CM-0031", "--principal", "meera")
     run("cm.py", "--port", str(P["kaveri"]), "--domain", DOM["kaveri"], "--cm-id", "IN-DPB-CM-0029")
-    run("processor.py", "--port", str(P["crm"]), "--id", "proc_crm_01", "--domain", DOM["crm"])
+    run("processor.py", "--port", str(P["crm"]), "--id", "proc_crm_01", "--domain", DOM["crm"], "--keeps-logs")
     run("processor.py", "--port", str(P["sms"]), "--id", "proc_sms_01", "--domain", DOM["sms"])
     run("fiduciary.py", "--port", str(P["deccan"]), "--domain", DOM["deccan"], "--fid", "IN-DF-DECCAN-8821", "--name", "Deccan Grand Hotels Pvt Ltd",
         "--cm-domain", DOM["kaveri"], "--cm-id", "IN-DPB-CM-0029", "--processor", f"proc_crm_01=https://{DOM['crm']}", "--processor", f"proc_sms_01=https://{DOM['sms']}")
@@ -62,14 +62,15 @@ def full_bundle(artefact_id):
     st, b = http("nidhi", "GET", f"/admin/bundle?artefact_id={artefact_id}")
     keys = []
     for svc in ("nidhi", "kaveri", "deccan", "crm", "sms"): keys += http(svc, "GET", "/.well-known/jwks.json")[1]["keys"]
-    return {"jwks": {"keys": keys}, "pca_jws": b["pca_jws"], "events": b["events"], "erasure_request": b["erasure_request"], "receipts": b["receipts"], "relay_attestations": b["relay_attestations"]}, b
+    consent_hop = http("deccan", "GET", f"/ops/relay?artefact_id={artefact_id}")[1]["relay_attestations"]  # held by the fiduciary (RLY-004)
+    return {"jwks": {"keys": keys}, "pca_jws": b["pca_jws"], "events": b["events"], "erasure_request": b["erasure_request"], "receipts": b["receipts"], "relay_attestations": consent_hop + b["relay_attestations"], "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"), "withdrawal_request_jws": b.get("withdrawal_request_jws")}, b
 
-def checkin(handle, person, cm="nidhi"):
+def checkin(handle, person, cm="nidhi", **respond):
     st, out = http("deccan", "POST", "/ops/checkin", dict(person, handle=handle))
     if st >= 300: raise SystemExit(f"checkin failed {st} {out}")
     rid = out["request_id"]
     pend = poll(lambda: http(cm, "GET", "/admin/pending")[1].get(rid))
-    st, r = http(cm, "POST", "/admin/respond", {"request_id": rid, "grants": {"LOYALTY_MARKETING": False}})
+    st, r = http(cm, "POST", "/admin/respond", dict({"request_id": rid, "grants": {"LOYALTY_MARKETING": False}}, **respond))
     return rid, r["artefact_id"]
 
 def main():
@@ -89,6 +90,8 @@ def main():
         say(http("crm", "GET", "/admin/state")[1]["subjects"] == http("sms", "GET", "/admin/state")[1]["subjects"] == [pl["principal"]["opaque_subject_token"]],
             "processors hold data only under the opaque subject token")
         r = V.verify_bundle(bundle); say(not r.failed_ids(), "offline verifier: PCA + GRANTED event valid")
+        pca_n = json.loads(V.b64d(bundle["pca_jws"].split(".")[1]))["notice"]
+        say(pca_n["withdrawal_url"] == f"https://{DOM['deccan']}/privacy/withdraw", "the PCA carries the fiduciary's withdrawal link, copied by CM-A from the notice (NTC-002)")
 
         head("Content-blindness: CM logs and state hold no personal-data content (identity and consent records only)")
         blobs = json.dumps([http(s, "GET", "/admin/log")[1] for s in ("nidhi", "kaveri")])
@@ -105,14 +108,21 @@ def main():
         rc = json.loads(V.b64d(b["receipts"][-1].split(".")[1]))
         say(rc["retained_under_legal_hold"][0]["data_category"] == "TAX_GST_INVOICE" and "EMAIL" in rc["purged_categories"],
             "receipt lists purged categories and the retained GST invoice with its basis code")
+        hold_codes = sorted((h["data_category"], h["legal_basis_code"]) for h in rc["retained_under_legal_hold"])
+        say(hold_codes == [("ACCESS_LOGS", "MIN_RETENTION_LOGS"), ("TAX_GST_INVOICE", "IN_CGST_ACT_2017_SEC_36"), ("TRAFFIC_LOGS", "MIN_RETENTION_LOGS")],
+            "mandatory minimum retention is reported too: the fiduciary's logs and the CRM's own access logs, each with MIN_RETENTION_LOGS and a retain_until (RET-001, RET-002)")
+        bun_r, _ = full_bundle(aid); rr = V.verify_bundle(bun_r)
+        say(rr.failed_ids() == set() and {"RET-001", "RET-002"} <= {x[0] for x in rr.rows}, "the offline verifier checks that the receipt includes the processor's hold and that no hold expires before completion")
         c = list(http("deccan", "GET", "/ops/state")[1]["customers"].values())[0]
         say("email" not in c and c["ceased"] and c["invoices"], "fiduciary purged contact data, ceased processing, kept invoices")
         say(http("crm", "GET", "/admin/state")[1]["subjects"] == [] and http("sms", "GET", "/admin/state")[1]["subjects"] == [], "both processors erased and signed acks")
 
         head("Negative cases")
+        ndoc = {"notice_id": "ntc_checkin_v2_en", "language": "en", "withdrawal_url": f"https://{DOM['deccan']}/privacy/withdraw", "text": "Deccan Grand Hotels check-in privacy notice v2 (en)"}
+        NOTICE_REQ = {"notice_id": "ntc_checkin_v2_en", "notice_sha256": hashlib.sha256(V.jcs(ndoc)).hexdigest(), "document": ndoc}
         valid_req = lambda rid_: {"request_id": rid_, "handle": "rohan@nidhicm.example.in",
             "data_fiduciary": {"fiduciary_id": "IN-DF-DECCAN-8821", "name": "Deccan Grand Hotels Pvt Ltd", "intermediary_cm_id": "IN-DPB-CM-0029"},
-            "notice": {"notice_id": "ntc_checkin_v2_en", "notice_sha256": "a" * 64},
+            "notice": NOTICE_REQ,
             "retention": {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": ["TAX_GST_INVOICE"]},
             "purposes": [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation", "data_categories": ["GOVERNMENT_ID_REF"], "required": True}], "callback_url": f"https://{DOM['deccan']}/dpdp/v1/consent/artefact"}
         def err(st_, out, code): return st_ >= 400 and (out or {}).get("error") == code
@@ -123,6 +133,12 @@ def main():
         hdr = {"X-Request-ID": str(uuid.uuid4())}; body = valid_req("req_" + str(uuid.uuid4()))
         s1, _ = http("kaveri", "POST", "/dpdp/v1/consent/request", body, hdr); s2, o2 = http("kaveri", "POST", "/dpdp/v1/consent/request", body, hdr)
         say(s1 == 202 and err(s2, o2, "ERR_REPLAY_DETECTED"), f"replayed request rejected: {o2.get('error')}")
+        bad = valid_req("req_" + str(uuid.uuid4())); bad["notice"] = dict(NOTICE_REQ, document=dict(ndoc, withdrawal_url="https://phishing.example.com/withdraw"))
+        st, o = http("kaveri", "POST", "/dpdp/v1/consent/request", bad)
+        say(err(st, o, "ERR_NOTICE_HASH_MISMATCH"), "a notice whose withdrawal link was changed after hashing is refused (NTC-001, NTC-002)")
+        bad = valid_req("req_" + str(uuid.uuid4())); bad["notice"] = dict(NOTICE_REQ, document={k_: v_ for k_, v_ in ndoc.items() if k_ != "withdrawal_url"})
+        st, o = http("kaveri", "POST", "/dpdp/v1/consent/request", bad)
+        say(err(st, o, "ERR_INVALID_REQUEST"), "a notice with no withdrawal link is refused (NTC-001)")
         bad = valid_req("req_" + str(uuid.uuid4())); bad["email"] = "rohan.verma@example.com"
         st, o = http("kaveri", "POST", "/dpdp/v1/consent/request", bad); say(err(st, o, "ERR_PII_IN_PAYLOAD"), f"PII in payload rejected: {o.get('error')}")
         bad = valid_req("req_" + str(uuid.uuid4())); bad["handle"] = "Rohan@NIDHICM"
@@ -147,6 +163,14 @@ def main():
         cust = http("deccan", "GET", "/ops/state")[1]["customers"]
         say(o.get("denied") and any(c.get("denied") for c in cust.values()), "fiduciary received and verified a signed denial; no artefact exists")
 
+        head("Extensions: a pack header is refused, never ignored (EXT-002, DIR-008)")
+        st, o = http("kaveri", "POST", "/dpdp/v1/consent/request", valid_req("req_" + str(uuid.uuid4())), headers={"DPDP-Extension": "rights-grievance/1"})
+        say(err(st, o, "ERR_EXTENSION_UNSUPPORTED") and st == 501, "a CM that supports Core only answers 501 ERR_EXTENSION_UNSUPPORTED to a pack message")
+        st, o = http("kaveri", "POST", "/dpdp/v1/consent/request", valid_req("req_" + str(uuid.uuid4())), headers={"DPDP-Extension": "Rights Grievance"})
+        say(st == 400, "a malformed extension header is an invalid request")
+        entry = http("nidhi", "GET", "/.well-known/dpdp-cm")[1]
+        say(entry.get("extensions") == [] and not V.schema_errors("cm-directory-entry", entry), "the directory entry lists its packs (none) and validates against the schema")
+
         head("Unreachable processor: retry, escalate, then recover")
         http("sms", "POST", "/admin/down", {"down": True})
         rid2, aid2 = checkin("asha@nidhicm.example.in", ASHA)
@@ -162,6 +186,62 @@ def main():
         say(len(b3["receipts"]) == 2, "receipts form a chain: INCOMPLETE (seq 1) then final (seq 2), RCP-003")
         st, o = http("deccan", "POST", "/ops/retry-erasure", {"erasure_request_id": erq})
         say(err(st, o, "ERR_EVENT_CHAIN_BROKEN"), "a receipt after a final one is refused")
+
+        head("Failed dispatch: CM-B cannot deliver the directive and returns a signed failure statement (RLY-005)")
+        rid5, aid5 = checkin("asha@nidhicm.example.in", ASHA)
+        http("deccan", "POST", "/admin/down", {"down": True})
+        st, o = http("nidhi", "POST", "/admin/withdraw", {"artefact_id": aid5})
+        http("deccan", "POST", "/admin/down", {"down": False})
+        bun5, b5 = full_bundle(aid5)
+        fs5 = [json.loads(V.b64d(x.split(".")[1])) for x in bun5["relay_attestations"]]
+        say(st < 300 and o.get("status") == "ESCALATED" and b5["erasure_status"] == "ESCALATED", "CM-A records the directive as ESCALATED, not delivered")
+        say(any(x["hop"] == "ERASURE_DIRECTIVE" and x["outcome"] == "DISPATCH_FAILED" and x["attempts"] >= 1 and "dispatched_at" not in x for x in fs5), "CM-B's signed DISPATCH_FAILED statement (attempts, reason, no dispatch time) is on record at CM-A")
+        say(V.verify_bundle(bun5).failed_ids() == set() and any(r_[0] == "RLY-005" for r_ in V.verify_bundle(bun5).rows), "the offline verifier accepts the failure statement as covering the hop (RLY-004, RLY-005)")
+
+        head("Withdrawal at the fiduciary's portal: it stops first and asks second (WFD-001 to WFD-006)")
+        rid6, aid6 = checkin("asha@nidhicm.example.in", ASHA)
+        st, o = http("deccan", "POST", "/ops/withdraw", {"artefact_id": aid6})
+        cust6 = next(c_ for c_ in http("deccan", "GET", "/ops/state")[1]["customers"].values() if c_.get("artefact") == aid6)
+        say(st == 202 and cust6["ceased"] and cust6["stopped_at"] <= cust6["wd_requested_at"], "the fiduciary stopped processing at once, on its own record, before CM-A had acted (WFD-001)")
+        b6 = poll(lambda: (lambda x: x if x["erasure_status"] and x["erasure_status"] != "ESCALATED" else None)(http("nidhi", "GET", f"/admin/bundle?artefact_id={aid6}")[1]), 20)
+        bun6, _ = full_bundle(aid6)
+        ev6 = [json.loads(V.b64d(e_.split(".")[1])) for e_ in bun6["events"]]
+        say([e_["type"] for e_ in ev6] == ["GRANTED", "WITHDRAWN"] and ev6[-1]["details"].get("initiated_via") == "FIDUCIARY_PORTAL" and ev6[-1]["iss"] == f"https://{DOM['nidhi']}",
+            "CM-A, not the fiduciary, signed the WITHDRAWN event, recording initiated_via FIDUCIARY_PORTAL (WFD-003)")
+        rc6 = json.loads(V.b64d(bun6["receipts"][-1].split(".")[1]))
+        say(b6 and rc6["trigger"] == "WITHDRAWAL" and "withdrawal_requested_at" in rc6 and "directive_received_at" in rc6 and rc6["processing_stopped_at"] <= rc6["withdrawal_requested_at"] <= rc6["directive_received_at"],
+            "the directive followed and the receipt reports the stop, request and directive times in that order (WFD-004)")
+        hops6 = {json.loads(V.b64d(x.split(".")[1]))["hop"] for x in bun6["relay_attestations"]}
+        say(hops6 == {"CONSENT_DELIVERY", "WITHDRAWAL_REQUEST", "ERASURE_DIRECTIVE", "RECEIPT_RETURN"} and V.verify_bundle(bun6).failed_ids() == set(),
+            "all four hops are attested and the offline verifier accepts the whole record (WFD-001 to WFD-004, RLY-004)")
+        st, o = http("kaveri", "POST", "/dpdp/v1/withdrawal/request", {"withdrawal_request_jws": bun6["withdrawal_request_jws"]})
+        b6b = http("nidhi", "GET", f"/admin/bundle?artefact_id={aid6}")[1]
+        say(len(b6b["events"]) == 2 and b6b["erasure_request"]["erasure_request_id"] == bun6["erasure_request"]["erasure_request_id"], "the same withdrawal sent again is a no-op: one event, one directive (WFD-006)")
+        rid7, aid7 = checkin("asha@nidhicm.example.in", ASHA)
+        st, o = http("deccan", "POST", "/ops/withdraw", {"artefact_id": aid7, "purposes": ["LOYALTY_MARKETING"]})
+        bun7, b7 = full_bundle(aid7)
+        fs7 = [json.loads(V.b64d(x.split(".")[1])) for x in bun7["relay_attestations"]]
+        say(len(b7["events"]) == 1 and any(x["hop"] == "WITHDRAWAL_REQUEST" and x["outcome"] == "DISPATCH_FAILED" and x["reason_code"] == "RECIPIENT_REJECTED" for x in fs7),
+            "a request naming a purpose that was never granted is refused by CM-A: no event is signed, and CM-B's failure statement is on record (WFD-003, RLY-005)")
+
+        head("Expiry: the fiduciary stops at exp whether told or not, and CM-A signs EXPIRED (EXP-001 to EXP-004)")
+        rid8, aid8 = checkin("asha@nidhicm.example.in", ASHA, ttl=4)
+        st, o = http("nidhi", "POST", "/admin/expire", {"artefact_id": aid8})
+        say(err(st, o, "ERR_INVALID_REQUEST") and st == 409, "CM-A will not sign EXPIRED before exp (EXP-001)")
+        time.sleep(5)
+        cust8 = next(c_ for c_ in http("deccan", "GET", "/ops/state")[1]["customers"].values() if c_.get("artefact") == aid8)
+        say(cust8["ceased"] and "expired_event_jws" not in cust8 and "email" in cust8, "the fiduciary stopped at exp on its own, before any EXPIRED event had reached it and with the data still held (EXP-002)")
+        st, o = http("nidhi", "POST", "/admin/expire", {"artefact_id": aid8})
+        b8 = poll(lambda: (lambda x: x if x["erasure_status"] else None)(http("nidhi", "GET", f"/admin/bundle?artefact_id={aid8}")[1]), 20)
+        bun8, _ = full_bundle(aid8)
+        ev8 = [json.loads(V.b64d(e_.split(".")[1])) for e_ in bun8["events"]]
+        rc8 = json.loads(V.b64d(bun8["receipts"][-1].split(".")[1])) if bun8["receipts"] else {}
+        say(st == 200 and [e_["type"] for e_ in ev8] == ["GRANTED", "EXPIRED"] and ev8[-1]["iat"] >= json.loads(V.b64d(bun8["pca_jws"].split(".")[1]))["exp"], "CM-A signed EXPIRED after exp and delivered it through CM-B")
+        say(b8 and rc8.get("trigger") == "EXPIRY" and rc8["expired_event_sha256"] == hashlib.sha256(bun8["events"][-1].encode()).hexdigest() and "directive_received_at" not in rc8,
+            "the fiduciary erased on its own initiative; its receipt (trigger EXPIRY) binds to the EXPIRED event and CM-A accepted it (EXP-003, EXP-004)")
+        hops8 = {json.loads(V.b64d(x.split(".")[1]))["hop"] for x in bun8["relay_attestations"]}
+        say(hops8 == {"CONSENT_DELIVERY", "LIFECYCLE_EVENT", "RECEIPT_RETURN"} and V.verify_bundle(bun8).failed_ids() == set(),
+            "three hops are attested and the offline verifier accepts the ended consent after its exp, evaluating exp at the last pre-expiry event (EXP-001 to EXP-003, SIG-004)")
 
         head("Verifier replays the full audit chain (offline, trusting no server)")
         os.makedirs(os.path.join(HERE, "out"), exist_ok=True)
@@ -183,7 +263,7 @@ def main():
         say(http("kaveri", "GET", f"/admin/bundle?artefact_id={aid4}")[0] == 404 and http("kaveri", "GET", f"/admin/bundle?artefact_id={aid}")[0] == 404,
             "the fiduciary's CM (Kaveri) holds no artefact, event or receipt for either principal")
         st, tbun = http("tapti", "GET", f"/admin/bundle?artefact_id={aid4}")
-        say(not V.verify_bundle({"jwks": {"keys": http("tapti", "GET", "/.well-known/jwks.json")[1]["keys"]}, "pca_jws": tbun["pca_jws"], "events": tbun["events"]}).failed_ids(),
+        say(not V.verify_bundle({"jwks": {"keys": http("tapti", "GET", "/.well-known/jwks.json")[1]["keys"]}, "pca_jws": tbun["pca_jws"], "events": tbun["events"], "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}).failed_ids(),
             "the principal's CM alone serves the complete verifiable history (offline-verified)")
         http("tapti", "POST", "/admin/withdraw", {"artefact_id": aid4})
         b4 = poll(lambda: (lambda x: x if x["erasure_status"] else None)(http("tapti", "GET", f"/admin/bundle?artefact_id={aid4}")[1]))
@@ -195,9 +275,13 @@ def main():
         evs = [json.loads(V.b64d(ej.split(".")[1])) for ej in bun["events"]]
         for e in evs: ts.append((e["iat"], f"CM-A {e['type']} event (seq {e['seq']})"))
         withdrawn_at, last_receipt = evs[-1]["iat"], 0
-        relays = [json.loads(V.b64d(x.split(".")[1])) for x in bun["relay_attestations"]]
-        for ra_ in relays: ts += [(T(ra_["received_from_origin_at"]), "CM-B (Kaveri) attests: directive received from CM-A"), (T(ra_["dispatched_to_fiduciary_at"]), "CM-B (Kaveri) attests: fiduciary accepted the directive")]
-        ok_relay = len(relays) == 1 and withdrawn_at - 300 <= T(relays[0]["received_from_origin_at"]) <= T(relays[0]["dispatched_to_fiduciary_at"])
+        allrel = [json.loads(V.b64d(x.split(".")[1])) for x in bun["relay_attestations"]]
+        relays = [x for x in allrel if x["hop"] == "ERASURE_DIRECTIVE"]
+        for ra_ in relays: ts += [(T(ra_["received_from_origin_at"]), "CM-B (Kaveri) attests: directive received from CM-A"), (T(ra_["dispatched_at"]), "CM-B (Kaveri) attests: fiduciary accepted the directive")]
+        for ra_ in allrel:
+            if ra_["hop"] == "RECEIPT_RETURN": ts.append((T(ra_["dispatched_at"]), "CM-B (Kaveri) attests: receipt forwarded to CM-A"))
+            if ra_["hop"] == "CONSENT_DELIVERY": ts.append((T(ra_["dispatched_at"]), "CM-B (Kaveri) attests: consent delivered to the fiduciary"))
+        ok_relay = len(relays) == 1 and {x["hop"] for x in allrel} == {"CONSENT_DELIVERY", "ERASURE_DIRECTIVE", "RECEIPT_RETURN"} and withdrawn_at - 300 <= T(relays[0]["received_from_origin_at"]) <= T(relays[0]["dispatched_at"])
         for rj in bun["receipts"]:
             rc_ = json.loads(V.b64d(rj.split(".")[1])); rt = T(rc_["completed_at"])
             for ak in rc_["processor_acks"]:
@@ -210,13 +294,34 @@ def main():
         ts.sort(key=lambda x: x[0]); t0 = ts[0][0]
         for t, label in ts: print(f"      +{t - t0:>3}s  {label}")
         say(ok and evs[0]["iat"] <= withdrawn_at, "timestamps are causally ordered: grant <= withdrawal <= each ack <= the receipt citing it; receipts time-ordered")
-        say(ok_relay, "CM-B's signed relay attestation closes the CM-A -> CM-B -> fiduciary gap: received/dispatched times, bound to the WITHDRAWN event")
+        say(ok_relay, "CM-B's signed relay attestations close the gap on all three hops (consent delivery, erasure directive, receipt return): received/dispatched times, each bound to what was relayed")
         say(V.verify_bundle(bun).failed_ids() == set() and any(r_[0] == "RLY-002" for r_ in V.verify_bundle(bun).rows), "offline verifier checks the attestation (RLY-002/003) together with the rest of the chain")
         forged = copy.deepcopy(bun); forged["relay_attestations"][0] = forged["relay_attestations"][0][:-6] + "AAAAAA"
-        say(V.verify_bundle(forged).failed_ids() == {"SIG-002"}, "a tampered relay attestation is detected")
+        say(V.verify_bundle(forged).failed_ids() == {"SIG-002", "RLY-004"}, "a tampered relay attestation is detected")
         first = json.loads(V.b64d(bun["receipts"][0].split(".")[1]))
         say([x["processor_id"] for x in first["processor_acks"] if x["status"] != "CONFIRMED"] == ["proc_sms_01"],
             "the signed receipt pins the delay on the one processor that failed to ack")
+
+        head("CM exit: routing follows a successor and a principal's bundle outlives its CM (CON-001, CON-002, CON-005)")
+        tid, nid = "IN-DPB-CM-0031", "IN-DPB-CM-0014"
+        setreg = lambda **kw: http("registry", "POST", "/admin/status", dict({"domain": DOM["tapti"]}, **kw))
+        route = lambda: http("kaveri", "GET", f"/admin/resolve?cm_id={tid}")
+        setreg(status="RETIRING", successor_cm_id=nid); st, o = route()
+        say(st == 200 and o["resolved_to"] == tid, "a RETIRING CM is still served")
+        setreg(status="RETIRED", successor_cm_id=nid, jwks_uri=f"https://registry.dpdp.example/keys/{tid}"); st, o = route()
+        say(st == 200 and o["resolved_to"] == nid, "a RETIRED CM routes to its ACTIVE successor (CON-005)")
+        tb = http("tapti", "GET", f"/admin/bundle?artefact_id={aid4}")[1]
+        keys = []
+        for svc in ("nidhi", "kaveri", "deccan", "crm", "sms", "tapti"): keys += http(svc, "GET", "/.well-known/jwks.json")[1]["keys"]
+        exported = {"jwks": {"keys": keys}, "pca_jws": tb["pca_jws"], "events": tb["events"], "exported_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        say(V.verify_bundle(exported).failed_ids() == set() and any(r_[0] == "CON-001" and r_[1] for r_ in V.verify_bundle(exported).rows),
+            "the principal's exported bundle verifies offline from its embedded key sets while its CM is RETIRED (CON-001)")
+        setreg(status="RETIRED", successor_cm_id=""); st, o = route()
+        say(err(st, o, "ERR_CM_NOT_REGISTERED"), "a RETIRED CM with no successor is refused")
+        setreg(status="SUSPENDED", successor_cm_id=nid, jwks_uri=""); st, o = route()
+        say(err(st, o, "ERR_CM_NOT_REGISTERED"), "a SUSPENDED CM is refused even with a successor named; its successor is never followed (DIR-005)")
+        setreg(status="ACTIVE", successor_cm_id="", jwks_uri=""); st, o = route()
+        say(st == 200 and o["resolved_to"] == tid, "restored to ACTIVE, the CM is served again")
     finally:
         for p in procs: p.terminate()
     print(f"\n{'ALL STEPS PASSED' if not fails else str(fails) + ' CHECK(S) FAILED'}"); sys.exit(1 if fails else 0)

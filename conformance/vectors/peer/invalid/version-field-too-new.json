@@ -1,0 +1,11 @@
+{
+ "kind": "version_use",
+ "peer_supported_spec_versions": [
+  "1.0"
+ ],
+ "field_introduced_in": "1.1",
+ "_description": "A field introduced in 1.1 sent to a peer that lists only 1.0.",
+ "expect_fail": [
+  "EXT-004"
+ ]
+}

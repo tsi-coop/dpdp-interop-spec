@@ -1,0 +1,16 @@
+{
+  "event_id": "evt_3b1f6a52-0c7d-47a9-9a21-5d6e8f90ab12",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "type": "WITHDRAWN",
+  "seq": 2,
+  "prev_event_sha256": "612a14142b401782d28528e9adca75a8b47e3c1388b10e07a1eae9d58f29876d",
+  "pca_sha256": "afc248ade0885c6c9fea34de487d1c4a95ccadf602937bb0558553e08f4abf19",
+  "iss": "https://nidhicm.example.in",
+  "iat": 1795251600,
+  "details": {
+    "withdrawn_purposes": [
+      "HOSPITALITY_CHECKIN_KYC"
+    ],
+    "requested_at": "2026-11-21T14:29:55+05:30"
+  }
+}

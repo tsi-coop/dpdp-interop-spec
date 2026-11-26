@@ -15,7 +15,9 @@
     "completed_at",
     "purged_categories",
     "processor_acks",
-    "retained_under_legal_hold"
+    "retained_under_legal_hold",
+    "trigger",
+    "processing_stopped_at"
   ],
   "properties": {
     "receipt_id": {
@@ -93,25 +95,7 @@
     "retained_under_legal_hold": {
       "type": "array",
       "items": {
-        "type": "object",
-        "additionalProperties": false,
-        "required": [
-          "data_category",
-          "legal_basis_code",
-          "retain_until"
-        ],
-        "properties": {
-          "data_category": {
-            "$ref": "common.schema.json#/$defs/code"
-          },
-          "legal_basis_code": {
-            "$ref": "common.schema.json#/$defs/code"
-          },
-          "retain_until": {
-            "type": "string",
-            "format": "date"
-          }
-        }
+        "$ref": "common.schema.json#/$defs/legalHold"
       }
     },
     "receipt_seq": {
@@ -127,6 +111,29 @@
           "type": "null"
         }
       ]
+    },
+    "trigger": {
+      "description": "WITHDRAWAL: the receipt answers CM-A's directive. EXPIRY: the fiduciary erased after the consent expired, on its own initiative (EXP-003); no directive exists, and the fiduciary minted erasure_request_id.",
+      "enum": [
+        "WITHDRAWAL",
+        "EXPIRY"
+      ]
+    },
+    "processing_stopped_at": {
+      "description": "When the fiduciary stopped processing the withdrawn purposes (WFD-001), by its clock.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "withdrawal_requested_at": {
+      "description": "When the principal withdrew at the fiduciary's portal. Present only for a withdrawal that began there (WFD-004).",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "directive_received_at": {
+      "description": "When the erasure directive reached the fiduciary (WFD-004).",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "expired_event_sha256": {
+      "description": "SHA-256 of the compact JWS of CM-A's EXPIRED event. Present exactly when trigger is EXPIRY (EXP-003).",
+      "$ref": "common.schema.json#/$defs/sha256Hex"
     }
   },
   "allOf": [
@@ -237,6 +244,56 @@
           "prev_receipt_sha256": {
             "type": "string"
           }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "withdrawal_requested_at"
+        ]
+      },
+      "then": {
+        "required": [
+          "directive_received_at"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "trigger": {
+            "const": "EXPIRY"
+          }
+        },
+        "required": [
+          "trigger"
+        ]
+      },
+      "then": {
+        "required": [
+          "expired_event_sha256"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "withdrawal_requested_at"
+              ]
+            },
+            {
+              "required": [
+                "directive_received_at"
+              ]
+            }
+          ]
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "expired_event_sha256"
+          ]
         }
       }
     }

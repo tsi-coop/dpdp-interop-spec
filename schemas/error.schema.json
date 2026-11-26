@@ -20,7 +20,8 @@
         "ERR_EVENT_CHAIN_BROKEN",
         "ERR_PROCESSOR_UNREACHABLE",
         "ERR_PII_IN_PAYLOAD",
-        "ERR_INVALID_REQUEST"
+        "ERR_INVALID_REQUEST",
+        "ERR_EXTENSION_UNSUPPORTED"
       ]
     },
     "message": {

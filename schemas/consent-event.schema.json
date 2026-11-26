@@ -64,8 +64,46 @@
           "items": {
             "$ref": "common.schema.json#/$defs/code"
           }
+        },
+        "initiated_via": {
+          "description": "Where the withdrawal was made (WFD-003). Absent means at the principal's CM.",
+          "enum": [
+            "CM",
+            "FIDUCIARY_PORTAL"
+          ]
+        },
+        "requested_at": {
+          "description": "When the principal withdrew at the fiduciary (copied from the withdrawal request).",
+          "$ref": "common.schema.json#/$defs/timestamp"
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "initiated_via": {
+                "const": "FIDUCIARY_PORTAL"
+              }
+            },
+            "required": [
+              "initiated_via"
+            ]
+          },
+          "then": {
+            "required": [
+              "requested_at",
+              "withdrawn_purposes"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "requested_at"
+              ]
+            }
+          }
+        }
+      ]
     }
   },
   "allOf": [

@@ -1,0 +1,7 @@
+{
+ "kind": "extension_use",
+ "header": "rights-grievance/1",
+ "receiver_supports": [],
+ "receiver_outcome": "ERR_EXTENSION_UNSUPPORTED",
+ "_description": "An unsupported pack is refused with the defined error."
+}

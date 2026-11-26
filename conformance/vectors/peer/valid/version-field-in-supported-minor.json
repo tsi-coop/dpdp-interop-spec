@@ -1,0 +1,8 @@
+{
+ "kind": "version_use",
+ "peer_supported_spec_versions": [
+  "1.1"
+ ],
+ "field_introduced_in": "1.1",
+ "_description": "Optional field sent to a peer that supports the minor that introduced it."
+}

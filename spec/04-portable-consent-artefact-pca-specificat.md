@@ -13,7 +13,7 @@
 * `DENIED`: Data Principal rejected the request. No PCA and no Consent Event exist; the decision is conveyed by a signed denial notice (Section 5.2).
 * `GRANTED`: `CM-A` issued a PCA after affirmative, granular consent.
 * `UPDATED`: The principal changed purpose-level grants. `CM-A` issues a **new** PCA whose `supersedes` names the prior `artefact_id`; the prior PCA is no longer current.
-* `WITHDRAWN`: The principal withdrew via `CM-A`, triggering processing cessation and erasure workflows.
+* `WITHDRAWN`: The principal withdrew via `CM-A`, or at the fiduciary's own portal (Section 6.6), triggering processing cessation and erasure workflows. `CM-A` signs the event in both cases.
 * `EXPIRED`: `expires_at` passed without renewal.
 * `ERASURE_COMPLETE` / `ERASURE_PARTIAL_HELD`: terminal states set by a signed Erasure Receipt (Section 6.4).
 
@@ -46,7 +46,8 @@
   "notice": {
     "notice_id": "ntc_checkin_v2_en",
     "language": "en",
-    "notice_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    "notice_sha256": "f41fb1b4425cee844f0d170f9f4375b34900c148002559a2a362f134b24ab89b",
+    "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw"
   },
   "purposes": [
     {
@@ -77,9 +78,9 @@ Notes: (a) The PCA carries no lifecycle `status`; it is immutable. (b) `iat`, `n
 1. **[SIG-001]** **Algorithms.** `CM-A` MUST sign every PCA and Consent Event as a compact JWS using `EdDSA` (Ed25519) or `ES256`. `RS256`, `none` and symmetric algorithms MUST be rejected (`ERR_INVALID_JWS_SIGNATURE`).
 2. **[SIG-002]** **Key identification.** The JWS protected header MUST contain `alg`, `kid` and `typ` (`dpdp-pca+jwt` or `dpdp-event+jwt`). Verifiers MUST fetch the key from the `jwks_uri` of the directory entry for the `iss` domain, never from a URL in the token, and MUST check that `iss` equals the `consent_manager.domain` claim.
 3. **[SIG-003]** **Canonicalisation.** The payload MUST be serialised with JSON Canonicalization Scheme (RFC 8785) before signing, so hashes over payloads are reproducible.
-4. **Notice hash.** `notice_sha256` is the lowercase hex SHA-256 of the exact UTF-8 bytes of the specific notice version (`notice_id`) shown to the principal. The sample hash in this document is the SHA-256 of the empty string and is a placeholder only.
-5. **[SIG-004]** **Freshness.** Verifiers MUST enforce `nbf`, `exp` and `iat`, allowing clock skew of at most 300 seconds, and MUST reject a `jti` already seen for that `iss` (`ERR_REPLAY_DETECTED`).
-6. **[SIG-005]** **Key lifecycle.** Keys MUST be published at `jwks_uri` and a retiring key MUST remain published for at least 24 hours after its replacement is in use, so in-flight tokens verify. A compromised key MUST be removed immediately and the CM MUST re-issue affected artefacts. Verifiers SHOULD NOT cache a JWKS for more than 1 hour and MUST refetch once on unknown `kid`.
+4. **Notice hash.** `notice_sha256` is the lowercase hex SHA-256 of the RFC 8785 serialisation of the notice document that was shown to the principal (NTC-001), and the PCA's `notice` carries the document's `language` and `withdrawal_url` (NTC-002).
+5. **[SIG-004]** **Freshness.** Verifiers MUST enforce `nbf`, `exp` and `iat`, allowing clock skew of at most 300 seconds, and MUST reject a `jti` already seen for that `iss` (`ERR_REPLAY_DETECTED`). A **terminal** record, one whose last event is `WITHDRAWN` or `EXPIRED`, is an audit record and not a request to rely on the consent: its `exp` is evaluated at the `iat` of its last event that is not `EXPIRED`, not at the current time, so that the record of a consent that has ended stays verifiable. Any other record is evaluated at the current time.
+6. **[SIG-005]** **Key lifecycle.** Keys MUST be published at `jwks_uri` and a retiring key MUST remain published for at least 24 hours after its replacement is in use, so in-flight tokens verify. A compromised key is handled under SEC-004 (it stays listed, marked compromised) and the CM MUST re-issue affected artefacts. Verifiers SHOULD NOT cache a JWKS for more than 1 hour and MUST refetch once on unknown `kid`.
 7. **[SIG-006]** **Audit persistence.** `CM-A` and the Data Fiduciary MUST persist each signed PCA and Consent Event, and the referenced notice text, in a tamper-evident log for the period required by the Rules or the Board **[LEGAL-REVIEW]** (seven years assumed).
 
 ### 4.4 Consent Events
@@ -100,6 +101,10 @@ Every lifecycle change is a signed Consent Event, JWS-signed under the rules of 
 ```
 
 **[EVT-001]** `type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event.
+
+**[EVT-002]** **Chain head (optional).** A message that carries `chain_head` (`erasure-request.schema.json`; the grant branch of `artefact-delivery.schema.json`) states the `seq` and the SHA-256 of the compact JWS of the latest event `CM-A` has signed for the artefact when it sends. A `CM-A` that includes it MUST set it correctly. Receivers MUST accept the field and MAY ignore it. A verifier that holds the chain MUST reject a `chain_head` that does not match the event at that `seq` (`ERR_EVENT_CHAIN_BROKEN`). Version 0.1 does not compare heads across parties (see 7.3); the field is reserved so that later revisions can.
+
+**[EXP-001]** **Expiry.** `CM-A` MUST sign an `EXPIRED` event for a current artefact (one that no `UPDATED` PCA supersedes) once its `exp` has passed, and MUST NOT sign it earlier than `exp` less the Section 4.3 clock skew. It delivers the event to the Data Fiduciary through `CM-B` with `POST /dpdp/v1/consent/event` and the body `{"event_jws": "<compact JWS>"}` (`event-delivery.schema.json`, with `chain_head` as in EVT-002). `CM-B` adds its `LIFECYCLE_EVENT` attestation as `relay_attestation_jws` when it forwards (RLY-004). What the fiduciary must do is in Section 6.7.
 
 ---
 

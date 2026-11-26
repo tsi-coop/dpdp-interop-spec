@@ -89,7 +89,7 @@ paths:
             schema: { $ref: ../schemas/erasure-request.schema.json }
       responses:
         "202":
-          description: Accepted for asynchronous processing. The CM-B response carries its signed relay attestation (spec 6.5, RLY-001..003).
+          description: Accepted for asynchronous processing. The CM-B response carries its signed relay attestation (spec 6.5, RLY-001..003). If CM-B cannot deliver to the fiduciary it returns 502 with a signed DISPATCH_FAILED statement instead (RLY-005).
           content:
             application/json:
               schema:
@@ -104,6 +104,98 @@ paths:
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
         "409": { $ref: "#/components/responses/Error" }
+        "502":
+          description: CM-B could not deliver to the fiduciary after its retries. The body is a signed failure statement (spec 6.5, RLY-005), not an error object.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, relay_attestation_jws]
+                properties:
+                  status: { const: DISPATCH_FAILED }
+                  relay_attestation_jws:
+                    description: Compact JWS, typ dpdp-relay+jwt, payload per relay-attestation.schema.json with outcome DISPATCH_FAILED
+                    type: string
+  /consent/event:
+    post:
+      tags: [Consent]
+      operationId: deliverLifecycleEvent
+      summary: "Deliver an EXPIRED event (CM-A -> CM-B -> fiduciary), spec 4.4, EXP-001"
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: ../schemas/event-delivery.schema.json }
+      responses:
+        "204": { description: Event verified and recorded. CM-B's forward to the fiduciary carries its LIFECYCLE_EVENT attestation (RLY-004). }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /withdrawal/request:
+    post:
+      tags: [Erasure]
+      operationId: requestWithdrawal
+      summary: "Withdrawal made at the fiduciary's portal (fiduciary -> CM-B -> CM-A), spec 6.6"
+      parameters:
+        - $ref: "#/components/parameters/RequestId"
+        - $ref: "#/components/parameters/Timestamp"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [withdrawal_request_jws]
+              properties:
+                withdrawal_request_jws:
+                  description: Compact JWS (typ `dpdp-withdrawal+jwt`), signed by the fiduciary, payload per withdrawal-request.schema.json.
+                  type: string
+                  pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+      responses:
+        "200":
+          description: (CM-A) A WITHDRAWN event was already recorded for this artefact. The existing event is returned and nothing changes (WFD-006).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, event_jws]
+                properties:
+                  status: { const: ACCEPTED }
+                  event_jws: { type: string }
+        "202":
+          description: (CM-A) Accepted; the WITHDRAWN event is signed and the directive follows. (CM-B) Forwarded and accepted by CM-A, with CM-B's relay attestation for the WITHDRAWAL_REQUEST hop (RLY-004).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status]
+                properties:
+                  status: { enum: [ACCEPTED, PENDING] }
+                  event_jws: { type: string }
+                  relay_attestation_jws: { type: string }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "502":
+          description: CM-B could not deliver to CM-A after its retries. The body is a signed failure statement (RLY-005). The fiduciary stays stopped and escalates (WFD-005).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, relay_attestation_jws]
+                properties:
+                  status: { const: DISPATCH_FAILED }
+                  relay_attestation_jws: { type: string }
   /erasure:
     post:
       tags: [Processor]
@@ -197,6 +289,10 @@ paths:
                   description: Compact JWS (typ `dpdp-receipt+jwt`) whose payload conforms to erasure-receipt.schema.json.
                   type: string
                   pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
+                relay_attestation_jws:
+                  description: CM-B's relay attestation for the RECEIPT_RETURN hop (spec 6.5, RLY-004). Added by CM-B when it forwards the receipt to CM-A; absent on the fiduciary to CM-B call. If CM-B cannot forward, it returns a DISPATCH_FAILED statement to the fiduciary instead (RLY-005).
+                  type: string
+                  pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$"
       responses:
         "204": { description: Receipt verified and recorded }
         "400": { $ref: "#/components/responses/Error" }
@@ -215,7 +311,18 @@ components:
       required: true
       description: RFC 3339 / ISO 8601 time of sending.
       schema: { type: string, format: date-time }
+    Extension:
+      name: DPDP-Extension
+      in: header
+      required: false
+      description: Names the extension pack a message belongs to, `<name>/<major>` (spec 3.4, EXT-002). Absent on every Core message. The Core operations in this file never carry it; a pack defines its own operations. A receiver that does not support the named pack answers 501 ERR_EXTENSION_UNSUPPORTED.
+      schema: { type: string, pattern: "^[a-z][a-z0-9-]{1,40}/[1-9][0-9]{0,2}$" }
   responses:
+    ExtensionUnsupported:
+      description: The message names an extension pack this service does not support (EXT-002). It was not processed.
+      content:
+        application/json:
+          schema: { $ref: ../schemas/error.schema.json }
     Error:
       description: Protocol error (closed code set)
       content:

@@ -54,10 +54,18 @@ DG16, DG19, DG20 and DG21 are decisions, not spec text, and stay in `GAPS.md` as
 ## Open points
 
 - **Where the Core seams cut.** Expiry is Core but renewal is a pack: confirm that a Core receiver treats a renewal artefact as an ordinary new PCA when it sees one without the pack.
-- **CON-003 and CON-004** are placed in `lifecycle/1` because they exist only for the live transfer. Without them, a principal moving CMs does so through the Core bundle (CON-001) and a new consent. Confirm that is acceptable for v0.1.
+- **CON-003 and CON-004** (not yet in `spec/`) are placed in `lifecycle/1` because they exist only for the live transfer. Without them, a principal moving CMs does so through the Core bundle (CON-001) and a new consent. Confirm that is acceptable for v0.1.
 - **DG10** is split between two packs (refusals and sharing). Check that REC-001 still reads sensibly when its sharing part is optional.
 - **Rule 3 notice.** Confirm with legal review that only the withdrawal link is Core.
 
 ## Follow-up in `GAPS.md`
 
 Done: `GAPS.md` protocol gaps carry a Tier column, Core first.
+
+## Decisions made while implementing the mechanism (26 Nov 2026)
+
+- **Where packs are advertised:** the directory entry only (DIR-008); the registry snapshot stays minimal.
+- **How a pack message is marked:** the `DPDP-Extension: name/major` header (EXT-002); an unsupported pack gets 501 `ERR_EXTENSION_UNSUPPORTED`, never silence.
+- **Tiers in the tooling:** a requirement belongs to a pack only if its line carries `{pack:name/N}`; the extractor fails if a Core requirement names a pack (EXT-003).
+- **Closed schemas:** additive fields are breaking for an older receiver, so a sender must not send a field newer than the peer's listed minor (EXT-004).
+- **Still open:** how a Core receiver treats a renewal artefact without `lifecycle/1` (decide with that pack).

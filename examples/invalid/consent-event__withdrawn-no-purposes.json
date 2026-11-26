@@ -3,8 +3,8 @@
   "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
   "type": "WITHDRAWN",
   "seq": 2,
-  "prev_event_sha256": "5bc7c2bf5a12f715a3762ed7e04d4d3db273f3d67d81044dc98fad7fb6e12288",
-  "pca_sha256": "2861a75296ec2f0d06770956a070a5cd1a8a81406855b14072345a4e247d09fe",
+  "prev_event_sha256": "612a14142b401782d28528e9adca75a8b47e3c1388b10e07a1eae9d58f29876d",
+  "pca_sha256": "afc248ade0885c6c9fea34de487d1c4a95ccadf602937bb0558553e08f4abf19",
   "iss": "https://nidhicm.example.in",
   "iat": 1795251600,
   "details": {}

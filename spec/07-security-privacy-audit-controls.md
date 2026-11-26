@@ -1,9 +1,27 @@
 ## 7. Security, Privacy & Audit Controls
 
-* **[SEC-001]** **Transport authentication:** All CM-to-CM and CM-to-Fiduciary API calls MUST use TLS 1.2+ with mutual authentication (mTLS). The binding of a client certificate to a registered entity (e.g. a `cm_id` in a SAN) is not yet specified and is to be defined in a later revision. RFC 8705 covers OAuth certificate-bound tokens and is relevant only if OAuth is adopted.
+### 7.1 Trust model (informative)
+*This subsection creates no requirements.* The protocol assumes that:
+* `CM-A` is trusted to issue correct events for its principals, but not to be unable to show different parties different histories (see 7.3).
+* `CM-B` is trusted to relay and to attest, but not to relay faithfully: it may drop or delay an item, so the protocol makes a failure leave evidence (RLY-005) and does not rely on `CM-B` for consent state.
+* A Data Fiduciary and its Data Processors are trusted to stop processing and erase on a valid directive, but not to report truthfully: receipts and acknowledgements are signed evidence of what they claim, not proof that data was deleted.
+* The registry operator is trusted to publish a correct, signed, short-lived snapshot, and status is rechecked at request time, so a stale snapshot is bounded (DIR-002).
+* A network attacker is trusted with nothing: transport is mutually authenticated and every artefact is signed.
+* Principal authentication at a Consent Manager or at a fiduciary is each party's own process and is outside the protocol.
+
+### 7.2 Controls
+* **[SEC-001]** **Transport authentication:** All CM-to-CM and CM-to-Fiduciary API calls MUST use TLS 1.2+ with mutual authentication (mTLS). The binding of a Consent Manager's certificate to its registry entry is SEC-006. RFC 8705 covers OAuth certificate-bound tokens and is relevant only if OAuth is adopted.
 * **[SEC-002]** **Replay Protection:** Every request MUST include `X-Request-ID` (UUIDv4) and `X-Timestamp` (ISO 8601) headers. Receivers MUST reject duplicate request IDs within a 15-minute window (`ERR_REPLAY_DETECTED`).
 * **[SEC-003]** **Handle Anti-Enumeration:** Directory and consent initiation endpoints MUST NOT leak whether a specific `handle` exists prior to authenticated Data Principal consent challenge.
-* **Key Rollover:** See Section 4.3, item 6.
+* **[SEC-004]** **Key compromise.** A Consent Manager that suspects a signing key is compromised MUST stop signing with it, MUST publish it in its JWKS with `dpdp_status` `compromised` and `compromised_since` (`jwks.schema.json`), MUST NOT remove the entry, and MUST re-issue affected artefacts under a new key (SIG-005). A verifier MUST reject a signature made with a compromised key, except for an artefact whose SHA-256 is bound by a relay attestation (RLY-002) signed under a key that is not compromised, with `received_from_origin_at` earlier than `compromised_since`. The artefact's own `iat` is not evidence, because the holder of a stolen key chooses it. A verifier learns of a compromise at its next JWKS fetch, which SIG-005 bounds at one hour.
+* **[SEC-005]** **Relay minimisation.** A Consent Manager acting as `CM-B` learns the handle in a consent request, because it must resolve it (DIR-001). It MUST NOT retain the handle, or the body of any request, response or artefact, once the request is delivered or has expired. After that it MAY keep only the `request_id`, `artefact_id` and `erasure_request_id`, the identifiers of the fiduciary and of `CM-A`, the SHA-256 of each relayed item, its own timestamps and the attestations it signed. It MUST NOT log personal data (BLD-002).
+* **[SEC-006]** **Certificate binding.** A Consent Manager's TLS certificates (client and server) MUST carry exactly one subject alternative name URI of the form `urn:dpdp:cm:<cm_id>`, where `<cm_id>` is its registry identifier. A receiving Consent Manager MUST (a) reject a peer whose certificate carries none, or more than one, such URI, and (b) reject it unless a verified registry snapshot (DIR-006) lists that `cm_id` as `ACTIVE` (`ERR_CM_NOT_REGISTERED`). Where the message carries an artefact signed by the sender itself (a `WITHDRAWN` event from `CM-A`, a relay attestation from `CM-B`), the receiver MUST also reject it unless the host of that artefact's `iss` equals the `domain` of the matched registry entry (`ERR_INVALID_JWS_SIGNATURE`). The namespaces `urn:dpdp:fid:` and `urn:dpdp:proc:` are reserved for Data Fiduciaries and Data Processors, whose channels are established by the contract between the parties (FAN-004), not by the registry.
+* **Key rollover:** See Section 4.3, item 6 (SIG-005) and SEC-004.
 
----
-
+### 7.3 What the protocol does not do (informative)
+*This subsection creates no requirements.*
+* **Equivocation is not detected.** A hash chain proves order within one view of a history, not that every party sees the same view. A Consent Manager could show one fiduciary a chain that contains a grant and another a chain that omits a later withdrawal. Version 0.1 does not detect this. The optional `chain_head` field (EVT-002) is reserved so that later revisions can compare heads or add checkpoints. Two things reduce the risk, and neither detects it alone: a principal can export her own chain as an offline-verifiable bundle (CON-001), and an auditor can request chains from a Consent Manager and from the fiduciaries and compare them. Whether and how that is done is a matter for the Board and the parties, not for this wire protocol.
+* **Metadata remains visible.** The protocol keeps personal data content out of the control plane, but `CM-A` knows which fiduciaries and purposes a principal deals with and when, and `CM-B` sees the handle while it resolves a request (limited by SEC-005) and the timing of every item it relays.
+* **Statutory deadlines and commercial service levels** are out of scope. Timestamps are each party's own clock and prove ordering, not punctuality.
+* **Denial of service by volume** is handled in deployment, not by the wire specification.
+* **The security of each party's own systems and portals**, and the legal effect of any record, are outside the protocol **[LEGAL-REVIEW]**.

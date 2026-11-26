@@ -1,0 +1,14 @@
+{
+  "iss": "https://kavericm.example.in",
+  "relay_cm_id": "IN-DPB-CM-0029",
+  "hop": "ERASURE_DIRECTIVE",
+  "outcome": "DISPATCH_FAILED",
+  "erasure_request_id": "ers_req_88201a4b-331c-4d90-a112-9f0e1c2b3a4d",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "relayed_sha256": "49e55ae0f5ac07da5ec51d2c1d377571c51f55d7ce25369c2704494ccaddc99a",
+  "received_from_origin_at": "2026-11-21T14:30:01+05:30",
+  "attempts": 5,
+  "reason_code": "RECIPIENT_UNREACHABLE",
+  "last_attempt_at": "2026-11-21T14:31:01+05:30",
+  "dispatched_at": "2026-11-21T14:30:02+05:30"
+}

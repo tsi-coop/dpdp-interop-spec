@@ -32,6 +32,13 @@
     },
     "iat": {
       "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "retained_under_legal_hold": {
+      "description": "Holds the processor itself keeps (RET-002). Absent or empty means none.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/legalHold"
+      }
     }
   }
 }

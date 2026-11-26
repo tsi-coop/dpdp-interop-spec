@@ -1,0 +1,23 @@
+{
+ "kind": "cert_binding",
+ "san_uris": [
+  "urn:dpdp:cm:IN-DPB-CM-9999"
+ ],
+ "registry": [
+  {
+   "cm_id": "IN-DPB-CM-0014",
+   "domain": "nidhicm.example.in",
+   "status": "ACTIVE"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0029",
+   "domain": "kavericm.example.in",
+   "status": "ACTIVE"
+  }
+ ],
+ "artefact_iss": "https://kavericm.example.in",
+ "_description": "cm_id is not in the verified registry snapshot.",
+ "expect_fail": [
+  "SEC-006"
+ ]
+}

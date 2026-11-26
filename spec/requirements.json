@@ -1,6 +1,7 @@
 [
  {
   "id": "PRI-001",
+  "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
   "line": 14,
@@ -8,6 +9,7 @@
  },
  {
   "id": "PRI-002",
+  "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
   "line": 15,
@@ -15,6 +17,7 @@
  },
  {
   "id": "PRI-003",
+  "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
   "line": 16,
@@ -22,6 +25,7 @@
  },
  {
   "id": "PRI-004",
+  "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
   "line": 17,
@@ -29,6 +33,7 @@
  },
  {
   "id": "DIR-001",
+  "tier": "core",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 45,
@@ -36,6 +41,7 @@
  },
  {
   "id": "DIR-002",
+  "tier": "core",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 49,
@@ -43,6 +49,7 @@
  },
  {
   "id": "DIR-003",
+  "tier": "core",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 50,
@@ -50,20 +57,23 @@
  },
  {
   "id": "DIR-004",
+  "tier": "core",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 64,
-  "text": "`status` MUST be one of `ACTIVE`, `SUSPENDED`, `REVOKED`. `cm_id` values shown are illustrative. Timestamps are RFC 3339. `supported_spec_versions` lists spec versions, and the `/v1` path segment is the wire-API major version"
+  "text": "A directory entry's `status` MUST be one of `ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED`; a registry entry's `status` adds `RETIRED` (CON-005). `cm_id` values shown are illustrative. Timestamps are RFC 3339. `supported_spec_versions` lists spec versions, and the `/v1` path segment is the wire-API major version"
  },
  {
   "id": "DIR-005",
+  "tier": "core",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 65,
-  "text": "Status Enforcement:** `CM-B` MUST reject routing requests targeting any Consent Manager whose `status` is `SUSPENDED`, `REVOKED`, or absent from the trusted registry source (`ERR_CM_NOT_REGISTERED`)"
+  "text": "Status Enforcement:** `CM-B` MUST reject routing requests targeting any Consent Manager whose `status` is `SUSPENDED`, `REVOKED`, or absent from the trusted registry source (`ERR_CM_NOT_REGISTERED`). A `RETIRED` entry is handled by CON"
  },
  {
   "id": "DIR-006",
+  "tier": "core",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 67,
@@ -71,6 +81,7 @@
  },
  {
   "id": "DIR-007",
+  "tier": "core",
   "section": "3.2",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 68,
@@ -78,6 +89,7 @@
  },
  {
   "id": "BLD-001",
+  "tier": "core",
   "section": "3.3",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 72,
@@ -85,6 +97,7 @@
  },
  {
   "id": "BLD-002",
+  "tier": "core",
   "section": "3.3",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 73,
@@ -92,13 +105,79 @@
  },
  {
   "id": "BLD-003",
+  "tier": "core",
   "section": "3.3",
   "file": "03-cross-cm-interoperability-architecture.md",
   "line": 74,
   "text": "Out-of-Band Data Exchange:** Where service delivery requires transferring actual personal data (e.g., KYC attributes or booking records), that transfer MUST occur out-of-band directly between the Data Principal (or verified data source) and the Data Fiduciary over end-to-end encrypted channels"
  },
  {
+  "id": "DIR-008",
+  "tier": "core",
+  "section": "3.4",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 78,
+  "text": "A directory entry MAY list the packs the Consent Manager supports in `extensions` (`name/major`, for example `rights-grievance/1`; `common.schema.json#/$defs/extensionId`). Absent or empty means Core only. The list is read from the entry fetched under DIR-001; the registry snapshot does not carry it"
+ },
+ {
+  "id": "EXT-001",
+  "tier": "core",
+  "section": "3.4",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 79,
+  "text": "A sender MUST NOT send a message that belongs to an extension pack to a peer whose directory entry does not list that pack"
+ },
+ {
+  "id": "EXT-002",
+  "tier": "core",
+  "section": "3.4",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 80,
+  "text": "A message that belongs to a pack MUST carry the header `DPDP-Extension: <name>/<major>`. A receiver that does not support the named pack MUST answer `501` with `ERR_EXTENSION_UNSUPPORTED`, and MUST NOT process the message or drop it silently, so that a withdrawal cannot be lost. Core messages carry no such header. A Core receiver MUST treat a field it does not know in a Core message as `ERR_INVALID_REQUEST`"
+ },
+ {
+  "id": "EXT-003",
+  "tier": "core",
+  "section": "3.4",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 81,
+  "text": "Core MUST NOT depend on a pack. No Core flow, state or requirement may need a pack, and an implementation MUST be able to complete every Core flow with all packs absent"
+ },
+ {
+  "id": "EXT-004",
+  "tier": "core",
+  "section": "3.4",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 82,
+  "text": "Versions.** Core is identified by `supported_spec_versions` (`major.minor`) and the `/v<major>` path segment, and a pack by `name/major`. A minor revision of Core, or of a pack, may add optional fields and nothing else; a breaking change raises the major. Because schemas are closed, a sender MUST NOT send a field that was introduced in a later minor than the peer's `supported_spec_versions` lists. The `v0.1` in this document's title is the maturity of the draft; the Core wire version is `1.0`"
+ },
+ {
+  "id": "CON-001",
+  "tier": "core",
+  "section": "3.5",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 86,
+  "text": "A Consent Manager MUST, on the principal's request, export the principal's record in machine-readable form as one or more audit bundles (`audit-bundle.schema.json`), one per artefact. A bundle MUST verify offline, with no call to any party: it embeds a snapshot, taken at export, of the key sets of every issuer whose artefact it contains, including retired and compromised keys with their state (SEC-004)"
+ },
+ {
+  "id": "CON-002",
+  "tier": "core",
+  "section": "3.5",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 87,
+  "text": "A Consent Manager MUST keep every key that signed an artefact published at its `jwks_uri` for at least the record retention period after the key is retired (SIG-005, SIG-006). When a Consent Manager's registry `status` is `RETIRED`, the registry MUST publish its key sets at the entry's `jwks_uri` for at least that period, and a verifier MUST take the keys of a `RETIRED` Consent Manager from that URI and not from the Consent Manager's own domain"
+ },
+ {
+  "id": "CON-005",
+  "tier": "core",
+  "section": "3.5",
+  "file": "03-cross-cm-interoperability-architecture.md",
+  "line": 88,
+  "text": "A registry entry's `status` is one of `ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED`, `RETIRED`, and it MAY carry `successor_cm_id` (not on an `ACTIVE` entry) and, when `RETIRED`, MUST carry `jwks_uri` (CON-002). When routing to a Consent Manager, a peer MUST serve an `ACTIVE` or `RETIRING` entry, MUST follow `successor_cm_id` from a `RETIRED` entry to a Consent Manager that is `ACTIVE` or `RETIRING`, following at most three hops, and MUST otherwise answer `ERR_CM_NOT_REGISTERED`: a `RETIRED` entry with no successor, a hop that is `SUSPENDED`, `REVOKED` or `RETIRED`, or a loop. A `SUSPENDED` or `REVOKED` entry is never followed (DIR-005). The successor answers for the handles it holds; how a handle moves to a successor is outside Core"
+ },
+ {
   "id": "STA-001",
+  "tier": "core",
   "section": "4.1",
   "file": "04-portable-consent-artefact-pca-specificat.md",
   "line": 4,
@@ -106,6 +185,7 @@
  },
  {
   "id": "PCA-001",
+  "tier": "core",
   "section": "4.2",
   "file": "04-portable-consent-artefact-pca-specificat.md",
   "line": 21,
@@ -113,226 +193,434 @@
  },
  {
   "id": "SIG-001",
+  "tier": "core",
   "section": "4.3",
   "file": "04-portable-consent-artefact-pca-specificat.md",
-  "line": 77,
+  "line": 78,
   "text": "Algorithms.** `CM-A` MUST sign every PCA and Consent Event as a compact JWS using `EdDSA` (Ed25519) or `ES256`. `RS256`, `none` and symmetric algorithms MUST be rejected (`ERR_INVALID_JWS_SIGNATURE`)"
  },
  {
   "id": "SIG-002",
+  "tier": "core",
   "section": "4.3",
   "file": "04-portable-consent-artefact-pca-specificat.md",
-  "line": 78,
+  "line": 79,
   "text": "Key identification.** The JWS protected header MUST contain `alg`, `kid` and `typ` (`dpdp-pca+jwt` or `dpdp-event+jwt`). Verifiers MUST fetch the key from the `jwks_uri` of the directory entry for the `iss` domain, never from a URL in the token, and MUST check that `iss` equals the `consent_manager.domain` claim"
  },
  {
   "id": "SIG-003",
+  "tier": "core",
   "section": "4.3",
   "file": "04-portable-consent-artefact-pca-specificat.md",
-  "line": 79,
+  "line": 80,
   "text": "Canonicalisation.** The payload MUST be serialised with JSON Canonicalization Scheme (RFC 8785) before signing, so hashes over payloads are reproducible"
  },
  {
   "id": "SIG-004",
-  "section": "4.3",
-  "file": "04-portable-consent-artefact-pca-specificat.md",
-  "line": 81,
-  "text": "Freshness.** Verifiers MUST enforce `nbf`, `exp` and `iat`, allowing clock skew of at most 300 seconds, and MUST reject a `jti` already seen for that `iss` (`ERR_REPLAY_DETECTED`)"
- },
- {
-  "id": "SIG-005",
+  "tier": "core",
   "section": "4.3",
   "file": "04-portable-consent-artefact-pca-specificat.md",
   "line": 82,
-  "text": "Key lifecycle.** Keys MUST be published at `jwks_uri` and a retiring key MUST remain published for at least 24 hours after its replacement is in use, so in-flight tokens verify. A compromised key MUST be removed immediately and the CM MUST re-issue affected artefacts. Verifiers SHOULD NOT cache a JWKS for more than 1 hour and MUST refetch once on unknown `kid`"
+  "text": "Freshness.** Verifiers MUST enforce `nbf`, `exp` and `iat`, allowing clock skew of at most 300 seconds, and MUST reject a `jti` already seen for that `iss` (`ERR_REPLAY_DETECTED`). A **terminal** record, one whose last event is `WITHDRAWN` or `EXPIRED`, is an audit record and not a request to rely on the consent: its `exp` is evaluated at the `iat` of its last event that is not `EXPIRED`, not at the current time, so that the record of a consent that has ended stays verifiable. Any other record is evaluated at the current time"
  },
  {
-  "id": "SIG-006",
+  "id": "SIG-005",
+  "tier": "core",
   "section": "4.3",
   "file": "04-portable-consent-artefact-pca-specificat.md",
   "line": 83,
+  "text": "Key lifecycle.** Keys MUST be published at `jwks_uri` and a retiring key MUST remain published for at least 24 hours after its replacement is in use, so in-flight tokens verify. A compromised key is handled under SEC-004 (it stays listed, marked compromised) and the CM MUST re-issue affected artefacts. Verifiers SHOULD NOT cache a JWKS for more than 1 hour and MUST refetch once on unknown `kid`"
+ },
+ {
+  "id": "SIG-006",
+  "tier": "core",
+  "section": "4.3",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 84,
   "text": "Audit persistence.** `CM-A` and the Data Fiduciary MUST persist each signed PCA and Consent Event, and the referenced notice text, in a tamper-evident log for the period required by the Rules or the Board **[LEGAL-REVIEW]** (seven years assumed)"
  },
  {
   "id": "EVT-001",
+  "tier": "core",
   "section": "4.4",
   "file": "04-portable-consent-artefact-pca-specificat.md",
-  "line": 102,
+  "line": 103,
   "text": "`type` is one of `GRANTED`, `UPDATED`, `WITHDRAWN`, `EXPIRED`. `seq` starts at 1 per `artefact_id` chain and increases by 1. A verifier MUST reject an event whose `prev_event_sha256` does not match the stored previous event, or whose `seq` leaves a gap (`ERR_EVENT_CHAIN_BROKEN`). Terminal erasure states are evidenced by the Erasure Receipt, not by a Consent Event"
  },
  {
+  "id": "EVT-002",
+  "tier": "core",
+  "section": "4.4",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 105,
+  "text": "Chain head (optional).** A message that carries `chain_head` (`erasure-request.schema.json`; the grant branch of `artefact-delivery.schema.json`) states the `seq` and the SHA-256 of the compact JWS of the latest event `CM-A` has signed for the artefact when it sends. A `CM-A` that includes it MUST set it correctly. Receivers MUST accept the field and MAY ignore it. A verifier that holds the chain MUST reject a `chain_head` that does not match the event at that `seq` (`ERR_EVENT_CHAIN_BROKEN`). Version 0.1 does not compare heads across parties (see 7.3); the field is reserved so that later revisions can"
+ },
+ {
+  "id": "EXP-001",
+  "tier": "core",
+  "section": "4.4",
+  "file": "04-portable-consent-artefact-pca-specificat.md",
+  "line": 107,
+  "text": "Expiry.** `CM-A` MUST sign an `EXPIRED` event for a current artefact (one that no `UPDATED` PCA supersedes) once its `exp` has passed, and MUST NOT sign it earlier than `exp` less the Section 4.3 clock skew. It delivers the event to the Data Fiduciary through `CM-B` with `POST /dpdp/v1/consent/event` and the body `{\"event_jws\": \"<compact JWS>\"}` (`event-delivery.schema.json`, with `chain_head` as in EVT-002). `CM-B` adds its `LIFECYCLE_EVENT` attestation as `relay_attestation_jws` when it forwards (RLY-004). What the fiduciary must do is in Section"
+ },
+ {
   "id": "FLO-002",
+  "tier": "core",
   "section": "5.1",
   "file": "05-end-to-end-consent-exchange-flows.md",
-  "line": 41,
+  "line": 47,
   "text": "`CM-A` MUST copy each purpose's `purpose_code`, `description` and `data_categories`, and the `retention` terms, from the request verbatim into the PCA, and MUST NOT add, alter or drop any of them. The only per-purpose value `CM-A` sets is `granted`"
  },
  {
   "id": "FLO-003",
+  "tier": "core",
   "section": "5.1",
   "file": "05-end-to-end-consent-exchange-flows.md",
-  "line": 42,
+  "line": 48,
   "text": "`CM-A` MUST resolve `data_fiduciary.intermediary_cm_id` (DIR-007) and MUST reject the request (`ERR_INVALID_REQUEST`) if the host of `callback_url` is not that CM's `domain` or a subdomain of it. `CM-A` MUST send erasure directives (Section 6.1) to the `api_base_url` of the resolved CM, never to a URL taken from a request. If `intermediary_cm_id` is absent, the fiduciary is speaking directly to `CM-A`: `callback_url` is then on the fiduciary's own domain, and the fiduciary MUST serve the Section 6 endpoints under `https://<that host>/dpdp/v1`"
  },
  {
+  "id": "NTC-001",
+  "tier": "core",
+  "section": "5.1",
+  "file": "05-end-to-end-consent-exchange-flows.md",
+  "line": 51,
+  "text": "The Data Fiduciary MUST send the notice in the request as `notice.document`, conforming to `notice.schema.json`. The document MUST carry `withdrawal_url`, an `https` link to the fiduciary's website or app at which the principal can withdraw consent with ease comparable to giving it (Rules, rule 3(c)(i)). `notice.notice_sha256` MUST be the lowercase hex SHA-256 of the RFC 8785 serialisation of `document`, and `document.notice_id` MUST equal `notice.notice_id`"
+ },
+ {
+  "id": "NTC-002",
+  "tier": "core",
+  "section": "5.1",
+  "file": "05-end-to-end-consent-exchange-flows.md",
+  "line": 52,
+  "text": "`CM-A` MUST verify the hash and the identifier (`ERR_NOTICE_HASH_MISMATCH`), MUST present `withdrawal_url` to the principal with the notice, and MUST copy `language` and `withdrawal_url` from the document verbatim into the PCA's `notice`. It MUST keep the document for the period in SIG"
+ },
+ {
   "id": "FLO-004",
+  "tier": "core",
   "section": "5.2",
   "file": "05-end-to-end-consent-exchange-flows.md",
-  "line": 54,
+  "line": 66,
   "text": "If the Data Principal denies the request, or declines a purpose marked `required`, `CM-A` MUST NOT issue a PCA or a Consent Event. It MUST instead send `{\"request_id\": \"...\", \"denial_jws\": \"...\"}` where `denial_jws` is a compact JWS (`typ` `dpdp-denial+jwt`) signed per Section 4.3 with a payload conforming to `consent-denial.schema.json`. `CM-B` and the fiduciary MUST verify it like a PCA. The notice reveals no reason"
  },
  {
   "id": "FLO-001",
+  "tier": "core",
   "section": "5.2",
   "file": "05-end-to-end-consent-exchange-flows.md",
-  "line": 55,
+  "line": 67,
   "text": "The Data Fiduciary MUST store `artefact_id` and `opaque_subject_token` bound to its internal customer record to enable deterministic updates and erasure"
  },
  {
   "id": "ERQ-001",
+  "tier": "core",
   "section": "6.1",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
   "line": 17,
   "text": "The Data Fiduciary MUST immediately cease processing personal data tied to all withdrawn purposes"
  },
  {
+  "id": "TRG-001",
+  "tier": "core",
+  "section": "6.1",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 18,
+  "text": "Every erasure directive MUST carry a `trigger`, and a directive without one MUST be refused (`ERR_INVALID_REQUEST`). Core defines the directive trigger `WITHDRAWAL`, which only `CM-A` issues. Core also defines the receipt trigger `EXPIRY`, which no directive carries: after expiry the fiduciary raises erasure itself (EXP-003). The receipt MUST carry the same `trigger` as the directive it answers"
+ },
+ {
   "id": "HLD-001",
+  "tier": "core",
   "section": "6.2",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 21,
+  "line": 22,
   "text": "The Data Fiduciary MUST purge all non-exempt personal data attributes (e.g., marketing preferences, secondary contact details, loyalty profiles) within the statutory SLA"
  },
  {
   "id": "HLD-002",
+  "tier": "core",
   "section": "6.2",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 22,
+  "line": 23,
   "text": "Exempt records MUST be isolated under an explicit `LEGAL_HOLD` tag citing the statutory provision and retention expiry date, and MUST NOT be accessed for operational or secondary processing"
  },
  {
+  "id": "RET-001",
+  "tier": "core",
+  "section": "6.2",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 26,
+  "text": "Data kept under this duty MUST be reported in the receipt's `retained_under_legal_hold` with the basis code `MIN_RETENTION_LOGS`, the `data_category` and a `retain_until` date that is not earlier than the receipt's `completed_at`. It remains subject to HLD"
+ },
+ {
+  "id": "RET-002",
+  "tier": "core",
+  "section": "6.2",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 27,
+  "text": "A Data Processor that keeps data under a statutory duty MUST report it in `retained_under_legal_hold` in its signed acknowledgement (`processor-ack.schema.json`), with the same fields. The Data Fiduciary's receipt MUST include every hold a processor reports; a verifier MUST report a processor hold that the receipt omits"
+ },
+ {
+  "id": "RET-003",
+  "tier": "core",
+  "section": "6.2",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 28,
+  "text": "The Consent Manager's own record of consents (SIG-006, seven years assumed) is separate from, and neither extends nor shortens, any retention of a fiduciary or processor. A receipt reports only what the fiduciary and its processors keep"
+ },
+ {
   "id": "FAN-001",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 25,
+  "line": 31,
   "text": "The Data Fiduciary MUST propagate the erasure directive to all downstream Data Processors (`CRM`, `Messaging Gateways`, `Analytics`) that processed data under `artefact_id`, by push (FAN-004) or by pull (FAN-006). A fiduciary MAY use either mode for each processor"
  },
  {
   "id": "FAN-002",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 26,
+  "line": 32,
   "text": "Data Processors MUST return signed deletion acknowledgements before the Data Fiduciary marks the erasure lifecycle complete. Each acknowledgement MUST be listed in the receipt's `processor_acks`"
  },
  {
   "id": "FAN-003",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 27,
+  "line": 33,
   "text": "If a processor is unreachable, the Data Fiduciary MUST retry with backoff and, after exhausting retries, MUST NOT report `COMPLETED_FULL`; it MUST report the processor as `UNCONFIRMED` in the receipt and escalate (`ERR_PROCESSOR_UNREACHABLE`). Retry limits are implementation-defined"
  },
  {
   "id": "FAN-004",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 28,
+  "line": 34,
   "text": "Push mode.** For a processor served by push, the fiduciary MUST send it `POST <processor_base>/erasure` with a body conforming to `processor-erasure-request.schema.json`, carrying the Section 7 replay-protection headers. `<processor_base>` and the processor's identity are established by the contract between fiduciary and processor, outside this protocol. On success the processor MUST respond `200` with `{\"ack_jws\": \"<compact JWS>\"}`; a temporary failure is a `5xx` and is retried per item"
  },
  {
   "id": "FAN-005",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 29,
+  "line": 35,
   "text": "The acknowledgement payload MUST conform to `processor-ack.schema.json` and be signed per Section 4.3 (`typ` `dpdp-ack+jwt`). The processor MUST publish its JWKS per RCP"
  },
  {
   "id": "FAN-006",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 30,
+  "line": 36,
   "text": "Pull mode.** As an alternative to push, a Data Fiduciary MAY offer a processor a pull queue: `GET <fiduciary_base>/processor/erasure/pending?limit=<n>[&cursor=<c>]`. The response is `{\"items\": [...], \"next_cursor\": \"...\"}` conforming to `processor-erasure-pending.schema.json`, each item conforming to `processor-erasure-request.schema.json`. An item MUST remain in the queue until its acknowledgement is accepted under FAN"
  },
  {
   "id": "FAN-007",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 31,
+  "line": 37,
   "text": "A processor using pull mode MUST acknowledge each item it has deleted with `POST <fiduciary_base>/processor/erasure/ack` and body `{\"ack_jws\": \"<compact JWS>\"}`, the acknowledgement being the one defined in FAN-005. The fiduciary MUST verify it, MUST match it to a queued item for that processor, and MUST then list it in the receipt's `processor_acks`. FAN-002 and FAN-003 apply unchanged: while any item has no accepted acknowledgement the receipt MUST NOT report `COMPLETED_FULL`, and it reports `INCOMPLETE_PROCESSOR_UNCONFIRMED` once the fiduciary stops waiting. How long the fiduciary waits is implementation-defined"
  },
  {
   "id": "FAN-008",
+  "tier": "core",
   "section": "6.3",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 32,
+  "line": 38,
   "text": "The queue MUST authenticate each processor and MUST return only items directed to that processor. Items MUST carry no personal data beyond `opaque_subject_token` (`ERR_PII_IN_PAYLOAD`). Both pull calls MUST carry the Section 7 replay-protection headers"
  },
  {
   "id": "RCP-001",
+  "tier": "core",
   "section": "6.4",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 64,
+  "line": 71,
   "text": "The receipt MUST itself be a JWS signed by the Data Fiduciary under Section 4.3 rules. Legal-hold codes and retention dates are illustrative and **[LEGAL-REVIEW]"
  },
  {
   "id": "RCP-002",
+  "tier": "core",
   "section": "6.4",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 68,
+  "line": 75,
   "text": "The receipt and every processor acknowledgement MUST carry an `iss` (an `https` URL) naming the signer. Verifiers MUST obtain the signing key from `<iss>/.well-known/jwks.json`, never from the token, and MUST check that `kid` resolves there. A Data Fiduciary and each Data Processor therefore MUST publish a JWKS at that path"
  },
  {
   "id": "RCP-003",
+  "tier": "core",
   "section": "6.4",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 70,
+  "line": 77,
   "text": "Receipt sequence.** Receipts for one `erasure_request_id` form a hash-chained sequence: `receipt_seq` starts at 1 and increases by 1, and `prev_receipt_sha256` is the SHA-256 of the previous receipt's compact JWS (`null` for 1). A receipt with `erasure_status` `INCOMPLETE_PROCESSOR_UNCONFIRMED` is non-final, and the fiduciary MAY issue a later receipt once processors are confirmed. Any other status is final, and a receipt MUST NOT follow a final one. The latest receipt in a verified chain states the current erasure status. Receivers MUST reject receipts that are out of order, leave a gap, or follow a final receipt (`ERR_EVENT_CHAIN_BROKEN`)"
  },
  {
   "id": "RLY-001",
+  "tier": "core",
   "section": "6.5",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 75,
-  "text": "For every erasure directive (Section 6.1) that `CM-B` relays to a Data Fiduciary, `CM-B` MUST, once the fiduciary has accepted it with a 2xx response, answer `CM-A`'s `POST /dpdp/v1/erasure/request` with `202` and the body `{\"status\": \"ACCEPTED\", \"relay_attestation_jws\": \"<compact JWS>\"}`. If delivery to the fiduciary fails, `CM-B` MUST return an error and MUST NOT issue an attestation"
+  "line": 82,
+  "text": "For every erasure directive (Section 6.1) that `CM-B` relays to a Data Fiduciary, `CM-B` MUST, once the fiduciary has accepted it with a 2xx response, answer `CM-A`'s `POST /dpdp/v1/erasure/request` with `202` and the body `{\"status\": \"ACCEPTED\", \"relay_attestation_jws\": \"<compact JWS>\"}`. If delivery fails after `CM-B`'s retries, `CM-B` MUST answer with the failure statement of RLY-005 and MUST NOT issue a `DISPATCHED` attestation"
  },
  {
   "id": "RLY-002",
+  "tier": "core",
   "section": "6.5",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 76,
-  "text": "The attestation payload MUST conform to `relay-attestation.schema.json` and be signed by `CM-B` under Section 4.3 (`typ` `dpdp-relay+jwt`; key from the JWKS of the `iss` domain, which MUST be `CM-B`'s domain). It MUST bind to the directive through `erasure_request_id`, `artefact_id` and `withdrawn_event_sha256` (the SHA-256 of the directive's `withdrawn_event_jws`), and `received_from_origin_at` MUST NOT be later than `dispatched_to_fiduciary_at`"
+  "line": 83,
+  "text": "The attestation payload MUST conform to `relay-attestation.schema.json` and be signed by `CM-B` under Section 4.3 (`typ` `dpdp-relay+jwt`; key from the JWKS of the `iss` domain, which MUST be `CM-B`'s domain). It MUST name its `hop` and bind to what was relayed through `relayed_sha256` (the SHA-256 of the compact JWS relayed: the PCA or denial notice for `CONSENT_DELIVERY`, the directive's `withdrawn_event_jws` for `ERASURE_DIRECTIVE`, the receipt for `RECEIPT_RETURN`, the withdrawal request for `WITHDRAWAL_REQUEST`, the event for `LIFECYCLE_EVENT`) and the identifiers the schema requires for that hop (`request_id`, with `artefact_id` for a withdrawal request; `artefact_id` alone for a lifecycle event; otherwise `erasure_request_id` and `artefact_id`). For `outcome` `DISPATCHED`, `received_from_origin_at` MUST NOT be later than `dispatched_at`. For `ERASURE_DIRECTIVE` and `WITHDRAWAL_REQUEST`, `dispatched_at` is the time the next party's 2xx acceptance was received, because those attestations are returned after delivery; for the other hops the attestation travels with the item, so it is the time `CM-B` sent it and does not evidence the recipient's acceptance"
  },
  {
   "id": "RLY-003",
+  "tier": "core",
   "section": "6.5",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
-  "line": 77,
-  "text": "`CM-A` MUST verify the attestation (RLY-002, and that `received_from_origin_at` is not earlier than the `WITHDRAWN` event's `iat` by more than the Section 4.3 clock skew) before treating the directive as delivered, and MUST retain it with the artefact's audit trail for the same period as its Consent Events. An attestation MUST NOT modify or supersede any PCA or event"
+  "line": 84,
+  "text": "The party that receives an attestation MUST verify it (RLY-002, and that `received_from_origin_at` is not earlier than the relayed item's own time by more than the Section 4.3 clock skew: the PCA's `iat`, the `WITHDRAWN` event's `iat`, or the receipt's `completed_at`) before treating the item as delivered. `CM-A` MUST retain every attestation with the artefact's audit trail for the same period as its Consent Events. An attestation MUST NOT modify or supersede any PCA, event or receipt"
+ },
+ {
+  "id": "RLY-004",
+  "tier": "core",
+  "section": "6.5",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 85,
+  "text": "`CM-B` MUST attest every hop it relays, not only the erasure directive. It returns the `WITHDRAWAL_REQUEST` attestation to the fiduciary with its `202` answer to the request (6.6). It delivers the `CONSENT_DELIVERY` attestation to the fiduciary with the decision (`relay_attestation_jws` in `artefact-delivery.schema.json`), and the `RECEIPT_RETURN` attestation to `CM-A` with the receipt (`relay_attestation_jws` beside `receipt_jws` in `POST /dpdp/v1/erasure/receipt`). A verifier that is given a set of attestations MUST report a relayed hop for which there is neither a `DISPATCHED` attestation nor a `DISPATCH_FAILED` statement"
+ },
+ {
+  "id": "RLY-005",
+  "tier": "core",
+  "section": "6.5",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 86,
+  "text": "Failed dispatch.** If `CM-B` cannot deliver an item after its retries, it MUST sign a failure statement of the same type with `outcome` `DISPATCH_FAILED`, a `reason_code` (spec 08), the number of `attempts` and `last_attempt_at`, and MUST return it to the party that sent the item. The statement MUST NOT carry `dispatched_at`. The sender treats the item as escalated, not delivered, and keeps the statement with its own record, so the failure is evidenced at both ends. A statement proves what `CM-B` says it tried; it does not prove that the recipient was unreachable"
+ },
+ {
+  "id": "WFD-001",
+  "tier": "core",
+  "section": "6.6",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 99,
+  "text": "On accepting a principal's withdrawal at its portal, the Data Fiduciary MUST stop processing the withdrawn purposes at once and MUST NOT wait for `CM-A` **[LEGAL-REVIEW]** (the ease-of-withdrawal duty). It MUST record the time as `processing_stopped_at`, which MUST NOT be later than the request's `requested_at`"
+ },
+ {
+  "id": "WFD-002",
+  "tier": "core",
+  "section": "6.6",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 100,
+  "text": "The Data Fiduciary MUST send its CM a signed withdrawal request, `POST /dpdp/v1/withdrawal/request` with the body `{\"withdrawal_request_jws\": \"<compact JWS>\"}` (`typ` `dpdp-withdrawal+jwt`, payload per `withdrawal-request.schema.json`, key from the JWKS of the `iss` per RCP-002). It MUST NOT sign a Consent Event. `CM-B` forwards the same body to `CM-A` and, once `CM-A` has accepted it, answers the fiduciary `202` with `{\"status\": \"PENDING\", \"relay_attestation_jws\": \"<compact JWS>\"}` (hop `WITHDRAWAL_REQUEST`, RLY-004). If `CM-B` cannot deliver it answers `502` with a `DISPATCH_FAILED` statement (RLY-005)"
+ },
+ {
+  "id": "WFD-003",
+  "tier": "core",
+  "section": "6.6",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 101,
+  "text": "`CM-A` MUST accept a withdrawal request only if it verifies, its `fiduciary_id` and `opaque_subject_token` equal those in the PCA, and every purpose in `withdrawn_purposes` was granted in the PCA: a request can only narrow consent, never widen it (`ERR_INVALID_REQUEST`). `CM-A` then signs the `WITHDRAWN` Consent Event itself, recording `details.initiated_via` `FIDUCIARY_PORTAL`, the request's `withdrawn_purposes` and its `requested_at`"
+ },
+ {
+  "id": "WFD-004",
+  "tier": "core",
+  "section": "6.6",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 102,
+  "text": "The erasure directive that follows is the one in 6.1, with `trigger` `WITHDRAWAL`, and is idempotent on `artefact_id` and the withdrawn purposes. The fiduciary has already stopped and treats it as confirmation. The receipt MUST report `processing_stopped_at` and `directive_received_at` and, for a withdrawal that began at the portal, `withdrawal_requested_at`"
+ },
+ {
+  "id": "WFD-005",
+  "tier": "core",
+  "section": "6.6",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 103,
+  "text": "If `CM-A` cannot be reached, `CM-B` retries and then returns the failure statement (RLY-005), and the fiduciary escalates. The fiduciary stays stopped. No receipt can exist until `CM-A` has recorded the withdrawal and issued a directive, because a receipt is keyed by the directive's `erasure_request_id`. Until then the fiduciary's evidence is its signed request, its own record of `processing_stopped_at`, and `CM-B`'s failure statement"
+ },
+ {
+  "id": "WFD-006",
+  "tier": "core",
+  "section": "6.6",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 104,
+  "text": "A withdrawal made at both ends at once produces one event. A `CM-A` that has already recorded a `WITHDRAWN` event for the artefact MUST answer a later request with `200` and the existing event, and MUST NOT sign another"
+ },
+ {
+  "id": "EXP-002",
+  "tier": "core",
+  "section": "6.7",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 111,
+  "text": "A Data Fiduciary MUST NOT process personal data under an artefact after its `exp`, whether or not it has received the `EXPIRED` event, because `exp` is in the PCA it holds. It MUST record the time it stopped (`processing_stopped_at`), which MUST NOT be later than `exp` plus the Section 4.3 clock skew. On receiving the event (EXP-001) it verifies it and treats it as confirmation"
+ },
+ {
+  "id": "EXP-003",
+  "tier": "core",
+  "section": "6.7",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 112,
+  "text": "If the fiduciary erases after expiry, it follows 6.2 to 6.4: it mints an `erasure_request_id`, fans out to its processors and signs a receipt. The receipt MUST carry `trigger` `EXPIRY` and `expired_event_sha256`, the SHA-256 of the compact JWS of `CM-A`'s `EXPIRED` event, and no `withdrawal_requested_at` or `directive_received_at`. It returns through `CM-B` to `CM-A` like any receipt (RLY-004)"
+ },
+ {
+  "id": "EXP-004",
+  "tier": "core",
+  "section": "6.7",
+  "file": "06-standardised-erasure-legal-hold-protocol.md",
+  "line": 113,
+  "text": "`CM-A` MUST accept a receipt with `trigger` `EXPIRY` for an `erasure_request_id` it did not mint only if the artefact's last event is an `EXPIRED` event it signed and `expired_event_sha256` equals the SHA-256 of that event"
  },
  {
   "id": "SEC-001",
-  "section": "7",
+  "tier": "core",
+  "section": "7.2",
   "file": "07-security-privacy-audit-controls.md",
-  "line": 3,
-  "text": "Transport authentication:** All CM-to-CM and CM-to-Fiduciary API calls MUST use TLS 1.2+ with mutual authentication (mTLS). The binding of a client certificate to a registered entity (e.g. a `cm_id` in a SAN) is not yet specified and is to be defined in a later revision. RFC 8705 covers OAuth certificate-bound tokens and is relevant only if OAuth is adopted"
+  "line": 13,
+  "text": "Transport authentication:** All CM-to-CM and CM-to-Fiduciary API calls MUST use TLS 1.2+ with mutual authentication (mTLS). The binding of a Consent Manager's certificate to its registry entry is SEC-006. RFC 8705 covers OAuth certificate-bound tokens and is relevant only if OAuth is adopted"
  },
  {
   "id": "SEC-002",
-  "section": "7",
+  "tier": "core",
+  "section": "7.2",
   "file": "07-security-privacy-audit-controls.md",
-  "line": 4,
+  "line": 14,
   "text": "Replay Protection:** Every request MUST include `X-Request-ID` (UUIDv4) and `X-Timestamp` (ISO 8601) headers. Receivers MUST reject duplicate request IDs within a 15-minute window (`ERR_REPLAY_DETECTED`)"
  },
  {
   "id": "SEC-003",
-  "section": "7",
+  "tier": "core",
+  "section": "7.2",
   "file": "07-security-privacy-audit-controls.md",
-  "line": 5,
+  "line": 15,
   "text": "Handle Anti-Enumeration:** Directory and consent initiation endpoints MUST NOT leak whether a specific `handle` exists prior to authenticated Data Principal consent challenge"
  },
  {
+  "id": "SEC-004",
+  "tier": "core",
+  "section": "7.2",
+  "file": "07-security-privacy-audit-controls.md",
+  "line": 16,
+  "text": "Key compromise.** A Consent Manager that suspects a signing key is compromised MUST stop signing with it, MUST publish it in its JWKS with `dpdp_status` `compromised` and `compromised_since` (`jwks.schema.json`), MUST NOT remove the entry, and MUST re-issue affected artefacts under a new key (SIG-005). A verifier MUST reject a signature made with a compromised key, except for an artefact whose SHA-256 is bound by a relay attestation (RLY-002) signed under a key that is not compromised, with `received_from_origin_at` earlier than `compromised_since`. The artefact's own `iat` is not evidence, because the holder of a stolen key chooses it. A verifier learns of a compromise at its next JWKS fetch, which SIG-005 bounds at one hour"
+ },
+ {
+  "id": "SEC-005",
+  "tier": "core",
+  "section": "7.2",
+  "file": "07-security-privacy-audit-controls.md",
+  "line": 17,
+  "text": "Relay minimisation.** A Consent Manager acting as `CM-B` learns the handle in a consent request, because it must resolve it (DIR-001). It MUST NOT retain the handle, or the body of any request, response or artefact, once the request is delivered or has expired. After that it MAY keep only the `request_id`, `artefact_id` and `erasure_request_id`, the identifiers of the fiduciary and of `CM-A`, the SHA-256 of each relayed item, its own timestamps and the attestations it signed. It MUST NOT log personal data (BLD-002)"
+ },
+ {
+  "id": "SEC-006",
+  "tier": "core",
+  "section": "7.2",
+  "file": "07-security-privacy-audit-controls.md",
+  "line": 18,
+  "text": "Certificate binding.** A Consent Manager's TLS certificates (client and server) MUST carry exactly one subject alternative name URI of the form `urn:dpdp:cm:<cm_id>`, where `<cm_id>` is its registry identifier. A receiving Consent Manager MUST (a) reject a peer whose certificate carries none, or more than one, such URI, and (b) reject it unless a verified registry snapshot (DIR-006) lists that `cm_id` as `ACTIVE` (`ERR_CM_NOT_REGISTERED`). Where the message carries an artefact signed by the sender itself (a `WITHDRAWN` event from `CM-A`, a relay attestation from `CM-B`), the receiver MUST also reject it unless the host of that artefact's `iss` equals the `domain` of the matched registry entry (`ERR_INVALID_JWS_SIGNATURE`). The namespaces `urn:dpdp:fid:` and `urn:dpdp:proc:` are reserved for Data Fiduciaries and Data Processors, whose channels are established by the contract between the parties (FAN-004), not by the registry"
+ },
+ {
   "id": "ENU-001",
+  "tier": "core",
   "section": "8",
   "file": "08-standardised-enumerations-error-codes.md",
-  "line": 8,
+  "line": 12,
   "text": "Common Statutory Legal Hold Codes (Informative, illustrative, all [LEGAL-REVIEW]; `IN_SARFAIS_HOSPITALITY_REG` has no known basis and MUST be verified or removed):"
  }
 ]

@@ -36,11 +36,59 @@
           "status": {
             "enum": [
               "ACTIVE",
+              "RETIRING",
               "SUSPENDED",
-              "REVOKED"
+              "REVOKED",
+              "RETIRED"
             ]
+          },
+          "successor_cm_id": {
+            "description": "The CM that takes over a retiring or retired CM's principals (CON-005). Not allowed on an ACTIVE entry.",
+            "$ref": "common.schema.json#/$defs/cmId"
+          },
+          "jwks_uri": {
+            "description": "Registry-hosted copy of the CM's key sets (CON-002). Required when status is RETIRED, because the CM may no longer serve its own.",
+            "$ref": "common.schema.json#/$defs/httpsUrl"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "RETIRED"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "required": [
+                "jwks_uri"
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ACTIVE"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "successor_cm_id"
+                ]
+              }
+            }
+          }
+        ]
       }
     }
   }

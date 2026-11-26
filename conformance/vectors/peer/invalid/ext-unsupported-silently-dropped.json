@@ -1,0 +1,10 @@
+{
+ "kind": "extension_use",
+ "header": "rights-grievance/1",
+ "receiver_supports": [],
+ "receiver_outcome": "SILENTLY_DROPPED",
+ "_description": "A receiver that does not support the pack must answer ERR_EXTENSION_UNSUPPORTED, not drop the message.",
+ "expect_fail": [
+  "EXT-002"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "kid": "nidhi-2026-11",
+      "alg": "EdDSA",
+      "use": "sig",
+      "x": "5oqmI0Z_jDjAlgCD_K2U_AqeZlbLfMaq14rj6FOzlr0",
+      "dpdp_status": "active",
+      "compromised_since": 1790000000
+    }
+  ]
+}

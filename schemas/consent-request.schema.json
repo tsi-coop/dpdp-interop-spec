@@ -28,7 +28,8 @@
       "additionalProperties": false,
       "required": [
         "notice_id",
-        "notice_sha256"
+        "notice_sha256",
+        "document"
       ],
       "properties": {
         "notice_id": {
@@ -37,7 +38,11 @@
           "maxLength": 128
         },
         "notice_sha256": {
+          "description": "Lowercase hex SHA-256 of the RFC 8785 serialisation of document (NTC-001).",
           "$ref": "common.schema.json#/$defs/sha256Hex"
+        },
+        "document": {
+          "$ref": "notice.schema.json"
         }
       }
     },

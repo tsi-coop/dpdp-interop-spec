@@ -1,0 +1,10 @@
+{
+  "iss": "https://kavericm.example.in",
+  "relay_cm_id": "IN-DPB-CM-0029",
+  "hop": "WITHDRAWAL_REQUEST",
+  "outcome": "DISPATCHED",
+  "request_id": "wdr_5b0f1c2d-3e4a-4b5c-8d6e-7f8091a2b3c4",
+  "relayed_sha256": "09d498f8813e743feb98449010a59cefab6db824cf9005dd8fb3f79ab641a6fd",
+  "received_from_origin_at": "2026-11-21T14:29:56+05:30",
+  "dispatched_at": "2026-11-21T14:29:58+05:30"
+}

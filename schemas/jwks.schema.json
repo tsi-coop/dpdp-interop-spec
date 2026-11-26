@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/jwks.schema.json",
+  "title": "JWKS served at jwks_uri (spec 4.3, SEC-004). Standard JWK members plus the key state.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keys"
+  ],
+  "properties": {
+    "keys": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "kty",
+          "kid",
+          "alg",
+          "use"
+        ],
+        "properties": {
+          "kty": {
+            "enum": [
+              "OKP",
+              "EC"
+            ]
+          },
+          "kid": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "alg": {
+            "enum": [
+              "EdDSA",
+              "ES256"
+            ]
+          },
+          "use": {
+            "const": "sig"
+          },
+          "crv": {
+            "enum": [
+              "Ed25519",
+              "P-256"
+            ]
+          },
+          "x": {
+            "type": "string"
+          },
+          "y": {
+            "type": "string"
+          },
+          "dpdp_status": {
+            "description": "Key state (SEC-004). Absent means active. A retiring key is replaced but still verifies. A compromised key MUST stay listed so that verifiers learn of the compromise, and carries compromised_since.",
+            "enum": [
+              "active",
+              "retiring",
+              "compromised"
+            ]
+          },
+          "compromised_since": {
+            "description": "NumericDate of the earliest moment the CM believes the key was no longer under its sole control. Conservative: choose early.",
+            "$ref": "common.schema.json#/$defs/numericDate"
+          }
+        },
+        "if": {
+          "properties": {
+            "dpdp_status": {
+              "const": "compromised"
+            }
+          },
+          "required": [
+            "dpdp_status"
+          ]
+        },
+        "then": {
+          "required": [
+            "compromised_since"
+          ]
+        },
+        "else": {
+          "not": {
+            "required": [
+              "compromised_since"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

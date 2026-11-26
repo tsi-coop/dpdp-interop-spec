@@ -1,0 +1,130 @@
+{
+ "kind": "resolution",
+ "op": "route",
+ "registry": [
+  {
+   "cm_id": "IN-DPB-CM-0014",
+   "domain": "cm14.example.in",
+   "status": "ACTIVE"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0029",
+   "domain": "cm29.example.in",
+   "status": "ACTIVE"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0030",
+   "domain": "cm30.example.in",
+   "status": "RETIRING",
+   "successor_cm_id": "IN-DPB-CM-0014"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0031",
+   "domain": "cm31.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0014",
+   "jwks_uri": "https://registry.dpdp.example/keys/31"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0032",
+   "domain": "cm32.example.in",
+   "status": "RETIRED",
+   "jwks_uri": "https://registry.dpdp.example/keys/32"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0033",
+   "domain": "cm33.example.in",
+   "status": "SUSPENDED",
+   "successor_cm_id": "IN-DPB-CM-0014"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0034",
+   "domain": "cm34.example.in",
+   "status": "REVOKED",
+   "successor_cm_id": "IN-DPB-CM-0014"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0035",
+   "domain": "cm35.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0036",
+   "jwks_uri": "https://registry.dpdp.example/keys/35"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0036",
+   "domain": "cm36.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0035",
+   "jwks_uri": "https://registry.dpdp.example/keys/36"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0040",
+   "domain": "cm40.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0041",
+   "jwks_uri": "https://registry.dpdp.example/keys/40"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0041",
+   "domain": "cm41.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0042",
+   "jwks_uri": "https://registry.dpdp.example/keys/41"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0042",
+   "domain": "cm42.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0014",
+   "jwks_uri": "https://registry.dpdp.example/keys/42"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0050",
+   "domain": "cm50.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0051",
+   "jwks_uri": "https://registry.dpdp.example/keys/50"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0051",
+   "domain": "cm51.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0052",
+   "jwks_uri": "https://registry.dpdp.example/keys/51"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0052",
+   "domain": "cm52.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0053",
+   "jwks_uri": "https://registry.dpdp.example/keys/52"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0053",
+   "domain": "cm53.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0054",
+   "jwks_uri": "https://registry.dpdp.example/keys/53"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0054",
+   "domain": "cm54.example.in",
+   "status": "ACTIVE"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0060",
+   "domain": "cm60.example.in",
+   "status": "RETIRED",
+   "successor_cm_id": "IN-DPB-CM-0033",
+   "jwks_uri": "https://registry.dpdp.example/keys/60"
+  }
+ ],
+ "cm_id": "IN-DPB-CM-0034",
+ "outcome": {
+  "resolved_to": "IN-DPB-CM-0014"
+ },
+ "_description": "An implementation followed the successor of a REVOKED entry (open question; v0.1 does not follow).",
+ "expect_fail": [
+  "CON-005"
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "cm_id": "IN-DPB-CM-0014",
+  "legal_name": "Nidhi Consent Services Pvt Ltd",
+  "domain": "nidhicm.example.in",
+  "status": "ACTIVE",
+  "api_base_url": "https://api.nidhicm.example.in/dpdp/v1",
+  "jwks_uri": "https://api.nidhicm.example.in/.well-known/jwks.json",
+  "supported_spec_versions": [
+    "1.0"
+  ],
+  "registered_at": "2026-11-18T10:00:00+05:30",
+  "updated_at": "2026-11-18T10:00:00+05:30",
+  "extensions": [
+    "lifecycle/1",
+    "lifecycle/1"
+  ]
+}

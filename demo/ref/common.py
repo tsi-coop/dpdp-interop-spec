@@ -76,14 +76,22 @@ def registry_entries():
     return pl["entries"]
 
 def resolve_cm(domain=None, cm_id=None):
-    """DIR-001/002/005/007: registry status, then the CM's own directory entry (by domain or by cm_id)."""
-    reg = next((e for e in registry_entries() if (e["domain"] == domain if domain else e["cm_id"] == cm_id)), None)
-    if not reg or reg["status"] != "ACTIVE": raise ApiError(403, "ERR_CM_NOT_REGISTERED", "consent manager not registered or not active")
+    """DIR-001/002/005/007 and CON-005: registry status, then the CM's own directory entry (by domain or by cm_id).
+    A RETIRED entry routes to its successor (at most three hops); SUSPENDED and REVOKED are never followed."""
+    entries = registry_entries()
+    reg = next((e for e in entries if (e["domain"] == domain if domain else e["cm_id"] == cm_id)), None)
+    seen, follows = set(), 0
+    while reg and reg["status"] == "RETIRED":
+        nxt = reg.get("successor_cm_id")
+        if not nxt or follows == 3 or reg["cm_id"] in seen: reg = None; break
+        seen.add(reg["cm_id"]); follows += 1
+        reg = next((e for e in entries if e["cm_id"] == nxt), None)
+    if not reg or reg["status"] not in ("ACTIVE", "RETIRING"): raise ApiError(403, "ERR_CM_NOT_REGISTERED", "consent manager not registered or not active")
     domain = reg["domain"]
     try: st, entry = call("GET", f"https://{domain}/.well-known/dpdp-cm")
     except ConnectionError: raise ApiError(403, "ERR_CM_NOT_REGISTERED", "directory entry unreachable")
     ok = st == 200 and isinstance(entry, dict) and not V.schema_errors("cm-directory-entry", entry) \
-        and entry["domain"] == domain and entry["cm_id"] == reg["cm_id"] and entry["status"] == "ACTIVE" \
+        and entry["domain"] == domain and entry["cm_id"] == reg["cm_id"] and entry["status"] in ("ACTIVE", "RETIRING") \
         and all(urlparse(entry[k]).hostname == domain or (urlparse(entry[k]).hostname or "").endswith("." + domain) for k in ("api_base_url", "jwks_uri"))
     if not ok: raise ApiError(403, "ERR_CM_NOT_REGISTERED", "directory entry invalid or inconsistent with registry")
     st, jwks = call("GET", entry["jwks_uri"])
@@ -122,6 +130,7 @@ def validate_body(schema, body):
 class App:
     def __init__(self, name, port):
         self.name, self.port, self.routes, self.seen, self.log, self.lock = name, port, {}, {}, [], threading.Lock()
+        self.extensions = []   # extension packs supported (DIR-008); the demo implements Core only
     def route(self, method, path):
         def deco(fn): self.routes[(method, path)] = fn; return fn
         return deco
@@ -136,6 +145,9 @@ class App:
                 try:
                     fn = app.routes.get((method, u.path))
                     if not fn: raise ApiError(404, "ERR_INVALID_REQUEST", "no such endpoint")
+                    ext = self.headers.get("DPDP-Extension")   # EXT-002: the demo supports Core only, so any pack header is refused, never ignored
+                    if ext and not re.fullmatch(r"[a-z][a-z0-9-]{1,40}/[1-9][0-9]{0,2}", ext): raise ApiError(400, "ERR_INVALID_REQUEST", "malformed DPDP-Extension header")
+                    if ext and ext not in app.extensions: raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", f"{ext} is not supported by this service")
                     if method == "POST" and (u.path.startswith("/dpdp/v1/") or u.path == "/erasure"): app.replay_check(self.headers)
                     try: body = json.loads(raw) if raw else None
                     except ValueError: raise ApiError(400, "ERR_INVALID_REQUEST", "body is not JSON")
@@ -163,7 +175,7 @@ class App:
 
 def verify_chain(pca_jws, event_jwss, jwks):
     """Full offline check via the conformance verifier; map failures to protocol error codes."""
-    r = V.verify_bundle({"jwks": jwks, "pca_jws": pca_jws, "events": event_jwss})
+    r = V.verify_bundle({"jwks": jwks, "pca_jws": pca_jws, "events": event_jwss, "exported_at": rfc3339()})
     bad = r.failed_ids()
     if "SIG-004" in bad: raise ApiError(409, "ERR_ARTEFACT_EXPIRED", "artefact outside its validity window")
     if bad & {"EVT-001", "STA-001"}: raise ApiError(409, "ERR_EVENT_CHAIN_BROKEN", "event chain invalid")

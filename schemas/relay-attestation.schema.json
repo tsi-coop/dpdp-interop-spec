@@ -1,34 +1,205 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://spec.dpdp-interop.example/schemas/relay-attestation.schema.json",
-  "title": "CM-B relay attestation payload (spec 6.5), typ dpdp-relay+jwt",
+  "title": "CM-B relay attestation or failure statement (spec 6.5), typ dpdp-relay+jwt",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "iss",
     "relay_cm_id",
-    "erasure_request_id",
-    "artefact_id",
-    "withdrawn_event_sha256",
-    "received_from_origin_at",
-    "dispatched_to_fiduciary_at"
+    "hop",
+    "outcome",
+    "relayed_sha256",
+    "received_from_origin_at"
   ],
   "properties": {
-    "iss": { "$ref": "common.schema.json#/$defs/httpsUrl" },
-    "relay_cm_id": { "$ref": "common.schema.json#/$defs/cmId" },
-    "erasure_request_id": { "$ref": "common.schema.json#/$defs/erasureRequestId" },
-    "artefact_id": { "$ref": "common.schema.json#/$defs/artefactId" },
-    "withdrawn_event_sha256": {
-      "description": "SHA-256 of the compact JWS in the directive's withdrawn_event_jws, binding the attestation to exactly the directive that was relayed.",
+    "iss": {
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "relay_cm_id": {
+      "$ref": "common.schema.json#/$defs/cmId"
+    },
+    "hop": {
+      "description": "Which relayed path this covers: the consent decision delivered to the fiduciary, the erasure directive, the receipt returned to CM-A, a fiduciary's withdrawal request forwarded to CM-A, or a lifecycle event (EXPIRED) delivered to the fiduciary.",
+      "enum": [
+        "CONSENT_DELIVERY",
+        "ERASURE_DIRECTIVE",
+        "RECEIPT_RETURN",
+        "WITHDRAWAL_REQUEST",
+        "LIFECYCLE_EVENT"
+      ]
+    },
+    "outcome": {
+      "enum": [
+        "DISPATCHED",
+        "DISPATCH_FAILED"
+      ]
+    },
+    "request_id": {
+      "description": "The consent request id (CONSENT_DELIVERY) or the withdrawal request id (WITHDRAWAL_REQUEST).",
+      "oneOf": [
+        {
+          "$ref": "common.schema.json#/$defs/requestId"
+        },
+        {
+          "$ref": "common.schema.json#/$defs/withdrawalRequestId"
+        }
+      ]
+    },
+    "erasure_request_id": {
+      "$ref": "common.schema.json#/$defs/erasureRequestId"
+    },
+    "artefact_id": {
+      "$ref": "common.schema.json#/$defs/artefactId"
+    },
+    "relayed_sha256": {
+      "description": "SHA-256 of the compact JWS that was relayed: the PCA (or denial notice) for CONSENT_DELIVERY, the directive's withdrawn_event_jws for ERASURE_DIRECTIVE, the receipt for RECEIPT_RETURN, the withdrawal request for WITHDRAWAL_REQUEST, the event for LIFECYCLE_EVENT. Binds the statement to exactly what was relayed.",
       "$ref": "common.schema.json#/$defs/sha256Hex"
     },
     "received_from_origin_at": {
-      "description": "When CM-B received the directive from CM-A, by CM-B's clock.",
+      "description": "When CM-B received the item from the party that sent it, by CM-B's clock.",
       "$ref": "common.schema.json#/$defs/timestamp"
     },
-    "dispatched_to_fiduciary_at": {
-      "description": "When CM-B completed delivery, i.e. received the fiduciary's 2xx acceptance, by CM-B's clock.",
+    "dispatched_at": {
+      "description": "DISPATCHED only. When CM-B dispatched the item to the recipient, by CM-B's clock. For ERASURE_DIRECTIVE it is the time the fiduciary's 2xx acceptance was received, because that attestation is returned after delivery. For the other hops the attestation travels with the item, so it is the time CM-B sent it.",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "attempts": {
+      "description": "DISPATCH_FAILED only. Number of delivery attempts made.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "reason_code": {
+      "description": "DISPATCH_FAILED only.",
+      "enum": [
+        "RECIPIENT_UNREACHABLE",
+        "RECIPIENT_TIMEOUT",
+        "RECIPIENT_REJECTED"
+      ]
+    },
+    "last_attempt_at": {
+      "description": "DISPATCH_FAILED only. Time of the last attempt, by CM-B's clock.",
       "$ref": "common.schema.json#/$defs/timestamp"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "DISPATCHED"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "dispatched_at"
+        ],
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "attempts"
+              ]
+            },
+            {
+              "required": [
+                "reason_code"
+              ]
+            },
+            {
+              "required": [
+                "last_attempt_at"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "outcome": {
+            "const": "DISPATCH_FAILED"
+          }
+        },
+        "required": [
+          "outcome"
+        ]
+      },
+      "then": {
+        "required": [
+          "attempts",
+          "reason_code",
+          "last_attempt_at"
+        ],
+        "not": {
+          "required": [
+            "dispatched_at"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "hop": {
+            "const": "CONSENT_DELIVERY"
+          }
+        },
+        "required": [
+          "hop"
+        ]
+      },
+      "then": {
+        "required": [
+          "request_id"
+        ]
+      },
+      "else": {
+        "if": {
+          "properties": {
+            "hop": {
+              "const": "WITHDRAWAL_REQUEST"
+            }
+          },
+          "required": [
+            "hop"
+          ]
+        },
+        "then": {
+          "required": [
+            "request_id",
+            "artefact_id"
+          ]
+        },
+        "else": {
+          "if": {
+            "properties": {
+              "hop": {
+                "const": "LIFECYCLE_EVENT"
+              }
+            },
+            "required": [
+              "hop"
+            ]
+          },
+          "then": {
+            "required": [
+              "artefact_id"
+            ]
+          },
+          "else": {
+            "required": [
+              "erasure_request_id",
+              "artefact_id"
+            ]
+          }
+        }
+      }
+    }
+  ]
 }

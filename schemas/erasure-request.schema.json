@@ -4,18 +4,43 @@
   "title": "Withdrawal & erasure directive (spec 6.1)",
   "type": "object",
   "additionalProperties": false,
-  "required": ["erasure_request_id", "artefact_id", "opaque_subject_token", "trigger", "withdrawn_purposes", "withdrawn_event_jws"],
+  "required": [
+    "erasure_request_id",
+    "artefact_id",
+    "opaque_subject_token",
+    "trigger",
+    "withdrawn_purposes",
+    "withdrawn_event_jws"
+  ],
   "properties": {
-    "erasure_request_id": { "$ref": "common.schema.json#/$defs/erasureRequestId" },
-    "artefact_id": { "$ref": "common.schema.json#/$defs/artefactId" },
-    "opaque_subject_token": { "$ref": "common.schema.json#/$defs/opaqueSubjectToken" },
-    "trigger": { "enum": ["PRINCIPAL_WITHDRAWAL", "PRINCIPAL_ERASURE_REQUEST", "CONSENT_EXPIRY"] },
+    "erasure_request_id": {
+      "$ref": "common.schema.json#/$defs/erasureRequestId"
+    },
+    "artefact_id": {
+      "$ref": "common.schema.json#/$defs/artefactId"
+    },
+    "opaque_subject_token": {
+      "$ref": "common.schema.json#/$defs/opaqueSubjectToken"
+    },
+    "trigger": {
+      "description": "Why erasure is directed (TRG-001). Core defines WITHDRAWAL; EXPIRY is added with the expiry flow, and PURPOSE_SERVED and PRINCIPAL_ERASURE_REQUEST belong to extension packs (spec 08).",
+      "enum": [
+        "WITHDRAWAL"
+      ]
+    },
     "withdrawn_purposes": {
       "type": "array",
       "minItems": 1,
       "uniqueItems": true,
-      "items": { "$ref": "common.schema.json#/$defs/code" }
+      "items": {
+        "$ref": "common.schema.json#/$defs/code"
+      }
     },
-    "withdrawn_event_jws": { "$ref": "common.schema.json#/$defs/jwsCompact" }
+    "withdrawn_event_jws": {
+      "$ref": "common.schema.json#/$defs/jwsCompact"
+    },
+    "chain_head": {
+      "$ref": "common.schema.json#/$defs/chainHead"
+    }
   }
 }

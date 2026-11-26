@@ -1,6 +1,6 @@
 # Threat model (v0.1, Core)
 
-> **Status: first draft, for review.** Covers the Core defined in [`CORE-EXTENSION-SPLIT.md`](CORE-EXTENSION-SPLIT.md). Written before schemas are frozen so that requirements follow from it. Requirement ids marked **(proposed)** do not exist yet; others are from the system design. This is an engineering analysis, not a certification, and it has had no external review.
+> **Status: first draft, for review. Requirements in section 7 are now in spec 07 and the vectors (26 Nov 2026), except where marked open.** Covers the Core defined in [`CORE-EXTENSION-SPLIT.md`](CORE-EXTENSION-SPLIT.md). Written before schemas are frozen so that requirements follow from it. Requirement ids SEC-004 to SEC-006 and EVT-002 are now in the spec; the rest are as noted. This is an engineering analysis, not a certification, and it has had no external review.
 
 ## 1. Scope and method
 
@@ -37,7 +37,7 @@ Honest-but-curious and actively malicious variants of CM and fiduciary are both 
 
 | Id | Threat | Example | Control | Status |
 |---|---|---|---|---|
-| T1 | **Spoofing** a registered party | An attacker presents itself as a registered CM or fiduciary | Mutual TLS; the client certificate is bound to a registry entry (SEC-001, binding **(proposed)** SEC-001a below); JWS signatures verified against registry keys; status honoured at request time | Binding to specify |
+| T1 | **Spoofing** a registered party | An attacker presents itself as a registered CM or fiduciary | Mutual TLS; the client certificate is bound to a registry entry (SEC-001, binding **(proposed)** SEC-006 below); JWS signatures verified against registry keys; status honoured at request time | Binding to specify |
 | T2 | **Tampering** with a consent record | Edited event or PCA | JWS (EdDSA, ES256; RS256 refused); canonical payload; hash chain with `seq` and `prev_event_sha256` | In place |
 | T3 | **Equivocation** | A CM shows fiduciary A a chain with the grant and fiduciary B a chain without the withdrawal, or forks the chain | v0.1: **accepted residual risk** with a reserved slot. See section 5 | Reduced, not closed |
 | T4 | **Suppression** of a relay | CM-B receives a withdrawal or directive and never dispatches it | Relay attestation on every hop with received and dispatched times (RLY-004); signed `DISPATCH_FAILED` statement after retries, status `ESCALATED` (RLY-005); fiduciary stays stopped while CM-A's record is pending (WFD-005) | In design |
@@ -49,7 +49,7 @@ Honest-but-curious and actively malicious variants of CM and fiduciary are both 
 | T10 | **Registry compromise or lag** | An injected entry; a suspended CM still accepted | Signed, short-lived snapshot; status rechecked at request time; revoked and suspended tested (B10); governance of admission and revocation (REVISIT R7) | Partly open (governance) |
 | T11 | **Role elevation** | A CM node acts as a fiduciary; a PCA carries lifecycle status | Role lock from the registry (ROL); PCA carries no lifecycle status (`pca-has-lifecycle-status` vector) | In place / in design |
 | T12 | **Cross-party withdrawal abuse** | A fiduciary widens a consent, or withdraws another fiduciary's consent | Accepted only from the fiduciary named in the artefact and only to narrow (WFD-003) | In design |
-| T13 | **CM exit** | A CM disappears; keys, handles and chains break | Offline-verifiable bundle (CON-001); retired-key retention (CON-002); registry `status` and `successor_cm_id` (CON-005) | In design |
+| T13 | **CM exit** | A CM disappears; keys, handles and chains break | Offline-verifiable bundle (CON-001); retired-key retention (CON-002); registry `status` and `successor_cm_id` (CON-005) | In spec 3.5, vectors and demo; registry hosting untested |
 
 ## 5. Equivocation in v0.1
 
@@ -67,27 +67,27 @@ Equivocation is not prevented by hash chains alone: a chain proves order within 
 | Party | Learns | Accepted? | Minimisation |
 |---|---|---|---|
 | CM-A | Principal identity, handle, which fiduciaries and purposes, timing of grants, withdrawals and erasure | Yes: it is the principal's CM and a fiduciary for those records **[LEGAL-REVIEW]** | No data content; records only as needed |
-| CM-B | The fiduciary's identity, artefact ids, purposes, timing; **not** the principal's identity if only the handle's alias reaches it | Yes, for relaying | Confirm what identifier CM-B needs; keep it to the opaque `artefact_id` and a `subject_token` where possible **(open)** |
+| CM-B | The fiduciary's identity and the principal's **handle** while it resolves a consent request (DIR-001); afterwards artefact ids, purposes and timing | Yes, for relaying | SEC-005: drop the handle and bodies once the request is delivered or expired. Checked only indirectly in the demo (no PII in logs, no consent state at CM-B) |
 | Fiduciary | The handle as presented at consent; its own data | Yes | The data leg uses an opaque `subject_ref`, never the handle |
 | Processor | Opaque references and the directive | Yes | No handle, no principal identity |
 | Registry | Public entries only; sees snapshot fetches | Yes | Registry is never in the message path |
 | Network observer | Endpoints and timing, if TLS is not used | No | Mutual TLS everywhere (SEC-001) |
 
-**Open:** timing and volume metadata at CM-B and CM-A cannot be removed by the protocol. A minimisation list (fields each party must not log or retain) is to be added to the spec's security section.
+**Open:** timing and volume metadata at CM-B and CM-A cannot be removed by the protocol. SEC-005 limits what CM-B retains.
 
 ## 7. Requirements that follow from this model
 
 | New or changed | What | From |
 |---|---|---|
-| **SEC-001a (proposed)** | Certificate binding: the client certificate carries the entity's registry id in a SAN URI (for example `urn:dpdp:cm:<cm_id>`, or `urn:dpdp:fid:<fid_id>`). The receiver MUST match it to a registry-active entry of the claimed role, and MUST match the JWS `iss` of any signed message to the same entry | T1 |
-| **SEC-004 (proposed)** | Revocation: a CM that suspects key compromise MUST publish the key as `compromised` with a date through the registry; artefacts signed before that date stay valid, artefacts after it are rejected. Receivers re-fetch the snapshot at a defined interval | T9 |
-| **EVT-xxx (proposed)** | Optional `chain_head` on named artefacts; receivers accept and may ignore | T3 |
-| **SEC-005 (proposed)** | Minimisation list: fields a CM-B and a relay MUST NOT retain beyond the relay record | T7 |
+| **SEC-006** | Certificate binding: the client certificate carries the entity's registry id in a SAN URI (for example `urn:dpdp:cm:<cm_id>`, or `urn:dpdp:fid:<fid_id>`). The receiver MUST match it to a registry-active entry of the claimed role, and MUST match the JWS `iss` of any signed message to the same entry | T1 |
+| **SEC-004** | Revocation: a CM that suspects key compromise MUST publish the key in its JWKS as `compromised` with `compromised_since`. An artefact signed by it is accepted only if a relay attestation under another key places it before that time (an `iat` is chosen by whoever holds the key). Verifiers learn at their next JWKS fetch (at most one hour, SIG-005) | T9 |
+| **EVT-002** | Optional `chain_head` on named artefacts; receivers accept and may ignore | T3 |
+| **SEC-005** | Relay minimisation: what CM-B may retain after delivery | T7 |
 | Confirm RLY-005 | The failed-dispatch statement is a Core requirement, with a vector | T4 |
 | Equivocation note | A security-section paragraph stating section 5 | T3 |
 
 ## 8. Review needed
 
-- Confirm the SAN URI form for SEC-001a against what DX Node and common mTLS stacks can issue and verify.
+- Confirm the SAN URI form for SEC-006 against what DX Node and common mTLS stacks can issue and verify.
 - A second reader with security experience should challenge section 3 (trust assumptions) and the severity of T3, T7 and T10.
-- The privacy table assumes the handle's alias does not reach CM-B; confirm against the flow in spec 05 and the system design.
+- The privacy table now records that CM-B sees the handle during resolution (an earlier draft assumed otherwise); check that SEC-005 retention is testable.

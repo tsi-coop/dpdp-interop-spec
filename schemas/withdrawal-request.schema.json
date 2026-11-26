@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/withdrawal-request.schema.json",
+  "title": "Withdrawal request from a Data Fiduciary (spec 6.6, WFD-002), typ dpdp-withdrawal+jwt. Signed by the fiduciary; it is not a consent event.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "request_id",
+    "iss",
+    "fiduciary_id",
+    "artefact_id",
+    "opaque_subject_token",
+    "withdrawn_purposes",
+    "requested_at",
+    "initiated_via",
+    "iat"
+  ],
+  "properties": {
+    "request_id": {
+      "$ref": "common.schema.json#/$defs/withdrawalRequestId"
+    },
+    "iss": {
+      "description": "The fiduciary. Its key is read from <iss>/.well-known/jwks.json (RCP-002).",
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    },
+    "fiduciary_id": {
+      "description": "Must equal data_fiduciary.fiduciary_id of the artefact (WFD-003).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "artefact_id": {
+      "$ref": "common.schema.json#/$defs/artefactId"
+    },
+    "opaque_subject_token": {
+      "$ref": "common.schema.json#/$defs/opaqueSubjectToken"
+    },
+    "withdrawn_purposes": {
+      "description": "Purposes the principal withdrew. Each must be granted in the artefact: a request can only narrow consent (WFD-003).",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/code"
+      }
+    },
+    "requested_at": {
+      "description": "When the principal withdrew at the fiduciary's portal, by the fiduciary's clock. The fiduciary stopped processing no later than this (WFD-001).",
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "initiated_via": {
+      "const": "FIDUCIARY_PORTAL"
+    },
+    "iat": {
+      "$ref": "common.schema.json#/$defs/numericDate"
+    }
+  }
+}

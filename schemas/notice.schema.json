@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spec.dpdp-interop.example/schemas/notice.schema.json",
+  "title": "Notice document (spec 5.1, NTC-001). Committed to by notice_sha256 over its RFC 8785 serialisation.",
+  "description": "The notice the Data Fiduciary shows the principal (Rule 3). Core fixes only what the protocol needs: its identity, its language and the link at which the principal can withdraw. The itemised data, the purposes and the plain-language text are the fiduciary's own and are carried as further members, which this schema does not close.",
+  "type": "object",
+  "required": [
+    "notice_id",
+    "language",
+    "withdrawal_url"
+  ],
+  "properties": {
+    "notice_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+    },
+    "withdrawal_url": {
+      "description": "The communication link of the fiduciary's website or app at which the principal can withdraw consent, with ease comparable to giving it (Rules, rule 3(c)(i)). Must be an https URL.",
+      "$ref": "common.schema.json#/$defs/httpsUrl"
+    }
+  }
+}

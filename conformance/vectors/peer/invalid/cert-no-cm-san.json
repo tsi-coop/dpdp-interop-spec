@@ -1,0 +1,23 @@
+{
+ "kind": "cert_binding",
+ "san_uris": [
+  "DNS:api.kavericm.example.in"
+ ],
+ "registry": [
+  {
+   "cm_id": "IN-DPB-CM-0014",
+   "domain": "nidhicm.example.in",
+   "status": "ACTIVE"
+  },
+  {
+   "cm_id": "IN-DPB-CM-0029",
+   "domain": "kavericm.example.in",
+   "status": "ACTIVE"
+  }
+ ],
+ "artefact_iss": "https://kavericm.example.in",
+ "_description": "Certificate has no urn:dpdp:cm URI.",
+ "expect_fail": [
+  "SEC-006"
+ ]
+}

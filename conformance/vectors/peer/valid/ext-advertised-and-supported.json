@@ -1,0 +1,12 @@
+{
+ "kind": "extension_use",
+ "header": "rights-grievance/1",
+ "peer_extensions": [
+  "rights-grievance/1"
+ ],
+ "receiver_supports": [
+  "rights-grievance/1"
+ ],
+ "receiver_outcome": "ACCEPTED",
+ "_description": "Sender used a pack the peer advertises; the receiver processed it."
+}

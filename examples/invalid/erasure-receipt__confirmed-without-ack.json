@@ -5,6 +5,9 @@
   "prev_receipt_sha256": null,
   "erasure_request_id": "ers_req_88201a4b-331c-4d90-a112-9f0e1c2b3a4d",
   "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "trigger": "WITHDRAWAL",
+  "processing_stopped_at": "2026-11-21T14:30:02+05:30",
+  "directive_received_at": "2026-11-21T14:30:02+05:30",
   "erasure_status": "PARTIAL_WITH_LEGAL_HOLD",
   "completed_at": "2026-11-21T09:15:00+05:30",
   "purged_categories": [

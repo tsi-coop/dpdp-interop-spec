@@ -235,7 +235,7 @@
      "erasure_request_id",
      "artefact_id",
      "opaque_subject_token",
-     "trigger: PRINCIPAL_WITHDRAWAL",
+     "trigger: WITHDRAWAL",
      "withdrawn_purposes: the purpose codes",
      "# Kaveri CM adds a relay attestation",
      "hash of the WITHDRAWN event",

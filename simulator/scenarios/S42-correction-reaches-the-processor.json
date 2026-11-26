@@ -1,0 +1,152 @@
+{
+  "id": "S42",
+  "title": "Rights: a correction, on the data leg only",
+  "goal": "A principal corrects her email address. The new value goes from the hotel straight to its processor. The Consent Managers learn only that a correction happened.",
+  "tags": [
+    "Rights",
+    "Basics"
+  ],
+  "tier": "rights-grievance/1",
+  "requirements": [
+    "RGT-004",
+    "RGT-001",
+    "DL-003",
+    "PRI-002"
+  ],
+  "cast": {
+    "principal": "asha",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Asha has a consent and her data is at the processors",
+      "narrate": "A normal consent. The hotel stores her contact data at the CRM and SMS processors under her opaque token.",
+      "notice": "The processors know a token, not a name.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "correct",
+      "title": "She corrects her email address at the hotel's portal",
+      "narrate": "The new address is personal data, so it goes only to the hotel. The hotel sends it to the CRM and receives a signed acknowledgement.",
+      "notice": "A CORRECTION rights record is signed. It names a category (EMAIL), never a value.",
+      "do": [
+        {
+          "act": "http",
+          "as": "co",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/correct",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "fields": [
+              {
+                "field_code": "EMAIL",
+                "value": "asha.new@example.com"
+              }
+            ]
+          },
+          "label": "Hotel portal: correct the email address"
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        },
+        {
+          "act": "state",
+          "as": "sk",
+          "actor": "kaveri"
+        },
+        {
+          "act": "state",
+          "as": "crm",
+          "actor": "crm"
+        },
+        {
+          "act": "http",
+          "as": "trk",
+          "actor": "nidhi",
+          "path": "/admin/rights?alias=asha",
+          "label": "Principal's app: my requests"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the CRM acknowledged the correction with a signed acknowledgement",
+          "check": "co.body.acks['proc_crm_01'] == 'CONFIRMED'",
+          "req": [
+            "RGT-004"
+          ]
+        },
+        {
+          "msg": "the new value reached the processor",
+          "check": "'asha.new@example.com' in json.dumps(crm.data)",
+          "req": [
+            "RGT-004",
+            "DL-003"
+          ]
+        },
+        {
+          "msg": "neither Consent Manager holds the new value",
+          "check": "contains_pii([sn, sk]) == []",
+          "req": [
+            "RGT-004",
+            "PRI-002"
+          ]
+        },
+        {
+          "msg": "her tracker shows a CORRECTION request for the EMAIL category",
+          "check": "any(r['type'] == 'CORRECTION' for r in trk.body.records)",
+          "req": [
+            "RGT-001"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "The record verifies offline",
+      "narrate": "The correction is in her audit bundle as a signed record, with no value in it.",
+      "notice": "The verifier checks each rights record carries only codes, ids and times.",
+      "do": [
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "b"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the bundle verifies and the correction record holds no value",
+          "check": "v.ok and 'asha.new' not in json.dumps(b.rights_records)",
+          "req": [
+            "RGT-001",
+            "RGT-007"
+          ]
+        }
+      ]
+    }
+  ],
+  "industry": "Rights"
+}

@@ -186,6 +186,20 @@
     "records": [
       "ACADEMIC_RECORD"
     ],
+    "activities": [
+      {
+        "code": "ENROL_STUDENT",
+        "label": "Enrol the student and keep the academic record",
+        "purpose_code": "STUDENT_ENROLMENT",
+        "processor": "crm"
+      },
+      {
+        "code": "ALUMNI_NEWSLETTER",
+        "label": "Send the alumni newsletter",
+        "purpose_code": "ALUMNI_UPDATES",
+        "processor": "sms"
+      }
+    ],
     "notice_text": "Greenfield School admissions privacy notice v1 (en)"
   },
   "world": {

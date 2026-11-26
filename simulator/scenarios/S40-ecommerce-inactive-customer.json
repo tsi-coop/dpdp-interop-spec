@@ -140,6 +140,20 @@
         "TAX_GST_INVOICE"
       ]
     },
+    "activities": [
+      {
+        "code": "FULFIL_ORDER",
+        "label": "Pack and deliver the order",
+        "purpose_code": "ORDER_FULFILMENT",
+        "processor": "crm"
+      },
+      {
+        "code": "SEND_OFFERS",
+        "label": "Send personalised offers",
+        "purpose_code": "PERSONALISED_OFFERS",
+        "processor": "sms"
+      }
+    ],
     "notice_text": "Kartly customer privacy notice v1 (en)"
   },
   "world": {

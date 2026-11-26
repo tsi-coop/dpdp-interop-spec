@@ -27,7 +27,7 @@ def _(b, q):
     if ref["basis"]["type"] == "LAWFUL_BASIS":   # DL-008, extension pack lawful-basis/1: no artefact, no CM
         if "lawful-basis/1" not in app.extensions: raise ApiError(501, "ERR_EXTENSION_UNSUPPORTED", "lawful-basis/1 is not supported")
         if ref["basis"]["code"] not in LAWFUL_BASIS_CODES: raise ApiError(400, "ERR_BASIS_MISSING", "unknown lawful-basis code")
-    store[ref["subject_ref"]["id"]] = b["data"]; return 200, {"stored": True}
+    store.setdefault(ref["subject_ref"]["id"], {}).update(b["data"]); return 200, {"stored": True}
 
 behaviour = {"mode": "normal", "n": 0, "ms": 0}   # simulator: normal | flaky (fail the first n erasure calls) | slow (answer after ms) | bad_ack (corrupt the signature)
 

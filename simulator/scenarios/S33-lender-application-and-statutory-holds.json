@@ -77,9 +77,28 @@
           "act": "bundle",
           "as": "b0",
           "artefact": "${c1.aid}"
+        },
+        {
+          "act": "activity",
+          "as": "al",
+          "artefact": "${c1.aid}",
+          "activity": "LOAN_PROCESSING"
+        },
+        {
+          "act": "activity",
+          "as": "am",
+          "artefact": "${c1.aid}",
+          "activity": "PARTNER_MAILER"
         }
       ],
       "expect": [
+        {
+          "msg": "the lender may process the loan but is blocked from mailing partner offers",
+          "check": "al.outcome == 'ALLOWED' and am.outcome == 'BLOCKED'",
+          "req": [
+            "FLO-002"
+          ]
+        },
         {
           "msg": "origination granted, partner offers not",
           "check": "[(p.purpose_code, p.granted) for p in decode(b0.pca_jws).purposes] == [('LOAN_ORIGINATION', True), ('PARTNER_OFFERS', False)]",
@@ -174,6 +193,20 @@
     "records": [
       "KYC_RECORDS",
       "LOAN_ACCOUNT_BOOKS"
+    ],
+    "activities": [
+      {
+        "code": "LOAN_PROCESSING",
+        "label": "Assess the application and run KYC",
+        "purpose_code": "LOAN_ORIGINATION",
+        "processor": "crm"
+      },
+      {
+        "code": "PARTNER_MAILER",
+        "label": "Send partner lenders' offers",
+        "purpose_code": "PARTNER_OFFERS",
+        "processor": "sms"
+      }
     ],
     "notice_text": "Meridian Finance loan applicant privacy notice v1 (en)"
   },

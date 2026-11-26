@@ -26,6 +26,8 @@ def notice_for(profile):
     doc = dict(NOTICE_DOC)
     if profile and profile.get("notice_text"): doc.update(text=profile["notice_text"], notice_id=profile.get("notice_id", doc["notice_id"]))
     return {"notice_id": doc["notice_id"], "notice_sha256": hashlib.sha256(V.jcs(doc)).hexdigest(), "document": doc}
+DEFAULT_ACTIVITIES = [{"code": "CHECKIN_VERIFICATION", "label": "Verify ID and allocate a room", "purpose_code": "HOSPITALITY_CHECKIN_KYC", "processor": "crm"},
+                      {"code": "PROMOTIONAL_SMS", "label": "Send a promotional SMS", "purpose_code": "LOYALTY_MARKETING", "processor": "sms"}]
 customers, by_req, by_art, erasures, escalations = {}, {}, {}, {}, []
 shares = {}   # fiduciary-sharing/1, as source: artefact_id -> {"pca": payload, "attestations": [...]}
 RETRIES, BACKOFF = 3, 0.2
@@ -48,7 +50,10 @@ def checkin(b, q):
         cid = uid("cust")
         customers[cid] = {"name": b["name"], "email": b["email"], "phone": b["phone"], "id_ref": b["id_ref"], "loyalty": True,
                           "invoices": [{"no": "INV-1001", "amount": 8400}], "ceased": False, "subject": None, "artefact": None}
-        if (b.get("profile") or {}).get("records") is not None: customers[cid]["records"] = b["profile"]["records"]   # which statutory-hold categories this customer's records fall under
+        customers[cid]["activities"] = (b.get("profile") or {}).get("activities", DEFAULT_ACTIVITIES)   # what this fiduciary does with the data, each under one purpose
+        if (b.get("profile") or {}).get("records") is not None:
+            customers[cid]["records"] = b["profile"]["records"]
+            if "TAX_GST_INVOICE" not in b["profile"]["records"]: customers[cid]["invoices"] = []   # a hospital or school holds no hotel invoice   # which statutory-hold categories this customer's records fall under
     by_req[rid] = cid; prof = b.get("profile") or {}
     req = {"request_id": rid, "handle": b["handle"],
            "data_fiduciary": {"fiduciary_id": a.fid, "name": a.name, "intermediary_cm_id": a.cm_id},
@@ -405,6 +410,35 @@ def pull_ack(b, q):
     pid, rid = ap["processor_id"], ap["erasure_request_id"]
     if rid not in queue.get(pid, {}): raise ApiError(404, "ERR_INVALID_REQUEST", "no queued item for this processor and request")
     pull_acks[(rid, pid)] = b["ack_jws"]; queue[pid].pop(rid); return 200, {"accepted": True}
+
+def activity_state(c, act):
+    """Whether the fiduciary may run this activity right now, judged only from the consent artefact it holds (not from anything the principal said to anyone else)."""
+    if c.get("artefact") is None and c.get("subject") is None: return False, "no consent artefact has arrived"
+    if c.get("ceased"): return False, "processing has stopped: the consent was withdrawn or has expired"
+    if act["purpose_code"] not in c.get("granted", []): return False, f"the principal did not grant {act['purpose_code']}"
+    if c.get("exp") and now() >= c["exp"]: return False, "the consent has expired"
+    return True, "the purpose is granted and the consent is live"
+
+@app.route("GET", "/ops/activities")   # simulator: what the fiduciary can do under this consent, and what it did
+def activities(b, q):
+    c = customers.get(by_art.get(q.get("artefact_id", [""])[0]))
+    if not c: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    return 200, {"activities": [dict(x, **dict(zip(("permitted", "reason"), activity_state(c, x)))) for x in c.get("activities", [])], "log": c.get("activity_log", [])}
+
+@app.route("POST", "/ops/activity")   # simulator: the fiduciary tries one activity. It checks the consent it holds, then (if allowed) sends data on the data leg under that purpose
+def run_activity(b, q):
+    c = customers.get(by_art.get(b["artefact_id"]))
+    if not c: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    act = next((x for x in c.get("activities", []) if x["code"] == b["activity"]), None)
+    if not act: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown activity")
+    ok, why = activity_state(c, act); entry = {"t": rfc3339(), "activity": act["code"], "purpose": act["purpose_code"], "outcome": "ALLOWED" if ok else "BLOCKED", "reason": why}
+    if ok:
+        pid = f"proc_{act['processor']}_01"
+        st, out = call("POST", PROCS[pid] + "/store", {"dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": b["artefact_id"]}, "subject_ref": {"scheme": "CM_TOKEN", "id": c["subject"]},
+                                                                  "purpose_code": act["purpose_code"]}, "data": {"activity": act["code"]}})
+        if st >= 300: entry.update(outcome="REFUSED_BY_PROCESSOR", reason=(out or {}).get("message", "the processor refused"))
+        else: entry["reason"] += f"; data sent to {pid} under {act['purpose_code']}"
+    c.setdefault("activity_log", []).append(entry); return 200, entry
 
 @app.route("POST", "/ops/retry-erasure")
 def retry(b, q):

@@ -57,12 +57,25 @@
           "act": "state",
           "as": "sk",
           "actor": "kaveri"
+        },
+        {
+          "act": "activity",
+          "as": "ar1",
+          "artefact": "${c1.aid}",
+          "activity": "RESEARCH_EXPORT"
         }
       ],
       "expect": [
         {
           "msg": "both purposes are granted and the fiduciary is the hospital",
           "check": "[p.granted for p in decode(b0.pca_jws).purposes] == [True, True] and decode(b0.pca_jws).data_fiduciary.name == F.name",
+          "req": [
+            "FLO-002"
+          ]
+        },
+        {
+          "msg": "because she agreed to research, the hospital may add her record to the research dataset",
+          "check": "ar1.outcome == 'ALLOWED'",
           "req": [
             "FLO-002"
           ]
@@ -109,9 +122,22 @@
           "act": "verify",
           "as": "v",
           "bundle": "b"
+        },
+        {
+          "act": "activity",
+          "as": "ar2",
+          "artefact": "${c1.aid}",
+          "activity": "RESEARCH_EXPORT"
         }
       ],
       "expect": [
+        {
+          "msg": "after withdrawal the hospital is blocked from using the record for research",
+          "check": "ar2.outcome == 'BLOCKED'",
+          "req": [
+            "ERQ-001"
+          ]
+        },
         {
           "msg": "the receipt is PARTIAL_WITH_LEGAL_HOLD and names the clinical record",
           "check": "decode(b.receipts[-1]).erasure_status == 'PARTIAL_WITH_LEGAL_HOLD' and any(h.data_category == 'CLINICAL_RECORD' for h in decode(b.receipts[-1]).retained_under_legal_hold)",
@@ -166,6 +192,20 @@
     },
     "records": [
       "CLINICAL_RECORD"
+    ],
+    "activities": [
+      {
+        "code": "CLINICAL_INTAKE",
+        "label": "Register the patient and open the care record",
+        "purpose_code": "CLINICAL_TREATMENT",
+        "processor": "crm"
+      },
+      {
+        "code": "RESEARCH_EXPORT",
+        "label": "Add the record to the research dataset",
+        "purpose_code": "RESEARCH_PARTICIPATION",
+        "processor": "sms"
+      }
     ],
     "notice_text": "Sunrise Hospital patient privacy notice v1 (en)"
   },

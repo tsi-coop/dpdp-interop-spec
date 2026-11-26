@@ -43,6 +43,18 @@
           "act": "state",
           "as": "fs",
           "actor": "deccan"
+        },
+        {
+          "act": "activity",
+          "as": "ak1",
+          "artefact": "${c1.aid}",
+          "activity": "CHECKIN_VERIFICATION"
+        },
+        {
+          "act": "activity",
+          "as": "ap1",
+          "artefact": "${c1.aid}",
+          "activity": "PROMOTIONAL_SMS"
         }
       ],
       "expect": [
@@ -51,6 +63,14 @@
           "check": "[p.granted for p in decode(b1.pca_jws).purposes] == [True, False]",
           "req": [
             "FLO-002"
+          ]
+        },
+        {
+          "msg": "the hotel may verify ID and allocate a room, but is blocked from sending the promotional SMS",
+          "check": "ak1.outcome == 'ALLOWED' and ap1.outcome == 'BLOCKED' and 'did not grant' in ap1.reason",
+          "req": [
+            "FLO-002",
+            "DL-003"
           ]
         },
         {
@@ -84,6 +104,12 @@
           "act": "bundle",
           "as": "b2",
           "artefact": "${c2.aid}"
+        },
+        {
+          "act": "activity",
+          "as": "ap2",
+          "artefact": "${c2.aid}",
+          "activity": "PROMOTIONAL_SMS"
         }
       ],
       "expect": [
@@ -92,6 +118,14 @@
           "check": "[p.granted for p in decode(b2.pca_jws).purposes] == [True, True]",
           "req": [
             "FLO-002"
+          ]
+        },
+        {
+          "msg": "with marketing granted, the same promotional SMS is allowed and the data goes to the SMS processor under that purpose",
+          "check": "ap2.outcome == 'ALLOWED' and 'LOYALTY_MARKETING' in ap2.reason",
+          "req": [
+            "FLO-002",
+            "DL-003"
           ]
         },
         {

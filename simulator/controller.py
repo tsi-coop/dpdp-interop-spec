@@ -150,11 +150,40 @@ class Controller:
                         if c["ok"]: (refused if c["kind"] == "refusal" else exercised).add(q)
                         else: failed.add(q)
             for q, ok in r.verifier_ids.items(): (exercised if ok else failed).add(q)
+            refused |= r.refused_ids
         rows = []
         for q in self.requirements:
             i = q["id"]; st = "failed" if i in failed else "exercised" if i in exercised else "refused" if i in refused else "not simulated" if i in ("SEC-001", "SEC-006") else "not exercised"
             rows.append({"id": i, "tier": q["tier"], "section": q["section"], "text": re.sub(r"\*\*|`", "", q["text"]).strip()[:170], "status": st})
         return {"rows": rows, "runs": len(self.runs)}
+    STAGES = [("Signatures and keys", ("SIG", "CON")), ("Consent and notice", ("PCA", "NTC", "FLO", "REC")), ("Consent event chain", ("EVT", "STA", "EXP", "WFD", "REP", "LBS", "LCY")),
+              ("Relay attestations", ("RLY",)), ("Erasure, receipts and holds", ("RCP", "HLD", "RET", "FAN", "ERQ", "TRG")), ("Rights and sharing", ("RGT", "SHR"))]
+    def session_verify(self):
+        """Verify, from the live world, every artefact the Consent Managers hold: build its audit bundle and run the offline verifier. Nothing here is scripted."""
+        run = self.world.active
+        if run is None or not self.world.up: return {"error": "no session is running"}
+        found = {}
+        for cm in ("nidhi", "tapti"):
+            try: st, out = W.http(cm, "GET", "/admin/artefacts")
+            except Exception: continue
+            for x in (out or {}).get("artefacts", []):
+                if x["artefact_id"] not in found or x["events"] > found[x["artefact_id"]][1]: found[x["artefact_id"]] = (cm, x["events"])
+        arts = []; stages = {n: {"ok": True, "rows": 0, "failed": [], "ids": set()} for n, _ in self.STAGES}
+        for aid, (cm, _) in found.items():
+            try: bun = self.engine.bundle(run, {"artefact": aid, "cm": cm, "fiduciaries": ["deccan", "eastern"], "name": "session-" + aid})
+            except Exception as e: arts.append({"artefact_id": aid, "error": str(e)}); continue
+            r = V.verify_bundle(json.loads(json.dumps(E.plain(bun)))); fam = lambda i: i.split("-")[0]
+            for rid, ok, msg in r.rows:
+                for n, fams in self.STAGES:
+                    if fam(rid) in fams:
+                        st_ = stages[n]; st_["rows"] += 1; st_["ids"].add(rid)
+                        if not ok: st_["ok"] = False; st_["failed"].append({"artefact_id": aid, "id": rid, "msg": msg})
+            pca = E.decode(bun["pca_jws"])
+            arts.append({"artefact_id": aid, "cm": cm, "fiduciary": pca["data_fiduciary"]["name"], "events": [E.decode(e)["type"] for e in bun["events"]], "ok": not r.failed_ids(), "failed": sorted(r.failed_ids()), "rows": len(r.rows), "bundle": "session-" + aid})
+        pii = self.party()["pii_found"]; leak = {a: v for a, v in pii.items() if v and a not in ("deccan", "eastern", "crm", "sms")}
+        out = [{"name": n, "reached": stages[n]["rows"] > 0, "ok": stages[n]["ok"], "rows": stages[n]["rows"], "ids": sorted(stages[n]["ids"]), "failed": stages[n]["failed"][:8]} for n, _ in self.STAGES]
+        out.append({"name": "No personal data at the Consent Managers or registry", "reached": True, "ok": not leak, "rows": len(pii), "ids": ["PRI-002", "BLD-002"], "failed": [{"id": "PRI-002", "msg": f"personal data found at {a}"} for a in leak]})
+        return {"run": run.id, "artefacts": arts, "stages": out, "ok": all(s["ok"] for s in out if s["reached"]) and all(a.get("ok") for a in arts if "error" not in a)}
     def summary_list(self):
         return [{"id": s["id"], "title": s["title"], "goal": s.get("goal", ""), "tags": s.get("tags", []), "tier": s.get("tier", "core"), "requirements": s.get("requirements", []),
                  "steps": len(s.get("steps", [])), "cast": s.get("cast", {}), "industry": s.get("industry"), "world": s.get("world", {})} for s in self.scenarios.values()]
@@ -162,7 +191,7 @@ class Controller:
         evs = [e for e in run.trace if e["seq"] > since and e.get("kind") != "hidden"]
         for e in evs:
             if "rules" not in e: e["rules"] = self.rules_for(e); e["schema_name"] = self.schema_for(e)
-        return {"summary": run.summary(), "bundle_names": sorted(run.bundles), "steps": run.steps, "events": evs, "scenario": {k: v for k, v in run.scenario.items() if k not in ("steps", "setup")}}
+        return {"awaiting": run.awaiting, "interactive": run.interactive, "deviated": run.deviated, "summary": run.summary(), "bundle_names": sorted(run.bundles), "steps": run.steps, "events": evs, "scenario": {k: v for k, v in run.scenario.items() if k not in ("steps", "setup")}}
     def export(self, run):
         for e in run.trace:
             if "rules" not in e: e["rules"] = self.rules_for(e); e["schema_name"] = self.schema_for(e)
@@ -201,7 +230,7 @@ def make_handler(ctl):
                     if b.get("scenario") == "FREE": return self.send(200, ctl.run_view(ctl.start_freeplay()))
                     return self.send(200, ctl.run_view(ctl.start_scenario(b["scenario"], b.get("mode", "play"))))
                 if path == "/api/runs": return self.send(200, {"runs": [ctl.runs[i].summary() for i in ctl.order]})
-                mm = re.fullmatch(r"/api/runs/(\w+)(?:/(next|stop|export))?", path)
+                mm = re.fullmatch(r"/api/runs/(\w+)(?:/(next|stop|export|auto))?", path)
                 if mm:
                     run = ctl.runs.get(mm.group(1))
                     if not run: return self.send(404, {"error": "no such run"})
@@ -209,6 +238,9 @@ def make_handler(ctl):
                         with run.cv: run.allow_next += 1; run.cv.notify_all()
                         return self.send(200, run.summary())
                     if mm.group(2) == "stop": run.stop = True; return self.send(200, run.summary())
+                    if mm.group(2) == "auto":
+                        with run.cv: run.interactive = False; run.cv.notify_all()
+                        return self.send(200, run.summary())
                     if mm.group(2) == "export": return self.send(200, ctl.export(run))
                     return self.send(200, ctl.run_view(run, int(q.get("since", ["0"])[0])))
                 if path == "/api/call" and m == "POST":
@@ -217,6 +249,22 @@ def make_handler(ctl):
                 if path == "/api/jws" and m == "POST": return self.send(200, ctl.jws_view(self.body()["jws"]))
                 if path == "/api/schema/validate" and m == "POST":
                     b = self.body(); return self.send(200, {"errors": V.schema_errors(b["schema"], b["body"])})
+                if path == "/api/principal/act" and m == "POST":
+                    b = self.body(); run = ctl.runs.get(b.get("run")) or ctl.world.active; cm = b["cm"]; aw = run.awaiting if run else None
+                    if b["kind"] == "decide":
+                        body = {"request_id": b["request_id"], "grants": b.get("grants", {})}
+                        if b.get("decline"): body["deny"] = True
+                        st, out = ctl.world.call(cm, "POST", "/admin/respond", body, run=run, label="Principal's app: decide (you)")
+                        if aw and aw.get("key") == b["request_id"]:
+                            with run.cv: run.decisions[aw["key"]] = dict(out or {}, grants=b.get("grants", {})); run.cv.notify_all()
+                        return self.send(200, {"status": st, "body": out})
+                    if b["kind"] == "withdraw":
+                        st, out = ctl.world.call(cm, "POST", "/admin/withdraw", {"artefact_id": b["artefact_id"]}, run=run, label="Principal's app: withdraw consent (you)")
+                        if aw and aw.get("key") == "wd:" + b["artefact_id"]:
+                            with run.cv: run.decisions[aw["key"]] = (st, out); run.cv.notify_all()
+                        return self.send(200, {"status": st, "body": out})
+                if path == "/api/session/verify": return self.send(200, ctl.session_verify())
+                if path == "/api/session/stop" and m == "POST": ctl.world.stop(); ctl.world.active = None; return self.send(200, {"stopped": True})
                 if path == "/api/party": return self.send(200, ctl.party())
                 if path == "/api/coverage": return self.send(200, ctl.coverage())
                 if path == "/api/presets":
@@ -227,7 +275,9 @@ def make_handler(ctl):
                 if path == "/api/principal":
                     alias = q.get("alias", ["rohan"])[0]; cm = q.get("cm", ["nidhi"])[0]
                     _, inbox = W.http(cm, "GET", f"/admin/inbox?alias={alias}"); _, cons = W.http(cm, "GET", f"/admin/consents?alias={alias}")
-                    return self.send(200, {"alias": alias, "cm": cm, "handle": f"{alias}@{DOM[cm]}", "inbox": inbox["requests"], "consents": cons["consents"], "denials": cons["denials"], "person": E.PEOPLE.get(alias)})
+                    try: _, rts = W.http(cm, "GET", f"/admin/rights?alias={alias}")
+                    except Exception: rts = {"records": []}
+                    return self.send(200, {"alias": alias, "cm": cm, "handle": f"{alias}@{DOM[cm]}", "inbox": inbox["requests"], "consents": cons["consents"], "denials": cons["denials"], "rights": (rts or {}).get("records", []), "person": E.PEOPLE.get(alias)})
                 if path == "/api/verify" and m == "POST":
                     b = self.body(); run = ctl.runs.get(b.get("run")) if b.get("run") else ctl.world.active
                     bundle = b.get("bundle") or (run.bundles.get(b.get("name")) if run else None)

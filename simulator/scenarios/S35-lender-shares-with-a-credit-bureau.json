@@ -252,6 +252,20 @@
       "KYC_RECORDS",
       "LOAN_ACCOUNT_BOOKS"
     ],
+    "activities": [
+      {
+        "code": "LOAN_PROCESSING",
+        "label": "Assess the application and run KYC",
+        "purpose_code": "LOAN_ORIGINATION",
+        "processor": "crm"
+      },
+      {
+        "code": "PARTNER_MAILER",
+        "label": "Send partner lenders' offers",
+        "purpose_code": "PARTNER_OFFERS",
+        "processor": "sms"
+      }
+    ],
     "notice_text": "Meridian Finance loan applicant privacy notice v1 (en)"
   },
   "world": {

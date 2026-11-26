@@ -88,12 +88,14 @@
         {
           "act": "verify",
           "as": "vt",
-          "bundle": "${tamper_bundle(b)}"
+          "bundle": "${tamper_bundle(b)}",
+          "negative": true
         },
         {
           "act": "verify",
           "as": "vd",
-          "bundle": "${drop_event(b, 0)}"
+          "bundle": "${drop_event(b, 0)}",
+          "negative": true
         }
       ],
       "expect": [

@@ -1,0 +1,133 @@
+{
+  "id": "S43",
+  "title": "Rights: access to the record the Consent Manager keeps",
+  "goal": "A principal asks for her record. The Consent Manager exports every consent she has, with denials and rights records, and the export verifies offline. Her data itself stays with the fiduciary.",
+  "tags": [
+    "Rights",
+    "Basics"
+  ],
+  "tier": "rights-grievance/1",
+  "requirements": [
+    "RGT-005",
+    "REC-001",
+    "REC-002",
+    "CON-001"
+  ],
+  "cast": {
+    "principal": "asha",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "history",
+      "title": "Asha has one consent that ended and one that is live",
+      "narrate": "She consents, withdraws, and consents again. She also declines once.",
+      "notice": "Her history is three records: a withdrawn consent, a live one, and a signed denial.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "http",
+          "actor": "nidhi",
+          "method": "POST",
+          "path": "/admin/withdraw",
+          "body": {
+            "artefact_id": "${c1.aid}"
+          },
+          "label": "Principal's app: withdraw consent"
+        },
+        {
+          "act": "poll",
+          "actor": "nidhi",
+          "path": "/admin/bundle?artefact_id=${c1.aid}",
+          "until": "r.erasure_status",
+          "timeout": 20,
+          "quiet": true
+        },
+        {
+          "act": "checkin",
+          "as": "c2",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "checkin",
+          "as": "c3",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi",
+          "respond": {
+            "deny": true
+          }
+        }
+      ],
+      "expect": []
+    },
+    {
+      "id": "export",
+      "title": "She asks for access",
+      "narrate": "Her Consent Manager returns every artefact with its events and receipts, her signed denials, and her rights records, with the key sets needed to verify them.",
+      "notice": "This is the machine-readable copy of what the Consent Manager holds. It verifies offline.",
+      "do": [
+        {
+          "act": "http",
+          "as": "ex",
+          "actor": "nidhi",
+          "path": "/admin/export?alias=asha",
+          "label": "Principal's app: request my record"
+        },
+        {
+          "act": "peer",
+          "as": "pe",
+          "case": {
+            "kind": "export",
+            "export": "${plain(ex.body)}"
+          }
+        },
+        {
+          "act": "state",
+          "as": "sn",
+          "actor": "nidhi"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the export holds both consents and the denial",
+          "check": "len(ex.body.bundles) == 2 and len(ex.body.denials) == 1",
+          "req": [
+            "REC-001",
+            "CON-001"
+          ]
+        },
+        {
+          "msg": "the export verifies offline",
+          "check": "pe.ok and {'REC-001', 'REC-002'} <= set(pe.ids)",
+          "req": [
+            "REC-002"
+          ]
+        },
+        {
+          "msg": "it holds no personal data: that stays with the fiduciary",
+          "check": "contains_pii([ex.body]) == []",
+          "req": [
+            "PRI-002",
+            "RGT-005"
+          ]
+        }
+      ]
+    }
+  ],
+  "industry": "Rights"
+}

@@ -250,6 +250,20 @@
     "records": [
       "CLINICAL_RECORD"
     ],
+    "activities": [
+      {
+        "code": "CLINICAL_INTAKE",
+        "label": "Register the patient and open the care record",
+        "purpose_code": "CLINICAL_TREATMENT",
+        "processor": "crm"
+      },
+      {
+        "code": "RESEARCH_EXPORT",
+        "label": "Add the record to the research dataset",
+        "purpose_code": "RESEARCH_PARTICIPATION",
+        "processor": "sms"
+      }
+    ],
     "notice_text": "Sunrise Hospital patient privacy notice v1 (en)"
   },
   "world": {

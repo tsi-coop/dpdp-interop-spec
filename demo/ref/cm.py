@@ -495,6 +495,20 @@ def admin_export(b, q):
                                    "rights_records": x.get("rights_records", []), "exported_at": stamp} for x in mine]
     return 200, {"exported_at": stamp, "jwks": {"keys": keys}, "bundles": bundles, "denials": denials.get(subject, []), "rights_records": [j for x in mine for j in x.get("rights_records", [])]}
 
+@app.route("GET", "/admin/artefacts")   # simulator: every artefact this CM holds, so a verifier can check the whole session
+def _(b, q): return 200, {"artefacts": [{"artefact_id": k, "events": len(v["events"]), "last": peek(v["events"][-1])["type"]} for k, v in artefacts.items()]}
+
+@app.route("GET", "/admin/rights")   # simulator: the principal's app, every rights record (grievance, correction, ...) this CM holds for the principal, latest status first
+def _(b, q):
+    subject = principals.get(q.get("alias", [""])[0]); out = []
+    for x in artefacts.values():
+        if x["subject"] != subject: continue
+        chains = {}
+        for j in x.get("rights_records", []): r = peek(j); chains.setdefault(r["record_id"], []).append(r)
+        for rid, rs in chains.items():
+            rs.sort(key=lambda r: r["seq"]); out.append({"record_id": rid, "artefact_id": x["artefact_id"], "type": rs[-1]["type"], "category_code": rs[-1]["category_code"], "status": rs[-1]["status"], "history": [r["status"] for r in rs]})
+    return 200, {"records": out}
+
 @app.route("GET", "/admin/bundle")
 def _(b, q):
     art = artefacts.get(q.get("artefact_id", [""])[0])

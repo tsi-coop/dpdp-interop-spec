@@ -89,7 +89,7 @@ class Run:
         self.trace = []; self.seq = 0; self.lock = threading.Lock(); self.cv = threading.Condition()
         self.steps = [{"id": s["id"], "title": s["title"], "narrate": s.get("narrate", ""), "notice": s.get("notice", ""), "status": "pending", "checks": [], "error": None}
                       for s in scenario.get("steps", [])]
-        self.cur = -1; self.vars = {}; self.verifier_ids = {}; self.bundles = {}; self.states = {}; self.allow_next = 0; self.stop = False; self.t0 = None; self.t1 = None
+        self.cur = -1; self.vars = {}; self.verifier_ids = {}; self.refused_ids = set(); self.interactive = (mode == "step"); self.awaiting = None; self.decisions = {}; self.deviated = False; self.bundles = {}; self.states = {}; self.allow_next = 0; self.stop = False; self.t0 = None; self.t1 = None
 
     def add_event(self, ev):
         with self.lock:
@@ -143,8 +143,22 @@ class Engine:
         if a.get("wait_only"): return D({"rid": rid, "aid": None, "queued": True})
         opt = {x["purpose_code"]: False for x in (prof or {}).get("purposes", []) if not x.get("required")} if prof else {"LOYALTY_MARKETING": False}
         resp = dict({"request_id": rid, "grants": opt}, **a.get("respond", {}))
+        if run.interactive and not a.get("scripted"):
+            decline = bool(resp.get("deny")) or any(p.get("required") and resp["grants"].get(p["purpose_code"]) is False for p in pend)
+            got = self.await_principal(run, rid, {"kind": "decide", "request_id": rid, "cm": cm, "alias": a["handle"].partition("@")[0], "suggest": {"decline": decline, "grants": resp["grants"]}})
+            if got is not None:
+                if bool(got.get("denied")) != decline or any(bool(got.get("grants", {}).get(k)) != bool(v) for k, v in resp["grants"].items() if k in got.get("grants", {})): run.deviated = True
+                return D({"rid": rid, "aid": got.get("artefact_id"), "queued": True, "denied": bool(got.get("denied")), "status": 200})
         st3, r = self.call(run, cm, "POST", "/admin/respond", resp, label=a.get("respond_label", "Principal's app: decide"))
         return D({"rid": rid, "aid": (r or {}).get("artefact_id"), "queued": True, "denied": bool((r or {}).get("denied")), "status": st3})
+
+    def await_principal(self, run, key, info, timeout=900):
+        """Interactive runs hand the principal's decision to the person at the keyboard. Returns what they did, or None if the run went to auto-play (then the script decides)."""
+        run.awaiting = dict(info, key=key); end = time.time() + timeout
+        with run.cv:
+            while key not in run.decisions and run.interactive and not run.stop and time.time() < end: run.cv.wait(0.3)
+        run.awaiting = None
+        return run.decisions.pop(key, None)
 
     def bundle(self, run, a):
         aid = a["artefact"]; cm = a.get("cm", "nidhi")
@@ -168,11 +182,14 @@ class Engine:
         run.bundles[a.get("name", aid)] = out
         return wrap(out)
 
-    def verify(self, run, bundle):
+    def verify(self, run, bundle, negative=False):
+        """`negative`: the bundle was altered on purpose, so a failing rule counts as refused, not as a failure."""
         r = V.verify_bundle(json.loads(json.dumps(bundle)))
         ids = {}
         for rid, ok, msg in r.rows: ids.setdefault(rid, True); ids[rid] = ids[rid] and ok
-        for rid, ok in ids.items(): run.verifier_ids[rid] = run.verifier_ids.get(rid, True) and ok
+        for rid, ok in ids.items():
+            if negative: run.refused_ids.update([rid] if not ok else [])
+            else: run.verifier_ids[rid] = run.verifier_ids.get(rid, True) and ok
         return D({"ok": not r.failed_ids(), "failed": sorted(r.failed_ids()), "ids": sorted(ids), "n": len(r.rows),
                   "rows": [D({"id": a, "ok": b, "msg": c}) for a, b, c in r.rows]})
 
@@ -185,16 +202,23 @@ class Engine:
     # ---- one action ---------------------------------------------------------------------
     def do(self, run, a):
         a = self.sub(run, a); act = a["act"]; out = None
-        if act == "http":
+        if act == "http" and a.get("path") == "/admin/withdraw" and a["actor"] in ("nidhi", "tapti") and run.interactive and not a.get("scripted") and a.get("method") == "POST":
+            got = self.await_principal(run, "wd:" + a["body"]["artefact_id"], {"kind": "withdraw", "artefact_id": a["body"]["artefact_id"], "cm": a["actor"]})
+            st, body = got if got is not None else self.call(run, a["actor"], "POST", a["path"], a.get("body"), None, label=a.get("label"), quiet=False)
+            out = D({"status": st, "body": wrap(body)})
+        elif act == "http":
             st, body = self.call(run, a["actor"], a.get("method", "GET"), a["path"], a.get("body"), a.get("headers"), label=a.get("label"), quiet=a.get("quiet", False))
             out = D({"status": st, "body": wrap(body)})
             if "refuse" in a or "accept" in a:   # shorthand check: refused with this code, or accepted
                 if "refuse" in a: ok = st >= 400 and (not a["refuse"] or (body or {}).get("error") == a["refuse"]); got = (body or {}).get("error") if st >= 400 else f"accepted ({st})"
                 else: ok = st < 400; got = f"{st}"
                 self.record(run, ok, a.get("msg") or "refused as expected", a.get("req", []), "refusal" if "refuse" in a else "check", detail=f"got {got}")
+        elif act == "activity":
+            st, body = self.call(run, a.get("actor", "deccan"), "POST", "/ops/activity", {"artefact_id": a["artefact"], "activity": a["activity"]}, label=a.get("label", f"{self.desk(run)}: try \"{a['activity']}\""))
+            out = D(body or {})
         elif act == "checkin": out = self.checkin(run, a)
         elif act == "bundle": out = self.bundle(run, a)
-        elif act == "verify": out = self.verify(run, run.vars[a["bundle"]] if isinstance(a.get("bundle"), str) else a["bundle"])
+        elif act == "verify": out = self.verify(run, run.vars[a["bundle"]] if isinstance(a.get("bundle"), str) else a["bundle"], a.get("negative", False))
         elif act == "peer": out = self.peer(run, a["case"])
         elif act == "poll":
             deadline = time.time() + a.get("timeout", 15); out = None

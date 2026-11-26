@@ -65,7 +65,8 @@
         {
           "act": "verify",
           "as": "vt",
-          "bundle": "${tamper_bundle(b1)}"
+          "bundle": "${tamper_bundle(b1)}",
+          "negative": true
         },
         {
           "act": "verify",

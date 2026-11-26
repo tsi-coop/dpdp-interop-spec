@@ -1,0 +1,195 @@
+{
+  "id": "S41",
+  "title": "Rights: a grievance, from filing to completion",
+  "goal": "A principal files a grievance at the hotel's portal and follows it from received to completed on her own app. Statuses are signed, chained, and carry only codes.",
+  "tags": [
+    "Rights",
+    "Basics"
+  ],
+  "tier": "rights-grievance/1",
+  "requirements": [
+    "RGT-001",
+    "RGT-002",
+    "RGT-003",
+    "RGT-007",
+    "RGT-008"
+  ],
+  "cast": {
+    "principal": "asha",
+    "cm_a": "nidhi",
+    "cm_b": "kaveri",
+    "fiduciary": "deccan",
+    "processors": [
+      "crm",
+      "sms"
+    ]
+  },
+  "steps": [
+    {
+      "id": "consent",
+      "title": "Asha consents; the notice says where to complain",
+      "narrate": "The hotel's notice carries a rights link and a complaint link. Nidhi copies them into the consent.",
+      "notice": "The record itself says where to go to exercise a right or complain to the Board.",
+      "do": [
+        {
+          "act": "checkin",
+          "as": "c1",
+          "handle": "asha@nidhicm.example.in",
+          "person": "asha",
+          "cm": "nidhi"
+        },
+        {
+          "act": "bundle",
+          "as": "b0",
+          "artefact": "${c1.aid}"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the PCA carries the rights link and the complaint link",
+          "check": "decode(b0.pca_jws).notice.rights_url.endswith('/privacy/rights') and decode(b0.pca_jws).notice.complaint_url.endswith('/privacy/complaint')",
+          "req": [
+            "RGT-008"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "file",
+      "title": "Asha files a grievance; the hotel works on it",
+      "narrate": "She complains that her record is inaccurate. The hotel records it, moves it to in progress, then completes it. Each step reaches her app through the two Consent Managers.",
+      "notice": "The Consent Manager keeps the chain. Her app reads it back as a tracker.",
+      "do": [
+        {
+          "act": "http",
+          "as": "g1",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "type": "GRIEVANCE",
+            "category_code": "DATA_ACCURACY"
+          },
+          "label": "Hotel portal: grievance received"
+        },
+        {
+          "act": "http",
+          "as": "g2",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "record_id": "${g1.body.record_id}",
+            "status": "IN_PROGRESS"
+          },
+          "label": "Hotel portal: grievance in progress"
+        },
+        {
+          "act": "http",
+          "as": "g3",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "record_id": "${g1.body.record_id}",
+            "status": "COMPLETED"
+          },
+          "label": "Hotel portal: grievance completed"
+        },
+        {
+          "act": "http",
+          "as": "trk",
+          "actor": "nidhi",
+          "path": "/admin/rights?alias=asha",
+          "label": "Principal's app: my grievances"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "each status was recorded at her Consent Manager",
+          "check": "g1.body.outcome == g2.body.outcome == g3.body.outcome == 'RECORDED'",
+          "req": [
+            "RGT-003"
+          ]
+        },
+        {
+          "msg": "her tracker shows the chain RECEIVED, IN_PROGRESS, COMPLETED",
+          "check": "trk.body.records[0]['history'] == ['RECEIVED', 'IN_PROGRESS', 'COMPLETED'] and trk.body.records[0]['category_code'] == 'DATA_ACCURACY'",
+          "req": [
+            "RGT-001",
+            "RGT-002"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "reopen",
+      "title": "Something tries to reopen it",
+      "narrate": "After completion a further status is attempted.",
+      "notice": "A completed record is final. The move is refused and escalated, and the record cannot change.",
+      "do": [
+        {
+          "act": "http",
+          "as": "g4",
+          "actor": "deccan",
+          "method": "POST",
+          "path": "/ops/rights-record",
+          "body": {
+            "artefact_id": "${c1.aid}",
+            "record_id": "${g1.body.record_id}",
+            "status": "IN_PROGRESS"
+          },
+          "label": "Hotel portal: try to reopen a completed grievance"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "reopening a completed grievance is refused and escalated",
+          "check": "g4.body.outcome == 'ESCALATED'",
+          "req": [
+            "RGT-002"
+          ],
+          "kind": "refusal"
+        }
+      ]
+    },
+    {
+      "id": "verify",
+      "title": "The record is verified offline",
+      "narrate": "Her audit bundle now includes the grievance chain.",
+      "notice": "The verifier checks every status's signature, schema, chain and permitted moves, and that each record is codes and ids only.",
+      "do": [
+        {
+          "act": "bundle",
+          "as": "b",
+          "artefact": "${c1.aid}"
+        },
+        {
+          "act": "set",
+          "as": "bd",
+          "expr": "dict(plain(b), relay_attestations=[x for x in b.relay_attestations if decode(x).outcome == 'DISPATCHED'])"
+        },
+        {
+          "act": "verify",
+          "as": "v",
+          "bundle": "bd"
+        }
+      ],
+      "expect": [
+        {
+          "msg": "the grievance chain is in the bundle and verifies",
+          "check": "len(b.rights_records) >= 3 and v.ok and {'RGT-001', 'RGT-002', 'RGT-007'} <= set(v.ids)",
+          "req": [
+            "RGT-001",
+            "RGT-002",
+            "RGT-007"
+          ]
+        }
+      ]
+    }
+  ],
+  "industry": "Rights"
+}

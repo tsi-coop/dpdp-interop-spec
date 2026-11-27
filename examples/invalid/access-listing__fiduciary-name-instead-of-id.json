@@ -1,0 +1,29 @@
+{
+  "iss": "https://deccanhotels.example.in",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "processors": [
+    {
+      "processor_id": "proc_crm_01",
+      "purposes": [
+        "HOSPITALITY_CHECKIN_KYC"
+      ],
+      "data_categories": [
+        "GOVERNMENT_ID_REF",
+        "CONTACT_NUMBER"
+      ]
+    }
+  ],
+  "fiduciaries": [
+    {
+      "fiduciary_id": "Eastern Travel Pvt Ltd",
+      "purposes": [
+        "HOSPITALITY_CHECKIN_KYC"
+      ],
+      "data_categories": [
+        "CONTACT_NUMBER"
+      ]
+    }
+  ],
+  "as_of": "2026-11-21T14:30:00+05:30",
+  "iat": 1795251600
+}

@@ -22,7 +22,7 @@ import hashlib
 from urllib.parse import urlparse
 
 CM_URN = "urn:dpdp:cm:"
-LAWFUL_BASIS_CODES = {"VOLUNTARY_PROVISION", "STATE_BENEFIT", "STATE_FUNCTION", "LEGAL_OBLIGATION", "JUDICIAL_ORDER", "MEDICAL_EMERGENCY", "DISASTER_RESPONSE", "EMPLOYMENT"}   # spec 08, illustrative
+LAWFUL_BASIS_CODES = {"VOLUNTARY_PROVISION", "STATE_BENEFIT", "STATE_FUNCTION", "LEGAL_OBLIGATION", "JUDICIAL_ORDER", "MEDICAL_EMERGENCY", "PUBLIC_HEALTH", "DISASTER_RESPONSE", "EMPLOYMENT"}   # spec 08, illustrative
 
 def reference_resolution(registry, cm_id, op):
     """The CON-005 routing rule and the CON-002 key-source rule, as a function."""

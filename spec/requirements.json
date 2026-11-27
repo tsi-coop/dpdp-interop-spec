@@ -373,7 +373,7 @@
   "section": "6.1",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
   "line": 17,
-  "text": "The Data Fiduciary MUST immediately cease processing personal data tied to all withdrawn purposes"
+  "text": "The Data Fiduciary MUST cease processing personal data tied to all withdrawn purposes without delay, within a reasonable time of the withdrawal (Act s.6(6))"
  },
  {
   "id": "TRG-001",
@@ -557,7 +557,7 @@
   "section": "6.6",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
   "line": 99,
-  "text": "On accepting a principal's withdrawal at its portal, the Data Fiduciary MUST stop processing the withdrawn purposes at once and MUST NOT wait for `CM-A` **[LEGAL-REVIEW]** (the ease-of-withdrawal duty). It MUST record the time as `processing_stopped_at`, which MUST NOT be later than the request's `requested_at`"
+  "text": "On accepting a principal's withdrawal at its portal, the Data Fiduciary MUST cease processing the withdrawn purposes without delay, within a reasonable time of accepting the withdrawal (Act s.6(6)), and MUST NOT wait for `CM-A` to record it **[LEGAL-REVIEW]** (the ease-of-withdrawal duty, Act s.6(4)). It MUST record the time as `processing_stopped_at`, which MUST NOT be later than the time the erasure directive reaches it (`directive_received_at`). The protocol does not say how long is reasonable: `processing_stopped_at` and the request's `requested_at` are the evidence an auditor or the Board judges"
  },
  {
   "id": "WFD-002",
@@ -717,7 +717,7 @@
   "section": "11",
   "file": "11-extension-lawful-basis.md",
   "line": 7,
-  "text": "{pack:lawful-basis/1} **Processing without consent.** Where a use does not rest on consent (for example a legal obligation, a State function or a medical emergency; the codes are in Section 8, illustrative, and the Act's list of such uses was not verified for this draft **[LEGAL-REVIEW]**), the data message carries `dpdp_ref.basis` `{\"type\": \"LAWFUL_BASIS\", \"code\": \"<code>\"}` in place of an artefact, and the header `DPDP-Extension: lawful-basis/1` (EXT-002). No PCA is created, no Consent Manager is involved, and the withdrawal path does not apply. Erasure follows the fiduciary's retention rules and not a directive. A receiver that does not support the pack answers `ERR_EXTENSION_UNSUPPORTED`"
+  "text": "{pack:lawful-basis/1} **Processing without consent.** Where a use does not rest on consent (for example a legal obligation, a State function or a medical emergency; the codes are in Section 8, one for each legitimate use in section 7(a) to (i) of the Act **[LEGAL-REVIEW]**), the data message carries `dpdp_ref.basis` `{\"type\": \"LAWFUL_BASIS\", \"code\": \"<code>\"}` in place of an artefact, and the header `DPDP-Extension: lawful-basis/1` (EXT-002). No PCA is created, no Consent Manager is involved, and the withdrawal path does not apply. Erasure follows the fiduciary's retention rules and not a directive. A receiver that does not support the pack answers `ERR_EXTENSION_UNSUPPORTED`"
  },
  {
   "id": "LBS-001",
@@ -885,7 +885,7 @@
   "section": "13.2",
   "file": "13-extension-rights-grievance.md",
   "line": 15,
-  "text": "{pack:rights-grievance/1} **Access.** The machine-readable copy of the record the Consent Manager keeps is the audit bundle or the principal export (CON-001, REC-002). A fiduciary MAY also serve, for an artefact, a signed listing of the processors that received data under it (`access-listing.schema.json`, `typ` `dpdp-access+jwt`); the data the principal accesses at the fiduciary remains the fiduciary's own"
+  "text": "{pack:rights-grievance/1} **Access.** The machine-readable copy of the record the Consent Manager keeps is the audit bundle or the principal export (CON-001, REC-002). A fiduciary MAY also serve, for an artefact, a signed listing of everyone it gave data to under it (`access-listing.schema.json`, `typ` `dpdp-access+jwt`): the Data Processors, and the other Data Fiduciaries it shared with under `fiduciary-sharing/1`, each with the purposes and the categories of data (Act s.11(1)(b)). A recipient of a disclosure that Act s.11(2) excepts (a written request by an authorised body for the prevention, detection or investigation of offences or cyber incidents, or their prosecution) is left out of the listing, and the listing does not say so. The summary of the data and of the processing (s.11(1)(a)) is the fiduciary's own response and is outside this protocol"
  },
  {
   "id": "RGT-006",
@@ -893,7 +893,7 @@
   "section": "13.2",
   "file": "13-extension-rights-grievance.md",
   "line": 16,
-  "text": "{pack:rights-grievance/1} **Erasure requested at the fiduciary.** A rights record of type `ERASURE` opens the request. If the request ends a purpose, it is handled as a withdrawal (6.6). If the data is held under a consent that stays in force for other purposes, the fiduciary erases that data itself as in 6.2 to 6.4, minting an `erasure_request_id`, and signs a receipt with `trigger` `PRINCIPAL_ERASURE_REQUEST` and `rights_record_id`. The consent is unaffected and no event is signed"
+  "text": "{pack:rights-grievance/1} **Erasure requested at the fiduciary.** A rights record of type `ERASURE` opens the request. If the request ends a purpose, it is handled as a withdrawal (6.6). Otherwise the fiduciary erases the data as in 6.2 to 6.4, minting an `erasure_request_id`, and signs a receipt with `trigger` `PRINCIPAL_ERASURE_REQUEST` and `rights_record_id`. The consent is unaffected and no event is signed. The fiduciary erases unless retention is necessary for the specified purpose or for compliance with law (Act s.12(3)). Data kept for a law goes in `retained_under_legal_hold` (RET-001) with status `PARTIAL_WITH_LEGAL_HOLD`. Data kept because a purpose that stays in force still needs it goes in `retained_for_purpose` (a `data_category` and the `purpose_code` that needs it) with status `PARTIAL_PURPOSE_RETAINED` when nothing is held by law. Each `purpose_code` MUST be a purpose the principal granted in the artefact, the artefact MUST still be live, and the `data_category` MUST be one the artefact lists for that purpose"
  },
  {
   "id": "RGT-007",

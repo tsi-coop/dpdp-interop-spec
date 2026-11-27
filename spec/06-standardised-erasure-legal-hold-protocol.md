@@ -14,7 +14,7 @@ When a Data Principal withdraws consent or exercises their right to erasure via 
    }
    ```
 2. `CM-B` routes the directive to the Data Fiduciary and returns a signed relay attestation to `CM-A` (Section 6.5).
-3. **[ERQ-001]** The Data Fiduciary MUST immediately cease processing personal data tied to all withdrawn purposes.
+3. **[ERQ-001]** The Data Fiduciary MUST cease processing personal data tied to all withdrawn purposes without delay, within a reasonable time of the withdrawal (Act s.6(6)).
 4. **[TRG-001]** Every erasure directive MUST carry a `trigger`, and a directive without one MUST be refused (`ERR_INVALID_REQUEST`). Core defines the directive trigger `WITHDRAWAL`, which only `CM-A` issues. Core also defines the receipt trigger `EXPIRY`, which no directive carries: after expiry the fiduciary raises erasure itself (EXP-003). The receipt MUST carry the same `trigger` as the directive it answers.
 
 ### 6.2 Statutory Retention & Legal Hold Isolation
@@ -88,7 +88,7 @@ Upon completing local deletion and processor fan-out, the Data Fiduciary signs a
 The attestation proves ordering and CM-B's own account of timing. It is not a statutory deadline or service level: those are policy matters outside this wire protocol, and the legal weight and retention of the attestation are **[LEGAL-REVIEW]**. Timestamps come from each party's own clock.
 
 ### 6.6 Withdrawal at the Data Fiduciary's Portal
-A principal who gave consent through `CM-A` may withdraw at the Data Fiduciary's own portal. `CM-A` stays the system of record and the **only signer** of Consent Events (WFD-003). The fiduciary therefore **stops first and asks second**: it ceases processing at once, then sends its CM a signed request, and `CM-A` records the withdrawal and issues the normal erasure directive. The fiduciary authenticates the principal by its own means; that is outside this protocol.
+A principal who gave consent through `CM-A` may withdraw at the Data Fiduciary's own portal. `CM-A` stays the system of record and the **only signer** of Consent Events (WFD-003). The fiduciary therefore **does not wait for `CM-A`**: it ceases processing without delay (the Act allows a reasonable time, s.6(6)), sends its CM a signed request, and `CM-A` records the withdrawal and issues the normal erasure directive. The reference implementation stops first and asks second. The fiduciary authenticates the principal by its own means; that is outside this protocol.
 
 ```text
 Principal --withdraws--> Fiduciary --(1) stops processing, signs request--> CM-B --(2) forwards--> CM-A
@@ -96,7 +96,7 @@ Principal --withdraws--> Fiduciary --(1) stops processing, signs request--> CM-B
 Fiduciary <--(5) directive, as 6.1-- CM-B <--(4) directive-------------------------------- CM-A
 ```
 
-1. **[WFD-001]** On accepting a principal's withdrawal at its portal, the Data Fiduciary MUST stop processing the withdrawn purposes at once and MUST NOT wait for `CM-A` **[LEGAL-REVIEW]** (the ease-of-withdrawal duty). It MUST record the time as `processing_stopped_at`, which MUST NOT be later than the request's `requested_at`.
+1. **[WFD-001]** On accepting a principal's withdrawal at its portal, the Data Fiduciary MUST cease processing the withdrawn purposes without delay, within a reasonable time of accepting the withdrawal (Act s.6(6)), and MUST NOT wait for `CM-A` to record it **[LEGAL-REVIEW]** (the ease-of-withdrawal duty, Act s.6(4)). It MUST record the time as `processing_stopped_at`, which MUST NOT be later than the time the erasure directive reaches it (`directive_received_at`). The protocol does not say how long is reasonable: `processing_stopped_at` and the request's `requested_at` are the evidence an auditor or the Board judges.
 2. **[WFD-002]** The Data Fiduciary MUST send its CM a signed withdrawal request, `POST /dpdp/v1/withdrawal/request` with the body `{"withdrawal_request_jws": "<compact JWS>"}` (`typ` `dpdp-withdrawal+jwt`, payload per `withdrawal-request.schema.json`, key from the JWKS of the `iss` per RCP-002). It MUST NOT sign a Consent Event. `CM-B` forwards the same body to `CM-A` and, once `CM-A` has accepted it, answers the fiduciary `202` with `{"status": "PENDING", "relay_attestation_jws": "<compact JWS>"}` (hop `WITHDRAWAL_REQUEST`, RLY-004). If `CM-B` cannot deliver it answers `502` with a `DISPATCH_FAILED` statement (RLY-005).
 3. **[WFD-003]** `CM-A` MUST accept a withdrawal request only if it verifies, its `fiduciary_id` and `opaque_subject_token` equal those in the PCA, and every purpose in `withdrawn_purposes` was granted in the PCA: a request can only narrow consent, never widen it (`ERR_INVALID_REQUEST`). `CM-A` then signs the `WITHDRAWN` Consent Event itself, recording `details.initiated_via` `FIDUCIARY_PORTAL`, the request's `withdrawn_purposes` and its `requested_at`.
 4. **[WFD-004]** The erasure directive that follows is the one in 6.1, with `trigger` `WITHDRAWAL`, and is idempotent on `artefact_id` and the withdrawn purposes. The fiduciary has already stopped and treats it as confirmation. The receipt MUST report `processing_stopped_at` and `directive_received_at` and, for a withdrawal that began at the portal, `withdrawal_requested_at`.

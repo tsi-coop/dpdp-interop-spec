@@ -132,7 +132,7 @@ Both lanes are needed because the consent decision is the slow step. Every other
 4. **The receipt.** The hotel signs a chained receipt that separates what was purged from what is retained under legal hold, and sends it back to CM-A.
 5. **Honest status.** If a processor has not confirmed, the receipt must say "incomplete" and an escalation is raised. It may never say "completed in full". A later receipt follows once the processor confirms.
 
-**Withdrawing at the hotel.** Rohan may equally withdraw in the hotel's own portal. The hotel stops processing at once and sends a withdrawal request through CM-B to CM-A, with a relay attestation. CM-A remains the only signer of the WITHDRAWN event, so the chain has one writer. The normal directive, erasure and receipt then follow.
+**Withdrawing at the hotel.** Rohan may equally withdraw in the hotel's own portal. The hotel stops processing without delay and sends a withdrawal request through CM-B to CM-A, with a relay attestation. CM-A remains the only signer of the WITHDRAWN event, so the chain has one writer. The normal directive, erasure and receipt then follow.
 
 **Other triggers and holds.** Erasure also runs when consent expires or when the purpose is no longer served, for example after a period of inactivity. The hotel stops processing when consent expires whether or not it has been told, because the expiry is in the artefact it holds. Whether it then erases is its decision under its retention policy. The directive and the receipt carry the trigger code. Data that the law requires to be kept, including the minimum retention of logs, is reported under a legal-hold basis code, at the processors as well as the fiduciary.
 

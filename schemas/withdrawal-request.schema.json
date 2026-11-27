@@ -45,7 +45,7 @@
       }
     },
     "requested_at": {
-      "description": "When the principal withdrew at the fiduciary's portal, by the fiduciary's clock. The fiduciary stopped processing no later than this (WFD-001).",
+      "description": "When the principal withdrew at the fiduciary's portal, by the fiduciary's clock. The fiduciary stops processing without delay after this and without waiting for CM-A (WFD-001).",
       "$ref": "common.schema.json#/$defs/timestamp"
     },
     "initiated_via": {

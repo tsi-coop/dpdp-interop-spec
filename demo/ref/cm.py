@@ -541,9 +541,10 @@ def admin_consents(b, q):
         rc = peek(x["receipts"][-1]) if x["receipts"] else None
         out.append({"artefact_id": x["artefact_id"], "fiduciary": pca["data_fiduciary"]["name"], "status": status, "exp": pca["exp"], "iat": pca["iat"],
                     "purposes": [{"purpose_code": p["purpose_code"], "description": p["description"], "granted": p["granted"]} for p in pca["purposes"]],
-                    "notice": pca["notice"], "events": [e["type"] for e in evs], "erasure_status": x["erasure_status"],
+                    "notice": pca["notice"], "events": [e["type"] for e in evs], "history": [{"type": e["type"], "at": e["iat"]} for e in evs], "erasure_status": x["erasure_status"],
                     "receipt": ({"status": rc["erasure_status"], "trigger": rc["trigger"], "purged": rc.get("purged_categories", []), "held": rc.get("retained_under_legal_hold", [])} if rc else None),
                     "rights_records": len(x.get("rights_records", [])), "share": pca.get("share")})
+    out.sort(key=lambda c: c["iat"], reverse=True)   # newest consent first
     return 200, {"alias": alias, "consents": out, "denials": len(denials.get(subject, []))}
 
 @app.route("GET", "/admin/log")

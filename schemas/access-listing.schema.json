@@ -1,13 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://spec.dpdp-interop.example/schemas/access-listing.schema.json",
-  "title": "Processors that received data under an artefact (RGT-005), typ dpdp-access+jwt. Signed by the fiduciary; no personal data.",
+  "title": "Recipients of data under an artefact (RGT-005, Act s.11(1)(b)), typ dpdp-access+jwt. Signed by the fiduciary; no personal data.",
   "type": "object",
   "additionalProperties": false,
   "required": [
     "iss",
     "artefact_id",
     "processors",
+    "fiduciaries",
     "as_of",
     "iat"
   ],
@@ -25,7 +26,8 @@
         "additionalProperties": false,
         "required": [
           "processor_id",
-          "purposes"
+          "purposes",
+          "data_categories"
         ],
         "properties": {
           "processor_id": {
@@ -40,15 +42,61 @@
             "items": {
               "$ref": "common.schema.json#/$defs/code"
             }
+          },
+          "data_categories": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.schema.json#/$defs/code"
+            }
           }
         }
-      }
+      },
+      "description": "Data Processors that received data under the artefact, with the purposes and the categories of data."
     },
     "as_of": {
       "$ref": "common.schema.json#/$defs/timestamp"
     },
     "iat": {
       "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "fiduciaries": {
+      "description": "Other Data Fiduciaries the data was shared with under the artefact (fiduciary-sharing/1), with the purposes and the categories of data. A recipient of a disclosure made under Act s.11(2) is not listed.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "fiduciary_id",
+          "purposes",
+          "data_categories"
+        ],
+        "properties": {
+          "fiduciary_id": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64,
+            "pattern": "^[A-Z0-9][A-Z0-9-]*$"
+          },
+          "purposes": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.schema.json#/$defs/code"
+            }
+          },
+          "data_categories": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "$ref": "common.schema.json#/$defs/code"
+            }
+          }
+        }
+      }
     }
   }
 }

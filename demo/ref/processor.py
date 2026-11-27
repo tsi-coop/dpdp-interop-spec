@@ -15,7 +15,7 @@ def _(b, q): return 200, {"ok": True}
 @app.route("GET", "/.well-known/jwks.json")
 def _(b, q): return 200, sg.jwks
 
-LAWFUL_BASIS_CODES = {"VOLUNTARY_PROVISION", "STATE_BENEFIT", "STATE_FUNCTION", "LEGAL_OBLIGATION", "JUDICIAL_ORDER", "MEDICAL_EMERGENCY", "DISASTER_RESPONSE", "EMPLOYMENT"}   # spec 08
+LAWFUL_BASIS_CODES = {"VOLUNTARY_PROVISION", "STATE_BENEFIT", "STATE_FUNCTION", "LEGAL_OBLIGATION", "JUDICIAL_ORDER", "MEDICAL_EMERGENCY", "PUBLIC_HEALTH", "DISASTER_RESPONSE", "EMPLOYMENT"}   # spec 08
 CONTRACT = {"contract_id": f"ctr_{a.id}_v1", "author_id": a.id, "purpose_codes": ["HOSPITALITY_CHECKIN_KYC"] + a.purpose,   # DL-002: authored by the receiver
             "fields": [{"name": "email", "pii": "PERSONAL"}, {"name": "phone", "pii": "PERSONAL"}]}
 

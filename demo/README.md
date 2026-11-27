@@ -16,7 +16,7 @@ docker compose -f demo/docker-compose.yml down -v
 ```
 Needs `jsonschema` and `cryptography`. Audit bundles are written to `demo/out/` and can be re-checked with `python3 conformance/verify.py demo/out/audit-rohan.json`.
 
-## Scenario (each step is asserted; 22 steps, 96 checks)
+## Scenario (each step is asserted; 23 steps, 98 checks)
 Core:
 1. Consent via the federated path with a notice that carries its withdrawal link; granular grant (KYC yes, marketing no); processors store data under the opaque token only, each message carrying a basis reference.
 2. Consent Manager logs and state contain no personal data.
@@ -34,7 +34,7 @@ Extension packs:
 13. `lawful-basis/1`: a direct consent with no Consent Manager, erased entirely at the fiduciary; a lawful-basis data message accepted by the CRM and refused by the SMS gateway.
 14. `lifecycle/1`: a renewal supersedes the old PCA; renewing another principal's artefact is treated like an unknown handle; a served purpose is erased on the fiduciary's initiative.
 15. `rights-grievance/1`: a chained grievance (a reopened record is refused), a correction on the data leg acknowledged by the processor, and the principal's export.
-16. `fiduciary-sharing/1`: one PCA names the source and the transferee; the source sends data directly and relays a signed sharing notice; a stranger is refused.
+16. `fiduciary-sharing/1`: one PCA names the source and the transferee; the source sends data directly and relays a signed sharing notice; a stranger is refused. The source's signed access listing names the transferee as well as the processors (RGT-005).
 Evidence and the AA lessons (see `../AA-lessons.md`):
 17. `conformance/verify.py` replays both audit chains offline; a tampered chain is detected.
 18. One fiduciary configured with a single CM obtains verified PCAs from two other CMs.

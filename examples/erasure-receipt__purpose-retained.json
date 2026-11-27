@@ -1,0 +1,35 @@
+{
+  "receipt_id": "ers_4410b9e2-119c-4a88-9012-3f8d71c00297",
+  "iss": "https://deccanhotels.example.in",
+  "receipt_seq": 1,
+  "prev_receipt_sha256": null,
+  "erasure_request_id": "ers_req_1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+  "artefact_id": "pca_9f8b2c10-4e7a-4d21-b812-7c91e0a34112",
+  "trigger": "PRINCIPAL_ERASURE_REQUEST",
+  "processing_stopped_at": "2026-11-21T14:30:02+05:30",
+  "erasure_status": "PARTIAL_PURPOSE_RETAINED",
+  "completed_at": "2026-11-21T09:15:00+05:30",
+  "purged_categories": [
+    "EMAIL"
+  ],
+  "processor_acks": [
+    {
+      "processor_id": "proc_crm_01",
+      "status": "CONFIRMED",
+      "ack_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6ImNybS0yMDI2LTExIiwidHlwIjoiZHBkcC1hY2srand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZWxldGVkIjp0cnVlLCJlcmFzdXJlX3JlcXVlc3RfaWQiOiJlcnNfcmVxXzg4MjAxYTRiLTMzMWMtNGQ5MC1hMTEyLTlmMGUxYzJiM2E0ZCIsImlhdCI6MTc5NTMwNDQwMCwiaXNzIjoiaHR0cHM6Ly9jcm0tMDEuZGVjY2FuaG90ZWxzLmV4YW1wbGUuaW4iLCJwcm9jZXNzb3JfaWQiOiJwcm9jX2NybV8wMSJ9.VzkBWL7XzSlioEo9Jh4m5vKGyhvJSPmKtQtB76EHBoEogo5Wr0Wkdr9FGAyXY47XkbDGf5XaKWjUS2j46ruDDw"
+    },
+    {
+      "processor_id": "proc_sms_01",
+      "status": "CONFIRMED",
+      "ack_jws": "eyJhbGciOiJFZERTQSIsImtpZCI6InNtcy0yMDI2LTExIiwidHlwIjoiZHBkcC1hY2srand0In0.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZWxldGVkIjp0cnVlLCJlcmFzdXJlX3JlcXVlc3RfaWQiOiJlcnNfcmVxXzg4MjAxYTRiLTMzMWMtNGQ5MC1hMTEyLTlmMGUxYzJiM2E0ZCIsImlhdCI6MTc5NTMwNDQwMCwiaXNzIjoiaHR0cHM6Ly9zbXMtMDEuZGVjY2FuaG90ZWxzLmV4YW1wbGUuaW4iLCJwcm9jZXNzb3JfaWQiOiJwcm9jX3Ntc18wMSJ9.e7-Ol2AzDS5882szW4HClosm3IUnDTWE5PFTDUwyqooU3ZernpElbRU13UuQAjxQNOpEmoVfAAhuxwss2ozFDA"
+    }
+  ],
+  "retained_under_legal_hold": [],
+  "rights_record_id": "rgt_6e5d4c3b-2a19-4f8e-9d7c-6b5a49382716",
+  "retained_for_purpose": [
+    {
+      "data_category": "CONTACT_NUMBER",
+      "purpose_code": "HOSPITALITY_CHECKIN_KYC"
+    }
+  ]
+}

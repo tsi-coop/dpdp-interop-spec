@@ -29,7 +29,7 @@
     {
       "id": "withdraw",
       "title": "Asha withdraws at the hotel's portal",
-      "narrate": "The hotel stops processing at once, then sends a signed withdrawal request through its Consent Manager. Nidhi checks it, signs the WITHDRAWN event itself, and the normal directive and receipt follow.",
+      "narrate": "The hotel stops processing without delay, without waiting for its Consent Manager, then sends a signed withdrawal request through its Consent Manager. Nidhi checks it, signs the WITHDRAWN event itself, and the normal directive and receipt follow.",
       "notice": "The hotel signs a request, never a consent event. The receipt reports three times, in order: when it stopped, when Asha asked, when the directive arrived.",
       "do": [
         {

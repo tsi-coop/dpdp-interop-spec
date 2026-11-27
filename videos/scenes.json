@@ -1,5 +1,5 @@
 {
- "title": "Consent Manager Interoperability for DPDP: A Federated Protocol Specification: a short introduction",
+ "title": "Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification: a short introduction",
  "version": "v0.1 (Early Draft)",
  "audience": "Everyone with a stake, in plain language: people whose data is held (Data Principals), enterprises that hold it (Data Fiduciaries), teams building Consent Managers, compliance and legal practitioners, and open-source and standards reviewers. Technical terms are explained on screen the first time they appear.",
  "goal": "In about 4 minutes, in this order: what it is, why it is needed, how it works, key benefits (with proof), lessons from UPI and Account Aggregators, and what we need from the viewer. Invite review, not adoption.",
@@ -7,7 +7,7 @@
   {
    "id": "title",
    "part": "1. What is this",
-   "title": "Consent Manager Interoperability for DPDP: A Federated Protocol Specification",
+   "title": "Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification",
    "visual": "title",
    "data": {
     "sub": "What it is, why it is needed, how it works, and what we need from you",

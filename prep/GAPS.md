@@ -20,11 +20,18 @@ Plan: finish the specification, schemas, vectors and demo first, then fine-tune 
 | # | Finding | Action | When |
 |---|---|---|---|
 | R1 | The whitepaper and system design describe DG1 to DG13 as implemented. The REST binding and the packs now are (`spec/`, `schemas/`, `openapi/`, `conformance/`, the demo and the simulator; see `GAPS-FIXED.md`). The node binding (envelope, lanes, role lock, DX Node) is design only. | Reconcile both documents to what was built and what the demos showed, as far as the node binding is concerned, once it is built. | AFTER |
-| R2 | Only one implementation exists, by the same author. DX Node is assessed from its docs, not its source. | Find one outside CM or fiduciary implementer or reviewer who works from the spec text alone. Read the DX Node source (the "check first" list in `GAPS.md` A). | BEFORE (recruit), AFTER (review) |
-| R3 | The Act text was never verified (official copies returned HTTP 403). DG14 to DG17 and DG20 rest on memory. Several wire rules depend on legal readings (for example DG1, stop processing at once). | Obtain the Act from another source; verify every point marked "Act"; settle the [LEGAL-REVIEW] items that block wire decisions. | BEFORE |
+| R2 | Only one implementation exists, by the same author. DX Node is assessed from its docs, not its source. | Find one outside CM or fiduciary implementer or reviewer who works from the spec text alone. Read the DX Node source (the "check first" list in `GAPS.md` A). | **Deferred by the author (27 Nov 2026):** will approach an outside reviewer once the open items are ready. AFTER (review) |
 | R6 | No standards positioning. | One page: what was reused or compared (Kantara Consent Receipt, ISO/IEC 27560, W3C VC, GNAP/OAuth, DEPA and Account Aggregator) and why. Describe a clean mapping layer in case the Board publishes its own standard. | AFTER |
-| R7 | Governance is on the critical path: who runs the registry trust anchor, and the rule for admitting, suspending and revoking a CM. Neutrality risk if DX Node is the only node. | Treat as design input. Settle the admission and revocation rule enough for the registry requirements (REG); the rest goes to section D of `GAPS.md`. | BEFORE (rule), AFTER (text) |
+| R7 | Governance: who runs the registry trust anchor, and the rule for admitting, suspending and revoking a CM. **Assumption taken 27 Nov 2026 (D4):** an organisation nominated by the Data Protection Board runs it, so the Board's registration and cancellation decisions are what the registry reflects. Neutrality risk if DX Node is the only node remains | The admission, suspension and revocation rule for the registry requirements (REG), stated as following the Board's decisions; the rest is section D | BEFORE (rule), AFTER (text) |
 | R8 | Document drift: DG9 is "specified ahead of the demo code"; counts and claims go stale as work lands (B13). | At the end of the implementation pass, re-read WP and SD against `GAPS-FIXED.md` and the open rows here; re-count requirements, schemas and vectors. | AFTER |
+
+## 1A. Questions to put to the outside reviewer
+
+Decisions taken on the author's judgement that a reviewer may want to reopen.
+
+| # | Question | Taken now | Reopen if |
+|---|---|---|---|
+| RV1 | Should a fiduciary have to stop processing "at once" on a withdrawal at its portal (WFD-001, ERQ-001), or "without delay, within a reasonable time"? | The Act's wording (s.6(6): a reasonable time), so a fiduciary that meets the Act can conform. The verifier checks only that the fiduciary did not wait for CM-A (`processing_stopped_at` no later than `directive_received_at`); both times stay in the record as evidence. The reference implementation still stops first | A reviewer prefers the stricter rule, which protects a withdrawn consent from being used while the Consent Manager's round trip completes |
 
 ## 2. Protocol and specification: what is left on closed rows
 
@@ -35,7 +42,6 @@ Each line is a part left over from a row that is otherwise in `GAPS-FIXED.md`.
 | DG1 | A CM-A outage is not exercised in the demo. The link between a fiduciary's `iss` and its `fiduciary_id` rests on CM-B's authentication of its fiduciary (SEC-006 reserves `urn:dpdp:fid:`) and on the request holding the subject token, so a malicious CM-B could narrow its own fiduciary's consents (it can already drop erasure). Principal authentication stays the fiduciary's own **[LEGAL-REVIEW]** |
 | DG2 | EXP-004 has no vector (it needs CM-A state). The demo fiduciary schedules its stop with a timer, where a real one checks `exp` on every use. The protocol sets no grace period and does not say whether to erase **[LEGAL-REVIEW]** |
 | DG3 | The correction is not tied to a data contract field list; no receipt or retry rules for an unreachable processor |
-| DG4 | The processor listing (`access-listing.schema.json`) has a schema and examples but no vector or demo. That the CM's bundle is the machine-readable copy (Part B item 4(b)) is a proposed reading **[LEGAL-REVIEW]** |
 | DG5 | The CM-to-fiduciary direction (a grievance made at the CM) is specified but not exercised; `category_code` values are not enumerated in spec 08 |
 | DG6 | Whether CM-A holds any nomination state (Rule 14(4) points to the fiduciary) is left to the fiduciary and CM-A's terms **[LEGAL-REVIEW]** |
 | DG8 | A failed or partial transfer is not demonstrated. That the registry actually hosts retired keys, and the retention period, are untested. `REVOKED` with a Board-named successor is not followed in v0.1 **[LEGAL-REVIEW]** (see DG19) |
@@ -43,8 +49,8 @@ Each line is a part left over from a row that is otherwise in `GAPS-FIXED.md`.
 | DG10 | The sharing-notice field of the principal export is not exercised |
 | DG11 | Withdrawal reaching both fiduciaries (two directives, roles on receipts) has vectors but is not in the demo. The source's name travels in the request because there is no fiduciary registry |
 | DG12 | The one-year minimum itself cannot be checked offline (it needs the processing date). Legal review of the basis code **[LEGAL-REVIEW]** |
-| DG14 | The code list is illustrative and the Act's list of legitimate uses was not verified **[LEGAL-REVIEW]** |
-| DG15 | How the fiduciary verifies the guardian is outside the protocol. The Fourth Schedule exemptions for children are not modelled |
+| DG14 | The codes follow section 7(a) to (i). The separate exemptions in section 17 have no code (see AC7) **[LEGAL-REVIEW]** |
+| DG15 | How the fiduciary verifies the guardian is outside the protocol. The Fourth Schedule exemptions for children, and the Central Government's power under section 9(5) to notify an age above which a fiduciary is exempt, are not modelled |
 | DG17 | Rights exercised directly at the fiduciary (RGT-006) are not in the demo |
 | DG18 | The multilingual notice (Eighth Schedule); itemised data and purposes inside the notice; nothing ties the withdrawal link's host to the fiduciary's identity. Whether only the withdrawal link is Core under Rule 3 **[LEGAL-REVIEW]** |
 | TM1 | The SAN form (`urn:dpdp:cm:<cm_id>`) is unchecked against what DX Node and common mTLS stacks can issue and verify. The demo uses plain HTTP, so there is no live transport scenario (B7) |
@@ -54,18 +60,31 @@ Each line is a part left over from a row that is otherwise in `GAPS-FIXED.md`.
 | EX2 | How a Core receiver treats a renewal artefact when it does not support `lifecycle/1` (treated as an ordinary new PCA; confirm, decide with that pack) |
 | EX5 | A per-flow test with every pack switched off, now that the packs exist |
 
+## 2A. Findings from checking the Act (27 November 2026)
+
+Checked against the Gazette text (`docs/sources/DPDP_Act_2023_English.pdf`). **Confirmed with no change:** s.2(g) Consent Manager, s.2(i) to (k), s.6(7) to (9) (a Consent Manager is registered, accountable to the principal and acts on her behalf), s.8(6) breach intimation (the fiduciary's duty), s.8(7) and (8) erasure and the inactivity period, s.9(1) verifiable consent of a parent or lawful guardian, s.13 grievance (a fiduciary **or Consent Manager**), s.16 transfer outside India, and s.27 and the Schedule as cited in `CM-REGISTRATION-NOTES.md`. **Changed on the spot:** a `PUBLIC_HEALTH` lawful-basis code for s.7(g), which the list lacked; the "not verified" notes removed; the Data Principal definition in spec 02. **Closed 27 Nov 2026:** AC1 (withdrawal timing, s.6(6)), AC2 (erasure request, s.12(3)) and AC3 (access listing, s.11(1)(b)); see `GAPS-FIXED.md`. The items below need a decision or a spec edit.
+
+| # | Act | What the Act says | Where the repo differs | Proposed |
+|---|---|---|---|---|
+| AC4 | s.5(3), s.6(3) | A notice and every consent request must be available in English or any Eighth Schedule language, and carry the contact details of a Data Protection Officer or an authorised person | The notice schema has one `language` and no contact field (DG18 remainder) | Allow several languages per notice or a hash per language; add an optional contact field |
+| AC5 | s.5(2) | Pre-commencement consent continues until withdrawn; only a notice is owed | The earlier DG16 recommendation said to re-confirm | Corrected in `SCOPE-DECISIONS.md`: no re-confirmation; a direct consent artefact can evidence the old consent |
+| AC6 | s.8(7) | Erase on withdrawal, **or as soon as it is reasonable to assume the purpose is no longer served, whichever is earlier**, unless law requires retention; and cause the processor to erase | EXP-003: after expiry the protocol sets no grace period and does not say whether to erase | Say that, with no other lawful basis, erasure after expiry is the default and a stop-only outcome needs a retention reason. Resolves part of the DG2 [LEGAL-REVIEW] |
+| AC7 | s.7 and s.17 | s.7 lists nine legitimate uses (the codes now cover all nine). s.17 separately exempts processing for legal claims, courts and regulators, offence prevention, contracts with persons outside India, schemes of arrangement, and defaulter asset tracing | The `lawful-basis/1` codes cover s.7 only | Decide whether the pack should also carry s.17 grounds |
+| AC8 | s.14 | A nominee exercises the principal's rights **in the event of death or incapacity** | `representation/1` records a `NOMINEE` without that condition (the check is the fiduciary's) | Add an informative note to REP-001 |
+| AC9 | s.6(10) | The fiduciary must **prove** that notice was given and consent was given | Supports the PCA, the notice hash and the signed event chain | Add a sentence to spec 01 or 4 citing it as the reason for signed, portable evidence |
+
 ## 3. Decisions waiting (non-protocol gaps)
 
 Proposals and recommendations are in [`SCOPE-DECISIONS.md`](SCOPE-DECISIONS.md).
 
 | Id | Design gap | What is undecided | Related |
 |---|---|---|---|
-| DG16 | **Consent already held before the network** (Act s.5(2); not verified) | Importing or re-confirming existing consents: notice, and what happens when the principal does not respond. A migration process; it becomes protocol only if a `LEGACY` basis on the consent record is wanted | Act s.5 **Proposed decision in `SCOPE-DECISIONS.md`: out of the wire protocol.** Awaiting confirmation. |
+| DG16 | **Consent already held before the network** (Act s.5(2); see AC5) | Importing or re-confirming existing consents: notice, and what happens when the principal does not respond. A migration process; it becomes protocol only if a `LEGACY` basis on the consent record is wanted | Act s.5 **Proposed decision in `SCOPE-DECISIONS.md`: out of the wire protocol.** Awaiting confirmation. |
 | DG19 | **CM duties to the Board, and control transfer** | Audit reporting export for the Board (Part B item 12); disclosure fields (promoters, shareholders over 2 per cent; item 11); Board approval of a change of control (item 13) and how a registry reflects it; what happens to principals' consents when the Board suspends or cancels a CM (the protocol side is DG8). In or out of the protocol | Rule 4, Part B **Proposed decision in `SCOPE-DECISIONS.md`: out of the wire protocol**, with the registry statuses and bundles as the protocol's contribution. Awaiting confirmation. |
 | DG20 | **Breach intimation** (Rule 7; Part B item 7) | Not in the protocol. Decide in or out: a signed processor-to-fiduciary breach notice, and a CM breach notice to its principals. **Scope decision** | Rule 7 **Proposed decision in `SCOPE-DECISIONS.md`: out of v0.1; reserve `breach/1`.** Awaiting confirmation. |
 | DG21 | **Transfer outside India** (Rule 15) | Whether a data contract or registry entry declares where a processor operates. Low priority. **Scope decision** | Rule 15 **Proposed decision in `SCOPE-DECISIONS.md`: out of v0.1; a data-contract field if ever needed.** Awaiting confirmation. |
 
-> **Basis for DG11 to DG21.** Checked against the Rules text in `docs/sources/DPDP_Rules_2025_English_only.pdf`. The Act itself was **not** verified: the official copies could not be fetched on 26 November 2026 (HTTP 403), so every point marked "Act" above rests on the author's memory of the sections and must be confirmed against the Act text.
+> **Basis for DG11 to DG21.** Checked against the Rules text in `docs/sources/DPDP_Rules_2025_English_only.pdf` and, on 27 November 2026, against the Act's Gazette text in `docs/sources/DPDP_Act_2023_English.pdf`. The findings are AC1 to AC9 in section 2A.
 
 ## A. DX Node (separate repository, `tsi-dx-node`)
 
@@ -131,7 +150,7 @@ The system design (section 8, and whitepaper section 6) says DX Node provides al
 | D1 | A **contribution policy with maintainers from more than one organisation** | One organisation | Recruit; publish policy (DCO) |
 | D2 | A **second implementation** of the node protocol | None | Python reference actors speaking the peer protocol, or a third-party node |
 | D3 | A **naming rule** separating the product (TSI DX Node) from the profile | Not written | Write it |
-| D4 | A **registry operator** separate from the code owner, or a plain statement of who signs | Undecided. For the release: who signs the snapshot (old open question 1) | Decide and state |
+| D4 | A **registry operator** separate from the code owner, or a plain statement of who signs | **Assumed (27 Nov 2026):** an organisation nominated by the Data Protection Board operates the registry and signs the snapshot; the code owner does not. The Board registers, suspends and cancels Consent Managers (Rules, Rule 4) and the registry reflects it | State the assumption in the whitepaper and in the registry requirements (K); name how the operator learns of Board decisions (SCOPE-DECISIONS DG19); keep a test trust root for the simulator and verifier |
 | D5 | The **home** for code, specification and governance | Undecided | Decide; the whitepaper says it is announced with the release |
 | D6 | **Independent review** before any claim beyond a reference deployment | None | Commission |
 
@@ -153,7 +172,7 @@ The release text does not list these. Fix each, then confirm no sentence in `doc
 * [ ] Statutory references re-checked against `docs/sources/DPDP_Rules_2025_English_only.pdf` and the final Gazette text.
 * [ ] The Board's interoperability standard: if published before release, the withdrawal clause applies.
 
-* [ ] **Counts at release.** Re-count requirements, schemas, vectors and demo steps wherever they are quoted (the README and the system design quote 122 requirements, 32 schemas, 197 vectors, 22 demo steps as of 26 Nov 2026; B13).
+* [ ] **Counts at release.** Re-count requirements, schemas, vectors and demo steps wherever they are quoted (the README and the system design quote 122 requirements, 32 schemas, 201 vectors, 23 demo steps as of 27 Nov 2026; B13).
 
 ## G. System design (`docs/SYSTEM-DESIGN.md`) written as released
 
@@ -222,7 +241,7 @@ Figure `fig-phases.svg` still shows this order and is referenced by neither docu
 - [ ] **Push to GitHub and get CI green** (the workflow has never run). Add `rfc3339-validator` and `rfc3987` so `format` checks are enforced.
 - [ ] **Run `openapi/` through a real OpenAPI validator** and add it to CI.
 - [ ] **Re-run the demo with docker compose** (updated for Tapti, not re-run), and re-run `demo/run_demo.py`, `conformance/run.py` and `tools/validate.py` before publishing.
-- [ ] **Third-party material.** Confirm the DPDP Rules PDF in `docs/sources/` may be redistributed, or remove it.
+- [ ] **Third-party material.** Confirm the DPDP Rules and Act PDFs in `docs/sources/` (both Gazette texts) may be redistributed, or remove them.
 - [ ] **Licence follow-ups.** Decide on SPDX headers; confirm the scope of "documentation" under CC-BY-4.0 (`AA-lessons.md`, `CM-REGISTRATION-NOTES.md`, `README.md`, `CONTRIBUTING.md`, `docs/`); decide the licence of the videos and captions.
 - [ ] **Videos.** Rebuild the intro and mock-up videos (title, tagline, content-blind wording and notice changes are in the sources, not in the MP4s). Undecided: whether to keep, soften or drop the on-screen "the federated model is our proposal, not mandated by the Act or Rules" disclosure.
 - [ ] **`tsi-dpdp-cms` alignment claims.** The earlier code review was a keyword search only (commit 959eb54). Re-run it before any public claim about conformance. README's "Partial" is a traceability reading, not a conformance result.
@@ -252,5 +271,5 @@ Figure `fig-phases.svg` still shows this order and is referenced by neither docu
 
 ## K. Whitepaper and system design text checks
 
-- [ ] Whitepaper: sharpen the answer to "who runs the registry" (DIR-006).
+- [ ] Whitepaper: state the registry assumption (D4: an organisation nominated by the Data Protection Board runs it) as the answer to "who runs the registry" (DIR-006).
 - [ ] Re-derive the requirement-prefix table (BLD, ENU, FLO, STA, EVT meanings were inferred from section titles) from the spec text.

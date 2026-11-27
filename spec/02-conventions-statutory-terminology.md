@@ -4,7 +4,7 @@
 The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in BCP 14 [RFC2119] [RFC8174] when, and only when, they appear in all capitals, as shown here.
 
 ### 2.2 Definitions
-* **Data Principal:** The individual to whom the personal data relates (Section 2(j), DPDP Act, 2023).
+* **Data Principal:** The individual to whom the personal data relates; for a child this includes the parents or lawful guardian, and for a person with disability it includes her lawful guardian acting on her behalf (Section 2(j), DPDP Act, 2023).
 * **Data Fiduciary:** Any person who alone or in conjunction with other persons determines the purpose and means of processing of personal data (Section 2(i), DPDP Act, 2023).
 * **Data Processor:** Any person who processes personal data on behalf of a Data Fiduciary (Section 2(k), DPDP Act, 2023).
 * **Consent Manager (CM):** A company registered with the Data Protection Board of India (DPBI) under Rule 4 **[LEGAL-REVIEW]** that acts as a single point of contact to enable a Data Principal to give, manage, review, and withdraw consent through an accessible, transparent, and interoperable platform.

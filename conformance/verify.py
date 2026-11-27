@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Standalone offline verifier for "Consent Manager Interoperability for DPDP: A Federated Protocol Specification" (DPDP-REF-001).
+"""Standalone offline verifier for "Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification" (DPDP-REF-001).
 
 Checks a bundle OFFLINE, trusting no server: only the JWKS you supply (obtained out of
 band from the CM directory) is a trust anchor.
@@ -197,8 +197,8 @@ def verify_bundle(b, now=None):
                     f"receipt[{i}] EXPIRY binds to the chain's final EXPIRED event")
             if pca is not None and "processing_stopped_at" in rc:   # EXP-002: the fiduciary stops at exp, told or not
                 res.add("EXP-002", ts(rc["processing_stopped_at"]) <= pca["exp"] + SKEW, f"receipt[{i}] processing stopped by the PCA's exp (skew {SKEW}s)")
-        if "processing_stopped_at" in rc and "withdrawal_requested_at" in rc:   # WFD-001: stop first, ask second
-            res.add("WFD-001", ts(rc["processing_stopped_at"]) <= ts(rc["withdrawal_requested_at"]), f"receipt[{i}] processing stopped no later than the withdrawal request")
+        if "processing_stopped_at" in rc and "withdrawal_requested_at" in rc and "directive_received_at" in rc:   # WFD-001: the fiduciary did not wait for CM-A
+            res.add("WFD-001", ts(rc["processing_stopped_at"]) <= ts(rc["directive_received_at"]), f"receipt[{i}] processing stopped no later than the directive arrived (the fiduciary did not wait for CM-A)")
         if via_portal:   # WFD-004: the receipt reports both times
             res.add("WFD-004", wr is not None and rc.get("withdrawal_requested_at") == wr["requested_at"] and "directive_received_at" in rc, f"receipt[{i}] reports the request time and the directive time")
         if er: res.add("RCP-001", rc.get("erasure_request_id") == er.get("erasure_request_id") and rc.get("artefact_id") == er.get("artefact_id"), f"receipt[{i}] references the erasure request and artefact")

@@ -149,6 +149,11 @@ def rights(b, cx, res):
         if rc.get("trigger") == "PRINCIPAL_ERASURE_REQUEST":
             chain = groups.get(rc.get("rights_record_id"), [])
             res.add("RGT-006", bool(chain) and chain[0]["type"] == "ERASURE" and chain[0].get("artefact_id") == rc["artefact_id"], f"receipt[{i}] answers an ERASURE rights record for its artefact")
+            for k, rp in enumerate(rc.get("retained_for_purpose") or []):   # Act s.12(3): kept only for a purpose that stays in force
+                purpose = next((x for x in (pca or {}).get("purposes", []) if x.get("purpose_code") == rp["purpose_code"]), None)
+                live = bool(cx["evs"]) and (cx["evs"][-1] or {}).get("type") not in ("WITHDRAWN", "EXPIRED", "TRANSFERRED")
+                ok = purpose is not None and bool(purpose.get("granted")) and rp["data_category"] in purpose.get("data_categories", []) and live
+                res.add("RGT-006", ok, f"receipt[{i}] keeps {rp['data_category']} only for purpose {rp['purpose_code']}, which is granted, lists that category, and is still live")
 
 
 def sharing(b, cx, res):

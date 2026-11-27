@@ -1,14 +1,16 @@
 # Scope decisions for the non-protocol gaps (DG16, DG19, DG20, DG21)
 
-> **Status: proposals. Nothing here is decided.** These four rows in `GAPS.md` are scope questions, not spec text. Each section gives what the Rules say, what the protocol already provides, a recommendation and what would change if you disagree. Statutory points rest on the Rules text in `docs/sources/DPDP_Rules_2025_English_only.pdf`; the Act itself was not verified (see `GAPS.md`).
+> **Status: proposals. Nothing here is decided.** These four rows in `GAPS.md` are scope questions, not spec text. Each section gives what the Rules say, what the protocol already provides, a recommendation and what would change if you disagree. Statutory points rest on the Rules text in `docs/sources/DPDP_Rules_2025_English_only.pdf` and, since 27 November 2026, on the Act's Gazette text in `docs/sources/DPDP_Act_2023_English.pdf`.
 
 ## DG16: consent already held before the network
 
-**Question.** What happens to consents a fiduciary already holds when it joins a network of Consent Managers (Act s.5(2); the Act's text is unverified).
+**Question.** What happens to consents a fiduciary already holds when it joins a network of Consent Managers (Act s.5(2), checked against the Gazette text).
 
-**What the protocol gives.** A fiduciary can ask for consent in the ordinary way (5.1) with a notice (NTC-001). A principal who gives it gets a PCA and a chain like any other.
+**What the Act says.** Section 5(2): where consent was given before the Act commenced, the fiduciary gives the principal a notice as soon as reasonably practicable (the data and purpose, how to exercise the rights in s.6(4) and s.13, how to complain to the Board), and **may continue to process until the principal withdraws**. Nothing requires the fiduciary to ask again.
 
-**Recommendation: out of the wire protocol for v0.1.** Treat it as a migration process: the fiduciary re-confirms through an ordinary consent request. There is no wire need, and a `LEGACY` basis would assert something about an Act provision this draft has not read. If a legacy basis is wanted later, it fits as a lawful-basis code in the `lawful-basis/1` pack (Section 8), not as a Core change.
+**What the protocol gives.** A fiduciary can ask for consent in the ordinary way (5.1) with a notice (NTC-001). A principal who gives it gets a PCA and a chain like any other. A pre-commencement consent can also be recorded as a direct consent artefact (`lawful-basis/1`, LBS-001), which the fiduciary signs itself.
+
+**Recommendation: out of the wire protocol for v0.1.** Treat it as a migration process. The Act does not require re-confirmation, so the fiduciary may keep serving the old consent and give the s.5(2) notice; a principal who wants to manage it through a Consent Manager can give an ordinary consent, and a fiduciary that wants the old consent evidenced in the same signed format can record it as a direct consent artefact (LBS-001). There is no wire need, and a `LEGACY` basis would assert something about an Act provision this draft has not read. If a legacy basis is wanted later, it fits as a lawful-basis code in the `lawful-basis/1` pack (Section 8), not as a Core change.
 
 **If you decide otherwise.** Add `LEGACY_CONSENT` to the lawful-basis codes and say what a fiduciary must do when the principal does not respond.
 
@@ -28,6 +30,8 @@
 
 ## DG20: breach intimation
 
+**What the Act says.** Section 8(6): on a personal data breach the fiduciary gives the Board and each affected principal intimation in the prescribed form and manner. It is the fiduciary's duty, not a Consent Manager's.
+
 **What the Rules say.** Rule 7: the fiduciary intimates each affected principal (description, consequences, mitigation, safety measures, contact) and the Board (immediately, and in detail within 72 hours). Part B item 7: the Consent Manager takes reasonable security safeguards. A Consent Manager acts in a fiduciary capacity for the principal (item 8).
 
 **What the protocol gives.** Nothing: it carries no breach message.
@@ -37,6 +41,8 @@
 **If you decide otherwise.** (a) is small and fits the data leg; (b) needs a principal-facing channel the protocol does not have.
 
 ## DG21: transfer of personal data outside India
+
+**What the Act says.** Section 16: the Central Government may, by notification, restrict transfer to notified countries or territories. It is a restriction by notice, not a general permit, and a law with a higher degree of protection still applies (s.16(2)).
 
 **What the Rules say.** Rule 15: personal data may be transferred outside India subject to requirements the Central Government specifies for making it available to a foreign State or an entity under its control.
 

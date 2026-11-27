@@ -7,7 +7,7 @@ Why this file exists: India's Account Aggregator ecosystem shipped first and add
 Run everything with:
 
 ```bash
-python3 -W ignore demo/run_demo.py        # 22 steps, every step asserted
+python3 -W ignore demo/run_demo.py        # 23 steps, every step asserted
 python3 -W ignore conformance/run.py      # offline verifier vectors
 ```
 
@@ -101,7 +101,7 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 
 **Spec answer.** Publish the contract, schemas, a verifier and a working reference *before* Consent Managers go live (the enforcement date reported for DPDP is 13 May 2027 **[legal review pending]**).
 
-**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 197 vectors, including those for the relay attestation on every hop), `demo/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
+**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 201 vectors, including those for the relay attestation on every hop), `demo/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
 
 **Limits.** This is **v0.1, an early draft** (the wire protocol string is still `1.0`, `/dpdp/v1`). No CM has implemented it. The demo has no TLS/mTLS (SEC-001) and is not production code. CI has not yet run on GitHub.
 

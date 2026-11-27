@@ -125,7 +125,7 @@
 
 **Narration / subtitles:** And don't take our word for it. The repository ships a runnable demo: three Consent Managers, one enterprise connected to only one, and two vendors. It runs consent and deletion, and an offline checker replays the audit trail. Tampering is caught.
 
-**Backed by:** demo/run_demo.py (22 steps, all asserted); conformance/run.py (197 vectors)
+**Backed by:** demo/run_demo.py (23 steps, all asserted); conformance/run.py (201 vectors)
 
 ## 17. Lessons from UPI and Account Aggregators (331-353s) [5. Lessons from UPI and AA]
 

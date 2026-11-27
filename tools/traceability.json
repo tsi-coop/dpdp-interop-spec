@@ -266,7 +266,7 @@
     },
     "WFD-001": {
       "schema": "erasure-receipt (processing_stopped_at required), withdrawal-request (requested_at)",
-      "test": "conformance/vectors/invalid/wfd-processing-stopped-after-request; demo portal step"
+      "test": "conformance/vectors/invalid/wfd-processing-stopped-after-directive; conformance/vectors/valid/wfd-stopped-shortly-after-request; demo portal step"
     },
     "WFD-002": {
       "schema": "withdrawal-request; openapi /withdrawal/request",
@@ -437,12 +437,12 @@
       "test": "vectors peer/{valid/correction-ok, invalid/rgt-correction-*}; examples/invalid/correction-*.json; demo (processor acknowledges)"
     },
     "RGT-005": {
-      "schema": "access-listing",
-      "test": "examples/access-listing.json; examples/invalid/access-listing__*.json. No vector or demo for the listing itself"
+      "schema": "access-listing (processors and fiduciaries, with purposes and data categories)",
+      "test": "examples/access-listing.json; examples/invalid/access-listing__*.json; demo step 17 (signed listing for a consent with processors and for a shared consent with another fiduciary)"
     },
     "RGT-006": {
-      "schema": "erasure-receipt (PRINCIPAL_ERASURE_REQUEST, rights_record_id)",
-      "test": "vectors valid/principal-erasure-at-fiduciary; invalid/rgt-erasure-receipt-*; examples/invalid/erasure-receipt__principal-erasure-*, __record-id-on-withdrawal. Not in the demo"
+      "schema": "erasure-receipt (PRINCIPAL_ERASURE_REQUEST, rights_record_id, retained_for_purpose, PARTIAL_PURPOSE_RETAINED)",
+      "test": "vectors valid/principal-erasure-at-fiduciary, valid/principal-erasure-purpose-retained; invalid/rgt-erasure-receipt-*, invalid/rgt-retained-*; examples/erasure-receipt__purpose-retained.json; examples/invalid/erasure-receipt__principal-erasure-*, __record-id-on-withdrawal, __purpose-retained-*, __full-with-purpose-retained. Not in the demo"
     },
     "RGT-007": {
       "schema": "audit-bundle (rights_records)",

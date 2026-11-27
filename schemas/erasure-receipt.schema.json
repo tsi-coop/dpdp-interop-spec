@@ -36,6 +36,7 @@
       "enum": [
         "COMPLETED_FULL",
         "PARTIAL_WITH_LEGAL_HOLD",
+        "PARTIAL_PURPOSE_RETAINED",
         "INCOMPLETE_PROCESSOR_UNCONFIRMED",
         "REJECTED_INVALID_ARTEFACT"
       ]
@@ -164,6 +165,27 @@
         "SOURCE",
         "TRANSFEREE"
       ]
+    },
+    "retained_for_purpose": {
+      "description": "Extension pack rights-grievance/1 (RGT-006, Act s.12(3)): data kept after an erasure request because it is still necessary for a purpose of a consent that stays in force. Only on a PRINCIPAL_ERASURE_REQUEST receipt. A statutory hold goes in retained_under_legal_hold instead.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data_category",
+          "purpose_code"
+        ],
+        "properties": {
+          "data_category": {
+            "$ref": "common.schema.json#/$defs/code"
+          },
+          "purpose_code": {
+            "$ref": "common.schema.json#/$defs/code"
+          }
+        }
+      }
     }
   },
   "allOf": [
@@ -191,6 +213,9 @@
                 }
               }
             }
+          },
+          "retained_for_purpose": {
+            "maxItems": 0
           }
         }
       }
@@ -434,6 +459,57 @@
           "required": [
             "rights_record_id"
           ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "erasure_status": {
+            "const": "PARTIAL_PURPOSE_RETAINED"
+          }
+        },
+        "required": [
+          "erasure_status"
+        ]
+      },
+      "then": {
+        "required": [
+          "retained_for_purpose"
+        ],
+        "properties": {
+          "retained_for_purpose": {
+            "minItems": 1
+          },
+          "retained_under_legal_hold": {
+            "maxItems": 0
+          },
+          "processor_acks": {
+            "items": {
+              "properties": {
+                "status": {
+                  "const": "CONFIRMED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "required": [
+          "retained_for_purpose"
+        ]
+      },
+      "then": {
+        "required": [
+          "trigger"
+        ],
+        "properties": {
+          "trigger": {
+            "const": "PRINCIPAL_ERASURE_REQUEST"
+          }
         }
       }
     }

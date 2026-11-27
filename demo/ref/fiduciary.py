@@ -95,6 +95,14 @@ def ops_relay(b, q):
     return 200, {"relay_attestations": c.get("relay_attestations", []), "withdrawal_request_jws": c.get("withdrawal_request_jws")}
 
 # ---- 5.2 artefact arrives ---------------------------------------------------------------------
+def note_sent(holder, recipient, purpose, cats):
+    """RGT-005: remember who got data under which purpose, so the access listing (Act s.11(1)(b)) comes from what was actually sent."""
+    e = holder.setdefault("sent", {}).setdefault(recipient, {"purposes": [], "cats": []})
+    if purpose not in e["purposes"]: e["purposes"].append(purpose)
+    e["cats"] = sorted(set(e["cats"]) | set(cats))
+
+def purpose_categories(pca, purpose): return next((x["data_categories"] for x in (pca or {}).get("purposes", []) if x["purpose_code"] == purpose), [])
+
 @app.route("POST", "/dpdp/v1/consent/artefact")
 def artefact(b, q):
     validate_body("artefact-delivery", b)
@@ -127,6 +135,7 @@ def artefact(b, q):
     for pid, base in PROCS.items():  # out-of-band data transfer fiduciary -> processor (not via any CM)
         call("POST", base + "/store", {"dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": pca["artefact_id"]}, "subject_ref": {"scheme": "CM_TOKEN", "id": c["subject"]},   # DL-003
                                                       "purpose_code": c["granted"][0]}, "data": {"email": c["email"], "phone": c["phone"]}})
+        note_sent(c, pid, c["granted"][0], purpose_categories(pca, c["granted"][0]))
     return 204, None
 
 # ---- 6.1 - 6.4 ----------------------------------------------------------------------------------
@@ -279,6 +288,16 @@ def direct_bundle(b, q):
     chain = next((v["chain"] for v in erasures.values() if v["cid"] == cid), [])
     return 200, {"direct_consent_jws": c["direct"]["jws"], "events": c["direct"]["events"], "receipts": chain}
 
+@app.route("GET", "/ops/access-listing")   # RGT-005 (Act s.11(1)(b)): a signed list of everyone this fiduciary gave data to under the artefact
+def access_listing(b, q):
+    aid = q.get("artefact_id", [""])[0]; c = customers.get(by_art.get(aid)); sh = shares.get(aid)
+    if not c and not sh: raise ApiError(404, "ERR_INVALID_REQUEST", "unknown artefact")
+    entry = lambda k, v: {k: v[0], "purposes": sorted(v[1]["purposes"]), "data_categories": sorted(v[1]["cats"])}
+    listing = {"iss": f"https://{a.domain}", "artefact_id": aid, "as_of": rfc3339(), "iat": now(),
+               "processors": [entry("processor_id", x) for x in sorted((c or {}).get("sent", {}).items())],
+               "fiduciaries": [entry("fiduciary_id", x) for x in sorted((sh or {}).get("sent", {}).items())]}
+    return 200, {"listing_jws": sg.sign(listing, "dpdp-access+jwt")}
+
 @app.route("POST", "/ops/purpose-served")   # lifecycle/1 (LCY-005): the fiduciary erases because a purpose is served or the principal is inactive
 def purpose_served(b, q):
     cid = by_art.get(b["artefact_id"]); c = customers.get(cid)
@@ -364,6 +383,7 @@ def share_send(b, q):
     ref = {"basis": {"type": "CONSENT", "artefact_id": pca["artefact_id"]}, "subject_ref": {"scheme": "CM_TOKEN", "id": pca["principal"]["opaque_subject_token"]}, "purpose_code": granted[0]["purpose_code"]}
     st, out = call("POST", b["transferee_base"] + "/data", {"sender_fiduciary_id": a.fid, "dpdp_ref": ref, "data": b["data"]})
     if st >= 300: return st, out
+    note_sent(sh, pca["data_fiduciary"]["fiduciary_id"], granted[0]["purpose_code"], sorted({c_ for x in granted for c_ in x["data_categories"]}))   # RGT-005: the transferee is a recipient
     t = now(); sn = {"notice_id": "shn_" + str(uuid.uuid4()), "iss": f"https://{a.domain}", "artefact_id": pca["artefact_id"], "source_fiduciary_id": a.fid,
                      "transferee_fiduciary_id": pca["data_fiduciary"]["fiduciary_id"], "data_categories": sorted({c_ for x in granted for c_ in x["data_categories"]}), "shared_at": rfc3339(), "iat": t}
     sj = sg.sign(sn, "dpdp-share-notice+jwt"); entry, _ = resolve_cm(a.cm_domain)
@@ -376,7 +396,7 @@ def portal_withdraw(b, q):
     cid = by_art.get(b["artefact_id"]); c = customers.get(cid)
     if not c or c.get("ceased"): raise ApiError(404, "ERR_INVALID_REQUEST", "no live consent for this artefact")
     purposes = b.get("purposes") or c["granted"]
-    t = rfc3339(); c["ceased"] = True; c["stopped_at"] = t; c["wd_requested_at"] = t   # WFD-001: stop first, at once, without waiting for CM-A
+    t = rfc3339(); c["ceased"] = True; c["stopped_at"] = t; c["wd_requested_at"] = t   # WFD-001: stop without delay and without waiting for CM-A (the reference stops first, then asks)
     req = {"request_id": uid("wdr"), "iss": f"https://{a.domain}", "fiduciary_id": a.fid, "artefact_id": b["artefact_id"], "opaque_subject_token": c["subject"],
            "withdrawn_purposes": purposes, "requested_at": t, "initiated_via": "FIDUCIARY_PORTAL", "iat": now()}
     if b.get("acted_by"): req["acted_by"] = b["acted_by"]   # REP-001: a nominee or guardian acted
@@ -437,7 +457,8 @@ def run_activity(b, q):
         st, out = call("POST", PROCS[pid] + "/store", {"dpdp_ref": {"basis": {"type": "CONSENT", "artefact_id": b["artefact_id"]}, "subject_ref": {"scheme": "CM_TOKEN", "id": c["subject"]},
                                                                   "purpose_code": act["purpose_code"]}, "data": {"activity": act["code"]}})
         if st >= 300: entry.update(outcome="REFUSED_BY_PROCESSOR", reason=(out or {}).get("message", "the processor refused"))
-        else: entry["reason"] += f"; data sent to {pid} under {act['purpose_code']}"
+        else:
+            entry["reason"] += f"; data sent to {pid} under {act['purpose_code']}"; note_sent(c, pid, act["purpose_code"], purpose_categories(c.get("pca_payload"), act["purpose_code"]))
     c.setdefault("activity_log", []).append(entry); return 200, entry
 
 @app.route("POST", "/ops/retry-erasure")

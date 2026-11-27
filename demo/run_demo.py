@@ -179,7 +179,7 @@ def main():
         rid6, aid6 = checkin("asha@nidhicm.example.in", ASHA)
         st, o = http("deccan", "POST", "/ops/withdraw", {"artefact_id": aid6})
         cust6 = next(c_ for c_ in http("deccan", "GET", "/ops/state")[1]["customers"].values() if c_.get("artefact") == aid6)
-        say(st == 202 and cust6["ceased"] and cust6["stopped_at"] <= cust6["wd_requested_at"], "the fiduciary stopped processing at once, on its own record, before CM-A had acted (WFD-001)")
+        say(st == 202 and cust6["ceased"] and cust6["stopped_at"] <= cust6["wd_requested_at"], "the fiduciary stopped processing without waiting for CM-A, on its own record, before CM-A had acted (WFD-001)")
         b6 = poll(lambda: (lambda x: x if x["erasure_status"] and x["erasure_status"] != "ESCALATED" else None)(http("nidhi", "GET", f"/admin/bundle?artefact_id={aid6}")[1]), 20)
         bun6, _ = full_bundle(aid6)
         ev6 = [json.loads(V.b64d(e_.split(".")[1])) for e_ in bun6["events"]]
@@ -323,6 +323,18 @@ def main():
         rrX = V.verify_bundle(bunX); hX = {json.loads(V.b64d(x_.split(".")[1]))["hop"] for x_ in hopsX}
         say(rrX.failed_ids() == set() and {"SHR-001", "SHR-005"} <= {x_[0] for x_ in rrX.rows} and hX == {"CONSENT_DELIVERY", "SHARE_NOTICE"} and len(bX["share_notices"]) == 1,
             "CM-A keeps the sharing notice with the record and the offline verifier checks the artefact, both deliveries and the notice together (SHR-001, SHR-005, REC-003, RLY-004)")
+
+        head("Access: a signed listing of everyone the data went to (RGT-005, Act s.11(1)(b))")
+        def listing(svc, art):
+            lj = http(svc, "GET", f"/ops/access-listing?artefact_id={art}")[1]["listing_jws"]; lp = json.loads(V.b64d(lj.split(".")[1])); r_ = V.Res()
+            V.check_jws(r_, "listing", lj, http(svc, "GET", "/.well-known/jwks.json")[1], "dpdp-access+jwt")
+            return lp, (not r_.failed_ids() and not V.schema_errors("access-listing", lp))
+        lp, ok_ = listing("deccan", aid)
+        say(ok_ and sorted(x_["processor_id"] for x_ in lp["processors"]) == ["proc_crm_01", "proc_sms_01"] and lp["fiduciaries"] == [] and all(x_["purposes"] and x_["data_categories"] for x_ in lp["processors"]),
+            "the fiduciary lists, signed and without personal data, each processor that got data under the consent, with the purposes and the categories of data")
+        lp, ok_ = listing("deccan", aidX)
+        say(ok_ and [x_["fiduciary_id"] for x_ in lp["fiduciaries"]] == ["IN-DF-EASTERN-4410"] and lp["fiduciaries"][0]["data_categories"] and lp["processors"] == [],
+            "for the shared consent, the source lists the other fiduciary it sent data to, not only processors (the identities the Act asks for in s.11(1)(b))")
 
         head("Verifier replays the full audit chain (offline, trusting no server)")
         os.makedirs(os.path.join(HERE, "out"), exist_ok=True)

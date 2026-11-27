@@ -277,7 +277,8 @@ write("wfd-event-purposes-differ-from-request", portal(details_over={"withdrawn_
 write("wfd-event-requested-at-differs", portal(details_over={"requested_at": "2026-01-01T00:00:00+05:30"}), ["WFD-003"], "The event's requested_at is not the request's.")
 write("wfd-portal-event-without-request", portal(drop_wr=True), ["WFD-003"], "The event says FIDUCIARY_PORTAL but no signed request is in the bundle.")
 write("wfd-event-before-request", portal(event_iat=ts_(WR["requested_at"]) - 3600), ["WFD-003"], "CM-A's event predates the request it records by an hour.")
-write("wfd-processing-stopped-after-request", portal(rc_over={"processing_stopped_at": rfc(ts_(WR["requested_at"]) + 60)}), ["WFD-001"], "The fiduciary records stopping a minute after the principal withdrew: it asked before it stopped.")
+write("wfd-stopped-shortly-after-request", portal(rc_over={"processing_stopped_at": rfc(ts_(WR["requested_at"]) + 3)}), desc="The fiduciary stopped three seconds after the principal withdrew, before CM-A's directive arrived: allowed. How long is reasonable is for an auditor to judge from the two times.")
+write("wfd-processing-stopped-after-directive", portal(rc_over={"processing_stopped_at": rfc(ts_(WR["requested_at"]) + 60)}), ["WFD-001"], "The fiduciary records stopping a minute after the principal withdrew, after CM-A's directive had arrived: it waited for CM-A.")
 write("wfd-receipt-without-request-time", portal(rc_over={"withdrawal_requested_at": None}), ["WFD-004"], "A portal withdrawal whose receipt does not report the request time.")
 write("wfd-receipt-request-time-mismatch", portal(rc_over={"withdrawal_requested_at": rfc(ts_(WR["requested_at"]) - 30), "processing_stopped_at": rfc(ts_(WR["requested_at"]) - 30)}), ["WFD-004"], "The receipt's request time is not the request's requested_at.")
 write("relay-missing-withdrawal-hop", portal(drop_att=True), ["RLY-004"], "CM-B's WITHDRAWAL_REQUEST attestation is missing.")
@@ -500,6 +501,14 @@ def perase(records, rc_over=None):
 write("principal-erasure-at-fiduciary", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=ERR_BASE)), desc="The principal asked the fiduciary to erase data held under a consent that stays in force: an ERASURE rights record, then a receipt (trigger PRINCIPAL_ERASURE_REQUEST) naming it. No event, no directive.")
 write("rgt-erasure-receipt-unknown-record", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=ERR_BASE), {"rights_record_id": "rgt_00000000-0000-4000-8000-000000000000"}), ["RGT-006"], "The receipt names a rights record that is not in the bundle.")
 write("rgt-erasure-receipt-wrong-type", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=dict(ERR_BASE, type="GRIEVANCE"))), ["RGT-006"], "The record the receipt names is a grievance, not an erasure request.")
+
+KYC_CN = {"data_category": "CONTACT_NUMBER", "purpose_code": "HOSPITALITY_CHECKIN_KYC"}
+write("principal-erasure-purpose-retained", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=ERR_BASE), {"erasure_status": "PARTIAL_PURPOSE_RETAINED", "purged_categories": ["EMAIL"], "retained_for_purpose": [KYC_CN]}),
+      desc="An erasure request answered under Act s.12(3): the email is erased; the contact number is kept because the check-in purpose, which stays granted, still needs it. The receipt says so and names the purpose.")
+write("rgt-retained-for-refused-purpose", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=ERR_BASE), {"erasure_status": "PARTIAL_PURPOSE_RETAINED", "retained_for_purpose": [{"data_category": "EMAIL", "purpose_code": "LOYALTY_MARKETING"}]}), ["RGT-006"],
+      "Data kept for a purpose the principal refused.")
+write("rgt-retained-category-not-in-purpose", perase(rec_chain([("RECEIVED", {}), ("COMPLETED", {})], base=ERR_BASE), {"erasure_status": "PARTIAL_PURPOSE_RETAINED", "retained_for_purpose": [{"data_category": "EMAIL", "purpose_code": "HOSPITALITY_CHECKIN_KYC"}]}), ["RGT-006"],
+      "Data kept for a granted purpose that does not list that category.")
 
 # peer-level: correction, notice links, principal export
 CQ = load("correction-request.json"); CA = load("correction-ack.json")

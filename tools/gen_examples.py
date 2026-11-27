@@ -335,16 +335,30 @@ w(os.path.join(EX, "invalid", "rights-record__handle-as-subject.json"), dict(RR,
 CQ = {"correction_request_id": "cor_4d3c2b1a-0f9e-4d8c-8b7a-6f5e4d3c2b1a", "dpdp_ref": DREF, "fields": [{"field_code": "SURNAME", "value": "Verma"}]}
 w(os.path.join(EX, "correction-request.json"), CQ)
 w(os.path.join(EX, "correction-ack.json"), {"processor_id": "proc_crm_01", "iss": "https://crm-01.deccanhotels.example.in", "correction_request_id": CQ["correction_request_id"], "artefact_id": ART, "applied": True, "iat": ev2["iat"] + 5})
-w(os.path.join(EX, "access-listing.json"), {"iss": "https://deccanhotels.example.in", "artefact_id": ART, "processors": [{"processor_id": "proc_crm_01", "purposes": ["HOSPITALITY_CHECKIN_KYC"]}], "as_of": rfc(ev2["iat"]), "iat": ev2["iat"]})
+ACC = {"iss": "https://deccanhotels.example.in", "artefact_id": ART, "processors": [{"processor_id": "proc_crm_01", "purposes": ["HOSPITALITY_CHECKIN_KYC"], "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"]}],
+       "fiduciaries": [{"fiduciary_id": "IN-DF-EASTERN-4410", "purposes": ["HOSPITALITY_CHECKIN_KYC"], "data_categories": ["CONTACT_NUMBER"]}], "as_of": rfc(ev2["iat"]), "iat": ev2["iat"]}
+w(os.path.join(EX, "access-listing.json"), ACC)
 w(os.path.join(EX, "erasure-receipt__principal-erasure-request.json"), {k: v for k, v in dict(receipt, receipt_id="ers_4410b9e2-119c-4a88-9012-3f8d71c00297", erasure_request_id="ers_req_1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
    trigger="PRINCIPAL_ERASURE_REQUEST", rights_record_id="rgt_6e5d4c3b-2a19-4f8e-9d7c-6b5a49382716", retained_under_legal_hold=[], erasure_status="COMPLETED_FULL").items() if k != "directive_received_at"})
+PR_RC = json.load(open(os.path.join(EX, "erasure-receipt__principal-erasure-request.json")))
+w(os.path.join(EX, "erasure-receipt__purpose-retained.json"), dict(PR_RC, erasure_status="PARTIAL_PURPOSE_RETAINED", purged_categories=["EMAIL"],
+   retained_for_purpose=[{"data_category": "CONTACT_NUMBER", "purpose_code": "HOSPITALITY_CHECKIN_KYC"}]))
+w(os.path.join(EX, "invalid", "erasure-receipt__purpose-status-without-field.json"), dict(PR_RC, erasure_status="PARTIAL_PURPOSE_RETAINED"))
+w(os.path.join(EX, "invalid", "erasure-receipt__full-with-purpose-retained.json"), dict(PR_RC, retained_for_purpose=[{"data_category": "CONTACT_NUMBER", "purpose_code": "HOSPITALITY_CHECKIN_KYC"}]))
+w(os.path.join(EX, "invalid", "erasure-receipt__purpose-retained-on-withdrawal.json"), dict(receipt, retained_for_purpose=[{"data_category": "CONTACT_NUMBER", "purpose_code": "HOSPITALITY_CHECKIN_KYC"}]))
+w(os.path.join(EX, "invalid", "erasure-receipt__purpose-retained-and-legal-hold.json"), dict(PR_RC, erasure_status="PARTIAL_PURPOSE_RETAINED", retained_for_purpose=[{"data_category": "CONTACT_NUMBER", "purpose_code": "HOSPITALITY_CHECKIN_KYC"}],
+   retained_under_legal_hold=[{"data_category": "TAX_GST_INVOICE", "legal_basis_code": "IN_CGST_ACT_2017_SEC_36", "retain_until": "2033-03-31"}]))
 w(os.path.join(EX, "notice__with-rights-links.json"), dict(NOTICE_DOC, rights_url="https://deccanhotels.example.in/privacy/rights", complaint_url="https://deccanhotels.example.in/privacy/complaint"))
 w(os.path.join(EX, "invalid", "notice__http-rights-link.json"), dict(NOTICE_DOC, rights_url="http://deccanhotels.example.in/privacy/rights"))
 w(os.path.join(EX, "invalid", "correction-request__no-basis.json"), {k: v for k, v in CQ.items() if k != "dpdp_ref"})
 w(os.path.join(EX, "invalid", "correction-request__no-fields.json"), dict(CQ, fields=[]))
 w(os.path.join(EX, "invalid", "correction-request__bad-id.json"), dict(CQ, correction_request_id="ers_req_123"))
 w(os.path.join(EX, "invalid", "correction-ack__not-applied.json"), dict(json.load(open(os.path.join(EX, "correction-ack.json"))), applied=False))
-w(os.path.join(EX, "invalid", "access-listing__processor-without-purposes.json"), {"iss": "https://deccanhotels.example.in", "artefact_id": ART, "processors": [{"processor_id": "proc_crm_01", "purposes": []}], "as_of": rfc(ev2["iat"]), "iat": ev2["iat"]})
+w(os.path.join(EX, "invalid", "access-listing__processor-without-purposes.json"), dict(ACC, processors=[dict(ACC["processors"][0], purposes=[])]))
+w(os.path.join(EX, "invalid", "access-listing__processor-without-categories.json"), dict(ACC, processors=[{"processor_id": "proc_crm_01", "purposes": ["HOSPITALITY_CHECKIN_KYC"]}]))
+w(os.path.join(EX, "invalid", "access-listing__fiduciary-without-categories.json"), dict(ACC, fiduciaries=[{"fiduciary_id": "IN-DF-EASTERN-4410", "purposes": ["HOSPITALITY_CHECKIN_KYC"]}]))
+w(os.path.join(EX, "invalid", "access-listing__no-fiduciaries-list.json"), {k: v for k, v in ACC.items() if k != "fiduciaries"})
+w(os.path.join(EX, "invalid", "access-listing__fiduciary-name-instead-of-id.json"), dict(ACC, fiduciaries=[dict(ACC["fiduciaries"][0], fiduciary_id="Eastern Travel Pvt Ltd")]))
 w(os.path.join(EX, "invalid", "erasure-receipt__principal-erasure-without-record.json"), {k: v for k, v in json.load(open(os.path.join(EX, "erasure-receipt__principal-erasure-request.json"))).items() if k != "rights_record_id"})
 w(os.path.join(EX, "invalid", "erasure-receipt__record-id-on-withdrawal.json"), dict(receipt, rights_record_id="rgt_6e5d4c3b-2a19-4f8e-9d7c-6b5a49382716"))
 

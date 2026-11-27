@@ -6,6 +6,21 @@
       "processor_id": "proc_crm_01",
       "purposes": [
         "HOSPITALITY_CHECKIN_KYC"
+      ],
+      "data_categories": [
+        "GOVERNMENT_ID_REF",
+        "CONTACT_NUMBER"
+      ]
+    }
+  ],
+  "fiduciaries": [
+    {
+      "fiduciary_id": "IN-DF-EASTERN-4410",
+      "purposes": [
+        "HOSPITALITY_CHECKIN_KYC"
+      ],
+      "data_categories": [
+        "CONTACT_NUMBER"
       ]
     }
   ],

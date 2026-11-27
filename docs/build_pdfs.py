@@ -11,7 +11,7 @@ from markdown_it import MarkdownIt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TWO_COL = set()  # add a name here to set that document in two columns
-SERIES = "Consent Manager Interoperability for DPDP: A Federated Protocol Specification"
+SERIES = "Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification"
 DOCS = {"WHITEPAPER": "Whitepaper", "SYSTEM-DESIGN": "System design", "SIMULATOR-VERIFIER-SPEC": "Simulator & Verifier specification"}
 CSS = """@page{size:A4;margin:18mm 16mm}body{font:10pt/1.45 Helvetica,Arial,'DejaVu Sans',sans-serif;color:#1a1a1a}
 h1{font-size:21pt;margin:0 0 6pt}h2{font-size:15pt;margin-top:20pt;border-bottom:1px solid #ccc;padding-bottom:3pt;page-break-after:avoid}h3{font-size:12pt;page-break-after:avoid}

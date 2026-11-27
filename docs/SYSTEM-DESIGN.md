@@ -1,4 +1,4 @@
-**Consent Manager Interoperability for DPDP: A Federated Protocol Specification**
+**Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification**
 
 # System design
 

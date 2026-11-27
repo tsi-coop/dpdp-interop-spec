@@ -1,6 +1,6 @@
 # Threat model (v0.1, Core)
 
-> **Status: first draft, for review. Requirements in section 7 are now in spec 07 and the vectors (26 Nov 2026), except where marked open.** Covers the Core defined in [`CORE-EXTENSION-SPLIT.md`](CORE-EXTENSION-SPLIT.md). Written before schemas are frozen so that requirements follow from it. Requirement ids SEC-004 to SEC-006 and EVT-002 are now in the spec; the rest are as noted. This is an engineering analysis, not a certification, and it has had no external review.
+> **Status: engineering analysis, not externally reviewed.** It covers the Core defined in [`CORE-EXTENSION-SPLIT.md`](CORE-EXTENSION-SPLIT.md) and is the source of requirements SEC-004 to SEC-006, EVT-002 and RLY-005, which are in the specification (spec 7, 4 and 6.5), the conformance vectors and the demo. It is not a certification.
 
 ## 1. Scope and method
 
@@ -37,26 +37,26 @@ Honest-but-curious and actively malicious variants of CM and fiduciary are both 
 
 | Id | Threat | Example | Control | Status |
 |---|---|---|---|---|
-| T1 | **Spoofing** a registered party | An attacker presents itself as a registered CM or fiduciary | Mutual TLS; the client certificate is bound to a registry entry (SEC-001, binding **(proposed)** SEC-006 below); JWS signatures verified against registry keys; status honoured at request time | Binding to specify |
+| T1 | **Spoofing** a registered party | An attacker presents itself as a registered CM or fiduciary | Mutual TLS; the client certificate is bound to a registry entry (SEC-001, SEC-006); JWS signatures verified against registry keys; status honoured at request time | In place |
 | T2 | **Tampering** with a consent record | Edited event or PCA | JWS (EdDSA, ES256; RS256 refused); canonical payload; hash chain with `seq` and `prev_event_sha256` | In place |
 | T3 | **Equivocation** | A CM shows fiduciary A a chain with the grant and fiduciary B a chain without the withdrawal, or forks the chain | v0.1: **accepted residual risk** with a reserved slot. See section 5 | Reduced, not closed |
-| T4 | **Suppression** of a relay | CM-B receives a withdrawal or directive and never dispatches it | Relay attestation on every hop with received and dispatched times (RLY-004); signed `DISPATCH_FAILED` statement after retries, status `ESCALATED` (RLY-005); fiduciary stays stopped while CM-A's record is pending (WFD-005) | In design |
-| T5 | **Repudiation** | A CM denies it received a withdrawal; a fiduciary denies receiving a directive | Signed, chained events; relay attestations; signed processor ack and chained receipts | In place / in design |
+| T4 | **Suppression** of a relay | CM-B receives a withdrawal or directive and never dispatches it | Relay attestation on every hop with received and dispatched times (RLY-004); signed `DISPATCH_FAILED` statement after retries, status `ESCALATED` (RLY-005); fiduciary stays stopped while CM-A's record is pending (WFD-005) | In place |
+| T5 | **Repudiation** | A CM denies it received a withdrawal; a fiduciary denies receiving a directive | Signed, chained events; relay attestations; signed processor ack and chained receipts | In place |
 | T6 | **Replay** | An old directive or request is resent | `X-Request-ID` and `X-Timestamp`, 15-minute window (SEC-002); directives idempotent on `artefact_id` and purposes (WFD-004) | In place |
 | T7 | **Information disclosure** (metadata) | CM or relay infers who deals with which fiduciary, and when | Opaque ids and subject tokens; no PII in payloads (`ERR_PII_IN_PAYLOAD`); handle anti-enumeration (SEC-003). Residual: see section 6 | Partly accepted |
-| T8 | **Data at a CM** | A CM node carries or stores personal data | Role lock enforced at four points; no data leg through a CM (DL-001) | In design |
-| T9 | **Key compromise** | A CM signing key leaks | Key rollover (spec 4.3 item 6); retired keys stay published so old artefacts still verify (SIG-005, CON-002); **revocation procedure (proposed)** SEC-004 below | Procedure to specify |
-| T10 | **Registry compromise or lag** | An injected entry; a suspended CM still accepted | Signed, short-lived snapshot; status rechecked at request time; revoked and suspended tested (B10); governance of admission and revocation (REVISIT R7) | Partly open (governance) |
-| T11 | **Role elevation** | A CM node acts as a fiduciary; a PCA carries lifecycle status | Role lock from the registry (ROL); PCA carries no lifecycle status (`pca-has-lifecycle-status` vector) | In place / in design |
-| T12 | **Cross-party withdrawal abuse** | A fiduciary widens a consent, or withdraws another fiduciary's consent | Accepted only from the fiduciary named in the artefact and only to narrow (WFD-003) | In design |
-| T13 | **CM exit** | A CM disappears; keys, handles and chains break | Offline-verifiable bundle (CON-001); retired-key retention (CON-002); registry `status` and `successor_cm_id` (CON-005) | In spec 3.5, vectors and demo; registry hosting untested |
+| T8 | **Data at a CM** | A CM node carries or stores personal data | No data leg through a CM (DL-001) and a no-personal-data check in the conformance suite. The role lock that enforces this at four points belongs to the node binding in the system design, and is not a numbered requirement | In place (DL-001); role lock is design only |
+| T9 | **Key compromise** | A CM signing key leaks | Key rollover (spec 4.3 item 6); retired keys stay published so old artefacts still verify (SIG-005, CON-002); key-compromise procedure (SEC-004) | In place |
+| T10 | **Registry compromise or lag** | An injected entry; a suspended CM still accepted | Signed, short-lived snapshot; status rechecked at request time; revoked and suspended statuses are exercised in the vectors and the demo. Who admits, suspends and revokes a CM is governance, outside the protocol | Partly accepted (governance) |
+| T11 | **Role elevation** | A CM node acts as a fiduciary; a PCA carries lifecycle status | PCA carries no lifecycle status (`pca-has-lifecycle-status` vector); role lock from the registry is design only (system design 6.5) | In place / design |
+| T12 | **Cross-party withdrawal abuse** | A fiduciary widens a consent, or withdraws another fiduciary's consent | Accepted only from the fiduciary named in the artefact and only to narrow (WFD-003) | In place |
+| T13 | **CM exit** | A CM disappears; keys, handles and chains break | Offline-verifiable bundle (CON-001); retired-key retention (CON-002); registry `status` and `successor_cm_id` (CON-005) | In place |
 
 ## 5. Equivocation in v0.1
 
 Equivocation is not prevented by hash chains alone: a chain proves order within one view, not that every party sees the same view. Closing it needs a witness, gossip or transparency-log mechanism. That is more than v0.1 should carry. Decision for v0.1:
 
-1. **Reserve an optional `chain_head` slot** `{ "seq": n, "hash": "..." }` on artefacts that already travel between parties (candidates: relay attestation, artefact delivery, erasure receipt). Receivers MUST accept it and MAY ignore it in v0.1. Its purpose is that a later revision can add comparison, checkpoints or witnesses without a breaking schema change. Exact placement is decided when schemas freeze **(open)**.
-2. **State equivocation as out of scope for v0.1 detection**, in the spec's security section.
+1. **Reserve an optional `chain_head` slot** `{ "seq": n, "hash": "..." }` on artefacts that already travel between parties (candidates: relay attestation, artefact delivery, erasure receipt). Receivers MUST accept it and MAY ignore it in v0.1. Its purpose is that a later revision can add comparison, checkpoints or witnesses without a breaking schema change. Placement: the erasure request and the grant branch of the artefact delivery (EVT-002). The relay attestation and the receipt do not carry it. The verifier checks it against the chain.
+2. **State equivocation as out of scope for v0.1 detection**, in the spec's security section (7.3).
 3. **Residual-risk mitigations, named honestly:**
    - *Portable principal bundles* (CON-001): a principal can export her chain and a verifier can check it offline. This helps only if someone compares bundles across parties; the protocol does not make anyone do so.
    - *Board audit*: an auditor can request chains from a CM and from fiduciaries and compare them. This is a process outside the protocol and depends on the Board doing it.
@@ -77,17 +77,13 @@ Equivocation is not prevented by hash chains alone: a chain proves order within 
 
 ## 7. Requirements that follow from this model
 
-| New or changed | What | From |
+All are in the specification.
+
+| Requirement | What | From |
 |---|---|---|
 | **SEC-006** | Certificate binding: the client certificate carries the entity's registry id in a SAN URI (for example `urn:dpdp:cm:<cm_id>`, or `urn:dpdp:fid:<fid_id>`). The receiver MUST match it to a registry-active entry of the claimed role, and MUST match the JWS `iss` of any signed message to the same entry | T1 |
 | **SEC-004** | Revocation: a CM that suspects key compromise MUST publish the key in its JWKS as `compromised` with `compromised_since`. An artefact signed by it is accepted only if a relay attestation under another key places it before that time (an `iat` is chosen by whoever holds the key). Verifiers learn at their next JWKS fetch (at most one hour, SIG-005) | T9 |
-| **EVT-002** | Optional `chain_head` on named artefacts; receivers accept and may ignore | T3 |
+| **EVT-002** | Optional `chain_head` on the erasure request and the grant branch of the artefact delivery; receivers accept and may ignore | T3 |
 | **SEC-005** | Relay minimisation: what CM-B may retain after delivery | T7 |
-| Confirm RLY-005 | The failed-dispatch statement is a Core requirement, with a vector | T4 |
-| Equivocation note | A security-section paragraph stating section 5 | T3 |
-
-## 8. Review needed
-
-- Confirm the SAN URI form for SEC-006 against what DX Node and common mTLS stacks can issue and verify.
-- A second reader with security experience should challenge section 3 (trust assumptions) and the severity of T3, T7 and T10.
-- The privacy table now records that CM-B sees the handle during resolution (an earlier draft assumed otherwise); check that SEC-005 retention is testable.
+| **RLY-005** | The failed-dispatch statement is a Core requirement, with a vector | T4 |
+| Spec 7.3 | A security-section paragraph stating section 5 | T3 |

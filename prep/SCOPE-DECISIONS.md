@@ -24,7 +24,7 @@
 
 **Open and needs your view.**
 - When the Board cancels a Consent Manager and names a successor, should peers route to it? v0.1 does not (`REVOKED` is never followed), which is the conservative reading and is marked **[LEGAL-REVIEW]**.
-- Whether the Board's audit reporting should be able to ask a Consent Manager for a principal's chain in the `GAPS.md` equivocation sense (REVISIT R5) is a Board-process question.
+- Whether the Board's audit reporting should be able to ask a Consent Manager for a principal's chain in the equivocation sense of `docs/THREAT-MODEL.md` (T3) is a Board-process question.
 
 ## DG20: breach intimation
 

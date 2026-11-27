@@ -1,4 +1,4 @@
-# Consent Manager Interoperability for DPDP: A Federated Protocol Specification (`dpdp-interop-spec`)
+# Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification (`dpdp-interop-spec`)
 
 > **Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.**
 
@@ -37,8 +37,8 @@ Run `python3 conformance/run.py` for the verifier test vectors, `python3 conform
 
 ```text
 dpdp-interop-spec/
-├── docs/                       # Whitepaper, system design, Simulator & Verifier spec, figures; build_pdfs.py
-├── prep/                       # GAPS.md (what remains), SCOPE-DECISIONS.md and REVISIT.md (open decisions), THREAT-MODEL.md, CORE-EXTENSION-SPLIT.md
+├── docs/                       # Whitepaper, system design, threat model, Core and extension split, Simulator & Verifier spec, figures; build_pdfs.py
+├── prep/                       # GAPS.md (what is still open), GAPS-FIXED.md (what was closed, with evidence), SCOPE-DECISIONS.md (decisions waiting)
 ├── spec/                       # Core (00-front … 09-references) and extension packs (10 … 14), requirements.json (with each requirement's tier), TRACEABILITY.md
 ├── schemas/                    # JSON Schemas (draft 2020-12): the signed records, message bodies, data-ref, rights record, notice, audit bundle, principal export, key set
 ├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)
@@ -65,10 +65,10 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 ## What Runs Today, and What Is Specified
 
-* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 32 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), and the multi-party demo (`demo/`: 22 asserted scenarios).
+* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 32 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), the multi-party demo (`demo/`: 22 asserted scenarios), and the Simulator & Verifier (`simulator/`: 43 scenarios on the real reference parties, with a guided walk and a verification screen; see `simulator/README.md`).
 * **Core and extension packs:** every conforming implementation supports the Core. The packs are optional, advertised in the directory entry and versioned separately: `representation/1` (nominee, guardian), `lawful-basis/1` (processing without consent, direct consent), `lifecycle/1` (renewal, inactivity, moving to another Consent Manager), `rights-grievance/1` (rights records, correction, the principal export) and `fiduciary-sharing/1` (one consent between two fiduciaries).
 * **Two ways to implement:** build natively to the transport-agnostic wire spec and prove it against `conformance/`, or use TSI DX Node, the reference enforcement runtime, which supplies signing, replay protection, role enforcement and audit chaining out of the box. Both are equally conforming.
-* **Specified, not yet built:** the DX Node DPDP profile and the Simulator, described in [`docs/SYSTEM-DESIGN.md`](docs/SYSTEM-DESIGN.md). They are design, not omissions.
+* **Specified, not yet built:** the DX Node DPDP profile, and running the Simulator & Verifier against real nodes, described in [`docs/SYSTEM-DESIGN.md`](docs/SYSTEM-DESIGN.md). They are design, not omissions.
 
 ---
 

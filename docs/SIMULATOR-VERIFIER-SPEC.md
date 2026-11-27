@@ -8,7 +8,7 @@
 
 > **Scope for v0.1:** the tool that ships is the Simulator & Verifier. The drag-and-drop Scenario Builder (section 18) is a possible later front end and is **not part of v0.1**. Sections 7.1 to 7.9 (diagram, inspector, party view, data editor, plugins, faults, coverage) are the run views, and scenarios are plain files (7.5).
 >
-> Working draft, not normative. Status: **local build working (26 Nov 2026)**: 43 scenario files, including pull-mode erasure, eleven industry scenarios (hospital, lender, school, e-commerce, voice) and three rights scenarios (grievance, correction, access), run the real reference parties, with a sequence diagram, inspector, party view, guided path (brief, walk with real principal clicks, verification from the live state), principal phone, playground and coverage panel; verifying a third-party implementation is not built. Decisions taken: local only, a principal screen, a one-line disclaimer, scenario files drive the tool, polling rather than server-sent events, and faults injected inside the parties. Written 2026-11-24. Supersedes the "report-first" framing in `WHITEPAPER.md` section 7: the simulator is now the first deliverable and the verifier builds on it. No compliance claim anywhere in the tool.
+> Working draft, not normative. Status: **local build working (26 Nov 2026)**: 43 scenario files, including pull-mode erasure, eleven industry scenarios (hospital, lender, school, e-commerce, voice) and three rights scenarios (grievance, correction, access), run the real reference parties, with a sequence diagram, inspector, party view, guided path (brief, a two-pane walk driven by Next and Previous with the principal's decisions applied for the person, and a two-pane verification from the live state that explains each stage and a tamper test), principal phone, playground and coverage panel; verifying a third-party implementation is not built. Decisions taken: local only, a principal screen, a one-line disclaimer, scenario files drive the tool, polling rather than server-sent events, and faults injected inside the parties. Written 2026-11-24. Supersedes the "report-first" framing in `WHITEPAPER.md` section 7: the simulator is now the first deliverable and the verifier builds on it. No compliance claim anywhere in the tool.
 
 ## 1. Purpose
 
@@ -45,7 +45,7 @@ One engine, two front ends: **Explore mode** (interactive) and **Verify mode** (
 
 | # | Journey | Steps |
 | :-- | :-- | :-- |
-| J1 | "Show me the flow" | Open app → pick *Standard consent and withdrawal* → press Play → watch the sequence diagram, step through, click messages |
+| J1 | "Show me the flow" | Open app → pick *Standard consent and withdrawal* → Begin the walk → press Next to follow each action and each message in the narration pane, then Verify |
 | J2 | "What does the CM actually see?" | During/after a run, switch the *Party view* to CM-A, CM-B, Fiduciary, CRM; compare what each holds |
 | J3 | "Can personal data leak?" | Pick *Data blindness* → edit the consent request → paste an email in a purpose description → see `ERR_PII_IN_PAYLOAD` and which rule fired |
 | J4 | "What if a processor is down?" | Pick a processor behaviour (flaky/down) → run withdrawal → see retries, escalation, `INCOMPLETE_PROCESSOR_UNCONFIRMED`, later a chained final receipt |
@@ -104,7 +104,7 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 
 ### 7.1 Live sequence diagram
 * **SIM-001** The UI MUST draw a lane per actor and one arrow per real message, in arrival order, animated as the run proceeds.
-* **SIM-002** Controls: Play, Pause, Step (one message), Step back, Speed (0.5x to 4x), Restart. Stepping is over the recorded trace, so it works live and on imported runs.
+* **SIM-002** Controls: **Next** and **Previous** only, in a narration pane beside the flow pane. Each press moves one beat: the start of a step (who is involved and the person's action), then each message in turn, then the step's checks. The flow pane shows the logical view for the beat (front desk, principal's phone, inspector, live state) and the sequence diagram highlights the current message. The screen changes only on a press. At the end Next becomes Verify. Play, Pause, Speed and Restart are not offered in the guided walk.
 * **SIM-003** Each arrow MUST show a short label (for example `POST /consent/request`, `PCA`, `erasure directive`, `signed ack`) and a status colour: green accepted, red refused (with error code), amber retried, grey internal.
 * **SIM-004** Clicking an arrow MUST open the **message inspector** (7.2). Hovering shows the requirement IDs the message exercises.
 * **SIM-005** Time-gap markers ("two weeks later") and the scenario's phase bands MUST be shown, matching the 14-step flow used in the intro video.

@@ -149,8 +149,29 @@ async function renderDesk(force){
 /* ---- guided coach: one position = (step i, k) with k=-1 intro, 0..m-1 each message, m outcome ---- */
 const latestIdx=()=>Math.max(0,(S.summary?.cur??-1));
 const stepEvs=i=>{const id=(S.steps[i]||{}).id;return S.events.filter(e=>e.step===id&&(S.showDisc||e.kind!=="discovery")).sort((a,b)=>a.t0-b.t0)};
-const PATHS=[["/consent/request","asks for the person's consent"],["/consent/artefact","delivers the signed consent record (the PCA)"],["/consent/event","reports a consent event (granted, withdrawn, expired)"],["/withdrawal/request","asks for consent to be withdrawn"],["/erasure/request","asks the processor to erase the data"],["/erasure/receipt","confirms the data was erased"],["/migration/transfer","moves the consent to another Consent Manager"],["/share/notice","tells the recipient about a data share"],["/rights/record","records a rights request (grievance, correction, nominee)"],["/dpdp/v1/data","sends or requests the data itself"],["/store","stores the data it was allowed to keep (a processor copy)"],["/registry","looks up the Consent Manager in the registry"],["jwks.json","fetches public keys so signatures can be checked"],["dpdp-cm","reads the Consent Manager's published capabilities"]];
-const describe=e=>{if(isPrin(e)&&/respond/.test(e.url||""))return e.req&&e.req.deny?"The principal declines in their Consent Manager app":"The principal reviews the request and taps Accept in their Consent Manager app";if(e.label)return e.label.replace(/ \(you\)$/,"");const u=(e.url||"").split("?")[0],h=PATHS.find(p=>u.includes(p[0]));return h?h[1]:`${e.method} ${u}`};
+const FIDS=["deccan","eastern"],CMS=["nidhi","tapti","kaveri"],PROCS=["crm","sms"];
+const APP_TEXT=[["/ops/retry-erasure","The fiduciary's operator retries the erasure that failed"],["/ops/withdraw","A withdrawal arrives at the fiduciary's portal and is relayed to the Consent Manager"],["/ops/checkin","The front desk starts a consent request"]];
+const PATHS=[
+ ["/consent/request",e=>FIDS.includes(e.from)?"asks its Consent Manager to get the person's consent, sending the privacy notice and the purposes":"forwards the request to the person's own Consent Manager, found through the registry"],
+ ["/consent/artefact",e=>CMS.includes(e.from)&&e.from!=="kaveri"?"returns the signed decision: the consent record (the PCA) and its GRANTED event, or a signed denial":"relays the signed decision to the fiduciary, adding its own signed relay stamp"],
+ ["/consent/event","reports a consent event, such as expiry or purpose served, as a signed record"],
+ ["/withdrawal/request","asks the Consent Manager to record the withdrawal of a consent"],
+ ["/erasure/request",e=>CMS.includes(e.from)?"carries the erasure directive after a withdrawal: stop using the data and erase it, subject to any legal hold":"relays the erasure directive onward"],
+ ["/erasure/receipt",e=>FIDS.includes(e.from)?"confirms what was erased and what is kept under a legal hold, with each processor's signed acknowledgement":"passes the signed erasure receipt back toward the Consent Manager that asked"],
+ ["/processor/erasure/pending","checks its queue for erasure orders (a processor that pulls instead of being called)"],
+ ["/processor/erasure/ack","acknowledges that it erased the data, with a signed acknowledgement"],
+ ["/migration/transfer","hands the person's consent records to the successor Consent Manager"],
+ ["/share/notice","tells the person's Consent Manager that their data is being shared, and with whom"],
+ ["/rights/record","records a rights request (grievance, correction, access, nominee) as a signed record that chains to the consent"],
+ ["/dpdp/v1/data","sends personal data to another fiduciary under the person's consent"],
+ ["/correction","corrects the person's detail at the processor. It goes only to the fiduciary side, never through a Consent Manager"],
+ ["jwks.json","fetches public keys so signatures can be checked"],["dpdp-cm","reads the Consent Manager's published capabilities"],["/registry","looks up the Consent Manager in the registry"],
+ ["/store",e=>PROCS.includes(e.to)?"hands the processor only the data it may keep, with the purpose it was consented for":"stores the data it was allowed to keep"],
+ ["/erasure","tells the processor to erase the data it holds for this consent"]];
+const describe=e=>{if(isPrin(e)&&/respond/.test(e.url||""))return e.req&&e.req.deny?"The principal declines in their Consent Manager app":"The principal reviews the request and taps Accept in their Consent Manager app";
+  if(e.label)return e.label.replace(/ \(you\)$/,"");
+  const u=(e.url||"").split("?")[0],h=PATHS.find(p=>u.includes(p[0])&&(p[0]!=="/erasure"||u.endsWith("/erasure"))&&(p[0]!=="/store"||u.endsWith("/store")));
+  if(h)return typeof h[1]==="function"?h[1](e):h[1];const a=APP_TEXT.find(p=>u.includes(p[0]));return a?a[1]:`${e.method} ${u}`};
 const userAction=evs=>{const a=evs.filter(e=>e.kind==="app"&&/principal|nominee|rights|record|withdraw|decide/i.test(e.label||""));if(!a.length)return null;
   return a.map(e=>{const g=e.req&&e.req.grants;let extra="";if(g&&e.url&&e.url.includes("respond"))extra=e.req.deny?" — declines the request":" — "+(Object.entries(g).map(([k,v])=>`${v?"grants":"refuses"} ${k}`).join(", ")||"approves the required purposes only");return esc(e.label||"")+extra}).join("<br>")};
 function pos(){return S.pos}

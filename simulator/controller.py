@@ -176,13 +176,13 @@ class Controller:
             for rid, ok, msg in r.rows:
                 for n, fams in self.STAGES:
                     if fam(rid) in fams:
-                        st_ = stages[n]; st_["rows"] += 1; st_["ids"].add(rid)
+                        st_ = stages[n]; st_["rows"] += 1; st_["ids"].add(rid); st_.setdefault("detail", []).append({"id": rid, "ok": ok, "msg": msg, "rec": len(arts) + 1})
                         if not ok: st_["ok"] = False; st_["failed"].append({"artefact_id": aid, "id": rid, "msg": msg})
             pca = E.decode(bun["pca_jws"])
             arts.append({"artefact_id": aid, "cm": cm, "fiduciary": pca["data_fiduciary"]["name"], "events": [E.decode(e)["type"] for e in bun["events"]], "ok": not r.failed_ids(), "failed": sorted(r.failed_ids()), "rows": len(r.rows), "bundle": "session-" + aid})
         pii = self.party()["pii_found"]; leak = {a: v for a, v in pii.items() if v and a not in ("deccan", "eastern", "crm", "sms")}
-        out = [{"name": n, "reached": stages[n]["rows"] > 0, "ok": stages[n]["ok"], "rows": stages[n]["rows"], "ids": sorted(stages[n]["ids"]), "failed": stages[n]["failed"][:8]} for n, _ in self.STAGES]
-        out.append({"name": "No personal data at the Consent Managers or registry", "reached": True, "ok": not leak, "rows": len(pii), "ids": ["PRI-002", "BLD-002"], "failed": [{"id": "PRI-002", "msg": f"personal data found at {a}"} for a in leak]})
+        out = [{"name": n, "reached": stages[n]["rows"] > 0, "ok": stages[n]["ok"], "rows": stages[n]["rows"], "ids": sorted(stages[n]["ids"]), "failed": stages[n]["failed"][:8], "detail": stages[n].get("detail", [])} for n, _ in self.STAGES]
+        out.append({"name": "No personal data at the Consent Managers or registry", "reached": True, "ok": not leak, "rows": len(pii), "ids": ["PRI-002", "BLD-002"], "failed": [{"id": "PRI-002", "msg": f"personal data found at {a}"} for a in leak], "detail": [{"id": "PRI-002", "ok": not v, "msg": f"{a}: " + ("personal data found" if v else "none found")} for a, v in sorted(pii.items())]})
         return {"run": run.id, "artefacts": arts, "stages": out, "ok": all(s["ok"] for s in out if s["reached"]) and all(a.get("ok") for a in arts if "error" not in a)}
     def summary_list(self):
         return [{"id": s["id"], "title": s["title"], "goal": s.get("goal", ""), "tags": s.get("tags", []), "tier": s.get("tier", "core"), "requirements": s.get("requirements", []),
@@ -282,11 +282,12 @@ def make_handler(ctl):
                     b = self.body(); run = ctl.runs.get(b.get("run")) if b.get("run") else ctl.world.active
                     bundle = b.get("bundle") or (run.bundles.get(b.get("name")) if run else None)
                     if not bundle: return self.send(404, {"error": "no such bundle"})
+                    changed = None
                     if b.get("tamper"):
-                        bundle = json.loads(json.dumps(bundle)); h, p, s = bundle["pca_jws"].split("."); d = json.loads(V.b64d(p)); d["purposes"][-1]["granted"] = not d["purposes"][-1]["granted"]
+                        bundle = json.loads(json.dumps(bundle)); h, p, s = bundle["pca_jws"].split("."); d = json.loads(V.b64d(p)); changed = {"purpose": d["purposes"][-1].get("purpose_code"), "description": d["purposes"][-1].get("description"), "was": bool(d["purposes"][-1]["granted"]), "now": not d["purposes"][-1]["granted"]}; d["purposes"][-1]["granted"] = not d["purposes"][-1]["granted"]
                         bundle["pca_jws"] = f"{h}.{V.b64u(V.jcs(d)) if hasattr(V, 'b64u') else __import__('base64').urlsafe_b64encode(V.jcs(d)).rstrip(b'=').decode()}.{s}"
                     r = V.verify_bundle(bundle)
-                    return self.send(200, {"ok": not r.failed_ids(), "failed": sorted(r.failed_ids()), "rows": [{"id": a, "ok": bb, "msg": c} for a, bb, c in r.rows], "tampered": bool(b.get("tamper"))})
+                    return self.send(200, {"ok": not r.failed_ids(), "failed": sorted(r.failed_ids()), "rows": [{"id": a, "ok": bb, "msg": c} for a, bb, c in r.rows], "tampered": bool(b.get("tamper")), "changed": changed if b.get("tamper") else None, "total": len(r.rows)})
                 if path == "/api/error-text": return self.send(200, ERR_TEXT)
                 return self.send(404, {"error": "no such endpoint", "path": path})
             except Exception as e:

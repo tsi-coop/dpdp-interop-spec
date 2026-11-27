@@ -72,7 +72,7 @@ function vWalk(){
 }
 /* ---- flow pane: one scene per beat; the narration pane decides which ---- */
 function renderRight(force){ // refresh a live scene (phone/desk) after something changed
-  if(S.sceneKind==="phone"){S.rtab="phone";renderPhone(force)}else if(S.sceneKind==="desk"){S.rtab="desk";renderDesk(force)}
+  if(S.sceneKind==="phone"){S.rtab="phone";Promise.resolve(renderPhone(force)).then(lockScene)}else if(S.sceneKind==="desk"){S.rtab="desk";Promise.resolve(renderDesk(force)).then(lockScene)}
 }
 const isDesk=e=>e.kind==="app"&&(String(e.from).startsWith("hotel:")||e.from==="operator"),isPrin=e=>e.kind==="app"&&String(e.from).startsWith("principal:");
 function sceneFor(){
@@ -83,24 +83,33 @@ function sceneFor(){
   if(P.k===-1){const lanes=[...new Set(evs.flatMap(e=>[e.from,e.to]))];return {kind:"text",title:`Step ${P.i+1}: who is involved`,html:`<div style="margin:6px 0">${lanes.map(l=>`<span class="tag" style="font-size:13px;padding:3px 10px">${esc(nm(l))}</span>`).join(" ")}</div><div style="color:var(--mute)">Their messages will appear in the sequence below, one at a time.</div>`}}
   if(P.k>=evs.length){return {kind:evs.some(isPrin)?"phone":"desk",title:evs.some(isPrin)?"Principal's phone, right now":`${(world().fiduciary||{}).desk||"Hotel desk"}, right now`}}
   const e=evs[P.k];
-  if(isDesk(e)&&/checkin/.test(e.url||"")){const r=e.req||{};return {kind:"html",title:(world().fiduciary||{}).desk||"Hotel desk",e,html:`<div class="phone2"><h4>Front desk · guest check-in</h4>${[["Name",r.name],["Email",r.email],["Phone",r.phone],["ID",r.id_ref],["Consent Manager handle",r.handle]].filter(x=>x[1]).map(([k,v])=>`<div style="margin:5px 0"><small style="color:var(--mute)">${k}</small><div><b>${esc(v)}</b></div></div>`).join("")}<div class="row"><button class="p pulse">Check in</button></div><div class="hint" style="margin-top:10px">The desk hands the guest's handle to the hotel's system. It will now ask for consent.</div></div>`}}
+  if(isDesk(e)&&/checkin/.test(e.url||"")){const r=e.req||{};return {kind:"html",title:(world().fiduciary||{}).desk||"Hotel desk",e,html:`<div class="phone2"><h4>Front desk · guest check-in</h4>${[["Name",r.name],["Email",r.email],["Phone",r.phone],["ID",r.id_ref],["Consent Manager handle",r.handle]].filter(x=>x[1]).map(([k,v])=>`<div style="margin:5px 0"><small style="color:var(--mute)">${k}</small><div><b>${esc(v)}</b></div></div>`).join("")}<div class="row"><button class="p chosen">✓ Check in</button></div><div class="hint" style="margin-top:10px">The desk hands the guest's handle to the hotel's system. It will now ask for consent.</div></div>`}}
   if(isPrin(e)&&/respond/.test(e.url||"")){
     const rq=evs.find(x=>/consent\/request/.test(x.url||"")&&x.to===e.to),q=rq&&rq.req;
     if(q){const g=(e.req||{}).grants||{},deny=!!(e.req||{}).deny;
       return {kind:"html",title:"Principal's phone",e,html:`<div class="phone2"><h4>Consent app · ${esc(q.handle||"")}</h4><div class="req mine"><b>${esc(q.data_fiduciary?.name||"")}</b> asks for:
        ${(q.purposes||[]).map(p=>{const on=p.required||g[p.purpose_code];return `<div><label><input type="checkbox" disabled ${on?"checked":""}> ${esc(p.description)} ${p.required?"<small>(required)</small>":on?"<small>(you chose yes)</small>":"<small>(you chose no)</small>"}</label></div>`}).join("")}
        <div style="font-size:12px;color:var(--mute);margin-top:6px">Notice: ${esc(q.notice?.document?.text||"privacy notice")}<br>Withdraw any time: ${esc(q.notice?.document?.withdrawal_url||"")}</div>
-       <div class="row"><button class="p ${deny?"":"pulse"}" ${deny?"disabled":""}>Accept</button><button class="s ${deny?"pulse":""}" ${deny?"":"disabled"}>Decline</button></div></div>
+       <div class="row"><button class="p ${deny?"":"chosen"}">${deny?"":"✓ "}Accept</button><button class="s ${deny?"chosen":""}">${deny?"✓ ":""}Decline</button></div></div>
        <div class="hint">${deny?"The principal declines.":"The principal taps Accept."} The Consent Manager now signs this decision. Nothing is shared until it does.</div></div>`}}
   }
-  if(isPrin(e))return {kind:"html",title:"Principal's phone",e,html:`<div class="phone2"><h4>Consent app</h4><div class="req mine"><b>${esc((e.label||"").replace(/ \(you\)$/,""))}</b><div style="margin-top:6px"><button class="p pulse">Confirm</button></div></div><div class="hint">The principal acts in their own Consent Manager app.</div></div>`};
+  if(isPrin(e))return {kind:"html",title:"Principal's phone",e,html:`<div class="phone2"><h4>Consent app</h4><div class="req mine"><b>${esc((e.label||"").replace(/ \(you\)$/,""))}</b><div style="margin-top:6px"><button class="p chosen">✓ Confirm</button></div></div><div class="hint">The principal acts in their own Consent Manager app.</div></div>`};
   return {kind:"insp",e,title:"Inspector: this message, opened"};
 }
 function renderScene(){
   const sc=sceneFor(),el=$("#scene");if(!el)return;S.sceneKind=sc.kind==="phone"||sc.kind==="desk"?sc.kind:null;S.picked=sc.e?sc.e.seq:null;
   el.innerHTML=`<h3>${esc(sc.title)}</h3><div id="rbody">${sc.kind==="insp"?`<div id="insp"></div>`:sc.html||""}</div>`;
   if(sc.kind==="insp")inspect();else if(S.sceneKind){S.rsig=null;renderRight(true)}
+  lockScene();
 }
+function lockScene(){ // the walk is read-only: only Next and Previous respond
+  const el=$("#scene");if(!el)return;
+  el.querySelectorAll("button,input,select,textarea").forEach(x=>{x.disabled=true;x.tabIndex=-1});
+  el.querySelectorAll("a").forEach(x=>{x.removeAttribute("href");x.tabIndex=-1;x.style.pointerEvents="none"});
+}
+const fmtT=v=>{if(v==null)return "";const ms=typeof v==="number"?(v<1e12?v*1000:v):Date.parse(v);return isNaN(ms)?String(v):new Date(ms).toLocaleString(undefined,{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit"})};
+const newestFirst=a=>[...a].sort((x,y)=>(typeof y.iat==="number"?y.iat:Date.parse(y.iat))-(typeof x.iat==="number"?x.iat:Date.parse(x.iat)));
+const histHtml=c=>`<div style="font-size:12px;color:var(--mute);margin:3px 0">Consented ${esc(fmtT(c.iat))}${c.history&&c.history.length>1?`<br>${c.history.map(h=>`${esc(h.type)} ${esc(fmtT(h.at))}`).join(" › ")}`:c.events&&c.events.length>1?`<br>${c.events.join(" › ")}`:""}</div>`;
 const scenAlias=()=>(S.scen?.cast||{}).principal||"rohan",scenCm=()=>(S.scen?.cast||{}).cm_a||"nidhi";
 async function renderPhone(force){
   if(S.awaiting)S.lastAw=S.awaiting;const alias=S.awaiting?.alias||S.lastAw?.alias||scenAlias(),cm=S.awaiting?.cm||S.lastAw?.cm||scenCm(),d=await api(`/api/principal?alias=${alias}&cm=${cm}`);
@@ -110,8 +119,8 @@ async function renderPhone(force){
      <div style="font-size:12px;color:var(--mute);margin-top:6px">Notice: ${esc(r.notice?.document?.text||"privacy notice")}${r.notice?.document?.withdrawal_url?`<br>Withdraw any time: ${esc(r.notice.document.withdrawal_url)}`:""}</div>
      ${mine?`<div class="hint">Applying the scenario's decision: ${sug.decline?"decline":"approve"}${sug.decline?"":", "+(Object.entries(sug.grants).map(([k,v])=>`${v?"grant":"refuse"} ${k}`).join(", ")||"required purposes only")}.</div>`:""}
      <div class="row"><button class="p ap" data-r="${r.request_id}">Approve</button><button class="s dn" data-r="${r.request_id}">Decline</button>${mine?`<button class="s dfm" data-r="${r.request_id}">Decide for me</button>`:""}</div></div>`}).join("");
-  const act=d.consents.find(c=>c.status==="ACTIVE");
-  const cons=d.consents.map(c=>{const wd=aw?.kind==="withdraw"&&aw.artefact_id===c.artefact_id;return `<div class="req ${wd?"mine":""}"><b>${esc(c.fiduciary)}</b> <span class="badge ${c.status}">${c.status}</span>${c.purposes.map(p=>`<div style="font-size:12px">${p.granted?"✓":"✗"} ${esc(p.description)}</div>`).join("")}
+  const act=newestFirst(d.consents).find(c=>c.status==="ACTIVE");
+  const cons=newestFirst(d.consents).map(c=>{const wd=aw?.kind==="withdraw"&&aw.artefact_id===c.artefact_id;return `<div class="req ${wd?"mine":""}"><b>${esc(c.fiduciary)}</b> <span class="badge ${c.status}">${c.status}</span>${histHtml(c)}${c.purposes.map(p=>`<div style="font-size:12px">${p.granted?"✓":"✗"} ${esc(p.description)}</div>`).join("")}
      ${c.erasure_status?`<div style="font-size:12px;margin-top:4px">Erasure: ${esc(c.erasure_status)}</div>`:""}
      ${wd?`<div class="hint">Withdrawing, as the scenario does at this step.</div>`:""}
      ${c.status==="ACTIVE"?`<div class="row"><button class="s wd" data-a="${c.artefact_id}">Withdraw all</button>${wd?`<button class="s wdm" data-a="${c.artefact_id}">Do it for me</button>`:""}</div>`:""}</div>`}).join("");
@@ -135,7 +144,7 @@ async function renderPhone(force){
 }
 async function renderDesk(force){
   const alias=scenAlias(),cm=scenCm(),d=await api(`/api/principal?alias=${alias}&cm=${cm}`);if(S.rtab!=="desk")return;
-  const c=d.consents[d.consents.length-1];let ac=null;if(c)ac=await api("/api/call",{actor:"deccan",method:"GET",path:`/ops/activities?artefact_id=${c.artefact_id}`,quiet:true});
+  const c=newestFirst(d.consents)[0];let ac=null;if(c)ac=await api("/api/call",{actor:"deccan",method:"GET",path:`/ops/activities?artefact_id=${c.artefact_id}`,quiet:true});
   const sig=J([c,ac,d.rights]);if(!force&&sig===S.rsig)return;S.rsig=sig;
   const acts=ac&&ac.status===200?ac.body:null,open=d.rights.filter(r=>!["COMPLETED","REJECTED"].includes(r.status));
   $("#rbody").innerHTML=`<h3>${esc((world().fiduciary||{}).name||"Data fiduciary")}</h3>${!c?`<div style="color:var(--mute)">No consent has reached the fiduciary yet.</div>`:`
@@ -206,7 +215,7 @@ function renderNarr(){
     if(p.k===-1){tag=`Step ${p.i+1} of ${n}`;const ua=userAction(evs);
       body=`<div class="ct">${esc(st.title)}</div><div class="cb">${esc(st.narrate)}</div><div class="ua"><b>Person's action:</b> ${ua||"None in this step. The systems talk to each other, no one taps anything."}${ua?` <span class="skip">(applied for you; see the phone tab →)</span>`:""}</div>`;nextLabel=m?"Show the messages ▶":"Next ▶"}
     else if(p.k<m){const e=evs[p.k];tag=`Step ${p.i+1} of ${n} · message ${p.k+1} of ${m}`;const ok=e.status>0&&e.status<400;
-      body=`<div class="ct">${esc(nm(e.from))} → ${esc(nm(e.to))}</div><div class="cb">${esc(describe(e))}</div><div class="cb"><b class="${ok?"pass":"fail"}">${e.status?(ok?"Accepted ("+e.status+")":"Refused ("+e.status+")"):"No response"}</b>${e.resp&&e.resp.error?" · "+esc(e.resp.error):""} · <a href="#" id="insp">Open this message in the flow pane</a></div>`}
+      body=`<div class="ct">${esc(nm(e.from))} → ${esc(nm(e.to))}</div><div class="cb">${esc(describe(e))}</div><div class="cb"><b class="${ok?"pass":"fail"}">${e.status?(ok?"Accepted ("+e.status+")":"Refused ("+e.status+")"):"No response"}</b>${e.resp&&e.resp.error?" · "+esc(e.resp.error):""}</div>`}
     else{tag=`Step ${p.i+1} of ${n} · result`;body=`<div class="ct">What this step proved</div>${st.checks.length?st.checks.map(x=>`<div class="chk"><span class="${x.ok?"pass":"fail"}">${x.ok?"✓":"✗"}</span> ${esc(x.msg)} <code>${(x.req||[]).join(" ")}</code></div>`).join(""):`<div class="cb">No checks in this step.</div>`}${st.error?`<div class="fail">${esc(st.error)}</div>`:""}${st.notice?`<div class="notice">${esc(st.notice)}</div>`:""}`;
       if(last){nextLabel="Verify the records →";body+=`<div class="cb"><b class="${r.result==="PASS"?"pass":"fail"}">${r.result}</b> · ${r.passed} checks passed, ${r.failed} failed. The walk is over.</div>`}
       else if(p.i===lat&&r.status!=="waiting"){nextLabel="Running…";nextOff=true}
@@ -214,11 +223,10 @@ function renderNarr(){
   }
   const spin=nextOff&&nextLabel==="Running…"?`<span class="spin"></span>`:"";
   const prog=p?Math.min(1,(p.i+(p.k+1)/(stepEvs(p.i).length+2))/n):0;
-  const html=`<div class="pbar"><i style="width:${Math.round(prog*100)}%"></i></div><div class="ctag">${tag}</div><div style="font-size:11px;color:var(--mute)">${esc(S.scen.id)} · ${esc(S.scen.title)}</div><div class="nbody">${body}</div><label style="font-size:12px;color:var(--mute)"><input type="checkbox" id="disc" ${S.showDisc?"checked":""}> show discovery lookups</label><div class="cbtn"><button class="s" id="cprev" ${prevOff?"disabled":""}>◀ Previous</button><button class="p" id="cnext" ${nextOff?"disabled":""}>${spin}${nextLabel}</button></div>`;
+  const html=`<div class="pbar"><i style="width:${Math.round(prog*100)}%"></i></div><div class="ctag">${tag}</div><div style="font-size:11px;color:var(--mute)">${esc(S.scen.id)} · ${esc(S.scen.title)}</div><div class="nbody">${body}</div><div class="cbtn"><button class="s" id="cprev" ${prevOff?"disabled":""}>◀ Previous</button><button class="p" id="cnext" ${nextOff?"disabled":""}>${spin}${nextLabel}</button></div>`;
   if(html===S.narrHtml)return;S.narrHtml=html;c.innerHTML=html;
   if(S.flashNext){S.flashNext=false;flash()}
-  $("#disc").onchange=e=>{S.showDisc=e.target.checked;S.sceneSig=null;renderAll()};$("#cprev").onclick=()=>advance(-1);$("#cnext").onclick=()=>advance(1);
-  const li=$("#insp");if(li)li.onclick=e=>{e.preventDefault();const ev=stepEvs(p.i)[p.k];S.over=ev.seq;renderAll()};
+  $("#cprev").onclick=()=>advance(-1);$("#cnext").onclick=()=>advance(1);
 }
 async function autoDecide(aw){
   if(aw.kind==="decide")await api("/api/principal/act",{run:S.run,kind:"decide",cm:aw.cm,request_id:aw.request_id,grants:aw.suggest.grants,decline:aw.suggest.decline});
@@ -284,7 +292,7 @@ async function renderVerify(){
   }else{
     title=d.ok?"Everything verified":"Something failed verification";
     body=`<div class="cb"><b class="${d.ok?"pass":"fail"}">${d.ok?"Every stage reached verified, and the tampered copy was rejected.":"At least one stage failed. Go back through the steps to see which."}</b></div><div class="cb" style="color:var(--mute);font-size:12px">Verification shows each record is well-formed, correctly signed and consistent with the others. It does not prove the parties acted correctly, or that a legal duty is met.</div>
-     <div class="cbtn2"><button class="s" id="bw">Back to the walk</button><button class="s" id="ex">Explore this world</button><button class="p" id="sa">Start another scenario</button><button class="s" id="quit">Stop and exit</button></div><div id="qm" style="color:var(--mute);margin-top:6px"></div>`;
+     <div class="cb">The same world is still running. Explore it freely: act as the principal, send your own messages, inject faults, or check a bundle.</div><div class="cbtn2"><button class="p" id="ex">Explore this world ▶</button></div>`;
     left=`<h3>All stages</h3>${d.stages.map(x=>`<div class="vstage ${x.reached?(x.ok?"ok":"bad"):"na"}"><span class="vmark">${x.reached?(x.ok?"✓":"✗"):"–"}</span><div><b>${esc(x.name)}</b><div style="color:var(--mute);font-size:12px">${x.reached?`${x.rows} check${x.rows===1?"":"s"}`:"not reached in this session"}</div></div></div>`).join("")}`;
   }
   L.innerHTML=banner+left;N.innerHTML=narrHtml(tag,title,body,last);wireNarr();vflash();
@@ -293,15 +301,14 @@ function vflash(){["#vleft","#narr .nbody"].forEach(q=>{const e=$(q);if(e){e.cla
 function narrHtml(tag,title,body,last){return `<div class="pbar"><i style="width:${Math.round(S.vb/(S.beats.length-1)*100)}%"></i></div><div class="ctag">${tag}</div><div class="ct">${title}</div><div class="nbody">${body}</div><div class="cbtn"><button class="s" id="vprev" ${S.vb===0?"disabled":""}>◀ Previous</button>${last?"":`<button class="p" id="vnext">Next ▶</button>`}</div>`}
 function wireNarr(){
   const p=$("#vprev"),n=$("#vnext");if(p)p.onclick=()=>{S.vb--;renderVerify()};if(n)n.onclick=()=>{S.vb++;renderVerify()};
-  const bw=$("#bw");if(!bw)return;
-  bw.onclick=()=>go("walk");$("#ex").onclick=()=>{S.sub="principal";go("explore")};
-  $("#sa").onclick=()=>{S.run=null;S.events=[];S.steps=[];S.summary=null;S.sel=null;fetch("/api/session/stop",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});go("pick")};
-  $("#quit").onclick=async()=>{await api("/api/session/stop",{});S.run=null;$("#main").innerHTML=`<div class="card">The session and its state were deleted and the parties stopped. You can close this tab. Reload to start again.</div>`;$("#tabs").innerHTML=""};
+  const ex=$("#ex");if(ex)ex.onclick=()=>{S.sub="principal";go("explore")};
 }
 const SUBS=[["principal","Principal screen"],["parties","Parties"],["play","Playground"],["bundle","Verify a bundle"],["cov","Coverage"]];
 function vExplore(){
-  S.sub=S.sub||"principal";$("#sub").innerHTML=`<div class="subnav">${SUBS.map(([k,v])=>`<button data-k="${k}" class="${S.sub===k?"on":""}">${v}</button>`).join("")}<span style="color:var(--mute);margin-left:auto;font-size:12px">${S.run?"Acting on the world of your current session.":"No session: a fresh free-play world will start."}</span></div>`;
-  $("#sub").onclick=e=>{const k=e.target.dataset.k;if(k){clearInterval(S.poll);S.sub=k;vExplore()}};
+  S.sub=S.sub||"principal";$("#sub").innerHTML=`<div class="subnav">${SUBS.map(([k,v])=>`<button data-k="${k}" class="${S.sub===k?"on":""}">${v}</button>`).join("")}<span style="color:var(--mute);margin-left:auto;font-size:12px">${S.run?"Acting on the world of your current session.":"No session: a fresh free-play world will start."}</span><span class="done"><span style="color:var(--mute)">Done exploring?</span> <button class="p" id="sa">Try another scenario</button> <button class="s" id="quit">Stop and exit</button></span></div>`;
+  $("#sa").onclick=()=>{clearInterval(S.poll);S.run=null;S.events=[];S.steps=[];S.summary=null;S.sel=null;S.pos=null;fetch("/api/session/stop",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});go("pick")};
+  $("#quit").onclick=async()=>{clearInterval(S.poll);await api("/api/session/stop",{});S.run=null;$("#main").innerHTML=`<div class="card">The session and its state were deleted and the parties stopped. You can close this tab. Reload to start again.</div>`;$("#tabs").innerHTML=""};
+  $("#sub").onclick=e=>{const k=e.target.dataset&&e.target.dataset.k;if(k){clearInterval(S.poll);S.sub=k;vExplore()}};
   ({principal:vPrin,parties:vParties,play:vPlay,bundle:vBundle,cov:vCov})[S.sub]();
 }
 function drawDiagram(){
@@ -324,7 +331,6 @@ function drawDiagram(){
       <text x="${(a+x2)/2}" y="${y+12}" text-anchor="middle" class="mute">${e.status?e.status:"no response"}${(e.resp&&e.resp.error)?" "+esc(e.resp.error):""}</text><rect x="0" y="${y-16}" width="${w}" height="${H-4}" fill="transparent"/></g>`;
   });
   d.innerHTML=`<h3>Message sequence</h3><svg width="${w}" height="${total}" viewBox="0 0 ${w} ${total}"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="context-stroke"/></marker></defs>${g}</svg>`;
-  d.querySelector("svg").onclick=e=>{const el=e.target.closest(".arrow");if(el){S.over=+el.dataset.s;renderAll()}};
   if(curEv){const ix=evs.findIndex(e=>e.seq===curEv.seq);d.scrollTop=Math.max(0,56+ix*H-d.clientHeight/2)}
 }
 function jwsIn(o){const out=[];(function w(x){if(typeof x==="string"){if(/^eyJ[\w-]+\.[\w-]+\.[\w-]*$/.test(x))out.push(x)}else if(x&&typeof x==="object")Object.values(x).forEach(w)})(o);return [...new Set(out)]}
@@ -347,25 +353,24 @@ async function ensureFree(){if(!S.free){S.free=true;const w=await api("/api/worl
 const PEOPLE={rohan:{cm:"nidhi"},asha:{cm:"nidhi"},meera:{cm:"tapti"}};
 async function vPrin(){
   await ensureFree();const alias=S.alias||"rohan",cm=PEOPLE[alias].cm;
-  const d=await api(`/api/principal?alias=${alias}&cm=${cm}`);
+  const d=await api(`/api/principal?alias=${alias}&cm=${cm}`);if(S.stage!=="explore"||S.sub!=="principal")return;
   $("#body").innerHTML=`<div class="cols"><div><div class="card" style="margin-bottom:14px"><h3>Hotel desk (Deccan Grand Hotels)</h3><p>Ask a guest for consent. The request goes to the hotel's Consent Manager, is routed through the registry, and appears on the guest's screen.</p>
-   <select id="who">${Object.keys(PEOPLE).map(a=>`<option ${a===alias?"selected":""}>${a}</option>`).join("")}</select> <button class="p" id="ask">Ask for check-in consent</button><div id="deskmsg" style="margin-top:6px;color:var(--mute)"></div></div>
+   <select id="who">${Object.keys(PEOPLE).map(a=>`<option ${a===alias?"selected":""}>${a}</option>`).join("")}</select> <button class="p" id="ask">Ask for check-in consent</button> <button class="s" id="rfr">Refresh</button><div id="deskmsg" style="margin-top:6px;color:var(--mute)"></div></div>
    <div class="card"><h3>What the Consent Manager holds</h3><div style="color:var(--mute)">Identity, handle and consent records. Never the guest's data.</div><pre>${esc(J({handle:d.handle,consents:d.consents.length,denials:d.denials}))}</pre></div></div>
    <div class="phone"><h4>Consent app · ${esc(d.handle)}</h4>
    <div><b>Requests</b>${d.inbox.length?d.inbox.map(r=>`<div class="req"><b>${esc(r.fiduciary.name)}</b> asks for:${r.purposes.map(p=>`<div><label><input type="checkbox" data-p="${p.purpose_code}" ${p.required?"checked disabled":""}> ${esc(p.description)} ${p.required?"<small>(required)</small>":""}</label></div>`).join("")}
      <div style="font-size:12px;color:var(--mute);margin-top:6px">Notice: ${esc(r.notice?.document?.title||r.notice?.title||"privacy notice")}${r.notice?.document?.withdrawal_url?`<br>Withdraw any time: ${esc(r.notice.document.withdrawal_url)}`:""}</div>
      <div class="row"><button class="p ap" data-r="${r.request_id}">Approve</button><button class="s dn" data-r="${r.request_id}">Decline</button></div></div>`).join(""):`<div style="color:var(--mute);margin:8px 0">No requests waiting.</div>`}</div>
-   <div><b>My consents</b>${d.consents.map(c=>`<div class="req"><b>${esc(c.fiduciary)}</b> <span class="badge ${c.status}">${c.status}</span>
-     ${c.purposes.map(p=>`<div style="font-size:12px">${p.granted?"✓":"✗"} ${esc(p.description)}</div>`).join("")}
+   <div><b>My consents</b> <small style="color:var(--mute)">newest first</small>${newestFirst(d.consents).map(c=>`<div class="req"><b>${esc(c.fiduciary)}</b> <span class="badge ${c.status}">${c.status}</span>
+     ${histHtml(c)}${c.purposes.map(p=>`<div style="font-size:12px">${p.granted?"✓":"✗"} ${esc(p.description)}</div>`).join("")}
      ${c.erasure_status?`<div style="font-size:12px;margin-top:4px">Erasure: ${esc(c.erasure_status)}</div>`:""}
      ${c.status==="ACTIVE"?`<div class="row"><button class="s wd" data-a="${c.artefact_id}">Withdraw</button></div>`:""}</div>`).join("")||`<div style="color:var(--mute)">None yet.</div>`}
    ${d.denials?`<div style="font-size:12px;color:var(--mute)">${d.denials} declined request(s) kept as signed notices.</div>`:""}</div></div></div>`;
-  $("#who").onchange=e=>{S.alias=e.target.value;vPrin()};
-  $("#ask").onclick=async()=>{$("#deskmsg").textContent="sending…";const pp=(await api("/api/call",{actor:"deccan",method:"POST",path:"/ops/checkin",body:await person(alias),label:"Hotel desk: ask for consent"}));$("#deskmsg").textContent=pp.status<300?"Request sent.":"Refused: "+J(pp.body);setTimeout(vPrin,1200)};
-  document.querySelectorAll(".ap").forEach(b=>b.onclick=async()=>{const g={};b.closest(".req").querySelectorAll("input[data-p]").forEach(i=>g[i.dataset.p]=i.checked);await api("/api/call",{actor:cm,method:"POST",path:"/admin/respond",body:{request_id:b.dataset.r,grants:g},label:"Principal's app: approve"});setTimeout(vPrin,1500)});
-  document.querySelectorAll(".dn").forEach(b=>b.onclick=async()=>{await api("/api/call",{actor:cm,method:"POST",path:"/admin/respond",body:{request_id:b.dataset.r,deny:true},label:"Principal's app: decline"});setTimeout(vPrin,1000)});
-  document.querySelectorAll(".wd").forEach(b=>b.onclick=async()=>{await api("/api/call",{actor:cm,method:"POST",path:"/admin/withdraw",body:{artefact_id:b.dataset.a},label:"Principal's app: withdraw consent"});setTimeout(vPrin,2500)});
-  S.poll=setInterval(()=>{if(!document.activeElement||document.activeElement.tagName==="BODY")vPrin()},4000);
+  $("#who").onchange=e=>{S.alias=e.target.value;vPrin()};$("#rfr").onclick=()=>vPrin();
+  $("#ask").onclick=async()=>{$("#deskmsg").textContent="sending…";const pp=(await api("/api/call",{actor:"deccan",method:"POST",path:"/ops/checkin",body:await person(alias),label:"Hotel desk: ask for consent"}));$("#deskmsg").textContent=pp.status<300?"Request sent.":"Refused: "+J(pp.body);setTimeout(()=>{if(S.stage==="explore"&&S.sub==="principal")vPrin()},1200)};
+  document.querySelectorAll(".ap").forEach(b=>b.onclick=async()=>{const g={};b.closest(".req").querySelectorAll("input[data-p]").forEach(i=>g[i.dataset.p]=i.checked);await api("/api/call",{actor:cm,method:"POST",path:"/admin/respond",body:{request_id:b.dataset.r,grants:g},label:"Principal's app: approve"});setTimeout(()=>{if(S.stage==="explore"&&S.sub==="principal")vPrin()},1500)});
+  document.querySelectorAll(".dn").forEach(b=>b.onclick=async()=>{await api("/api/call",{actor:cm,method:"POST",path:"/admin/respond",body:{request_id:b.dataset.r,deny:true},label:"Principal's app: decline"});setTimeout(()=>{if(S.stage==="explore"&&S.sub==="principal")vPrin()},1000)});
+  document.querySelectorAll(".wd").forEach(b=>b.onclick=async()=>{await api("/api/call",{actor:cm,method:"POST",path:"/admin/withdraw",body:{artefact_id:b.dataset.a},label:"Principal's app: withdraw consent"});setTimeout(()=>{if(S.stage==="explore"&&S.sub==="principal")vPrin()},2500)});
 }
 async function person(alias){const d=await api(`/api/principal?alias=${alias}&cm=${PEOPLE[alias].cm}`);return {...d.person,handle:d.handle}}
 /* ---------- parties ---------- */

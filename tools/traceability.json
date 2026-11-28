@@ -198,7 +198,7 @@
     },
     "RLY-005": {
       "schema": "relay-attestation (DISPATCH_FAILED requires attempts, reason_code, last_attempt_at; forbids dispatched_at)",
-      "test": "conformance/vectors/valid/relay-dispatch-failed; invalid/relay-failure-without-attempts, relay-failure-with-dispatched-at, relay-failure-last-attempt-before-received; demo failed-dispatch step"
+      "test": "conformance/vectors/valid/relay-dispatch-failed, relay-recipient-rejected-unbound; invalid/relay-unreachable-unbound, relay-failure-without-attempts, relay-failure-with-dispatched-at, relay-failure-last-attempt-before-received; demo failed-dispatch step"
     },
     "RET-001": {
       "schema": "common#/$defs/legalHold; erasure-receipt",
@@ -298,19 +298,19 @@
     },
     "EXP-003": {
       "schema": "erasure-receipt (trigger EXPIRY, expired_event_sha256; no directive_received_at)",
-      "test": "conformance/vectors/invalid/exp-receipt-wrong-event-hash, exp-receipt-without-expired-event; valid/expiry-erasure; examples/invalid/erasure-receipt__expiry-*.json, __withdrawal-with-event-hash.json; demo expiry step"
+      "test": "conformance/vectors/invalid/exp-receipt-wrong-event-hash, exp-receipt-without-expired-event; valid/expiry-erasure; the rule that erasure is the default after expiry is not machine-checkable offline; examples/invalid/erasure-receipt__expiry-*.json, __withdrawal-with-event-hash.json; demo expiry step"
     },
     "EXP-004": {
       "schema": "",
       "test": "demo expiry step (CM-A accepts the EXPIRY receipt against its own EXPIRED event). No vector: the check needs CM-A's state"
     },
     "NTC-001": {
-      "schema": "notice (withdrawal_url https required); consent-request (notice.document required)",
-      "test": "conformance/vectors/peer/{valid/notice-ok,invalid/notice-link-swapped-after-hashing, notice-id-mismatch, notice-no-withdrawal-link, notice-http-link}; examples/notice.json; examples/invalid/notice__*.json, consent-request__notice-*.json; demo negative cases (swapped link refused, missing link refused)"
+      "schema": "notice (withdrawal_url https required; optional languages and contact_url); consent-request (notice.document required)",
+      "test": "conformance/vectors/peer/{valid/notice-ok,invalid/notice-link-swapped-after-hashing, notice-id-mismatch, notice-no-withdrawal-link, notice-http-link, notice-contact-not-https, valid/notice-languages-and-contact}; examples/notice.json; examples/invalid/notice__*.json, consent-request__notice-*.json; demo negative cases (swapped link refused, missing link refused)"
     },
     "NTC-002": {
-      "schema": "pca-payload (notice.withdrawal_url required)",
-      "test": "conformance/vectors/peer/invalid/notice-pca-link-differs, notice-pca-language-differs, notice-pca-hash-differs; examples/invalid/pca-payload__notice-without-withdrawal-url.json; demo (the PCA carries the fiduciary's link; CM-A refuses a bad notice)"
+      "schema": "pca-payload (notice.withdrawal_url required; optional languages and contact_url)",
+      "test": "conformance/vectors/peer/invalid/notice-pca-link-differs, notice-pca-language-differs, notice-pca-hash-differs, notice-pca-contact-differs; examples/invalid/pca-payload__notice-without-withdrawal-url.json; demo (the PCA carries the fiduciary's link; CM-A refuses a bad notice)"
     },
     "DL-001": {
       "schema": "",
@@ -342,7 +342,7 @@
     },
     "DL-008": {
       "schema": "data-ref (basis LAWFUL_BASIS)",
-      "test": "examples/data-ref__lawful-basis.json; conformance/vectors/peer/{valid/dl008-*, invalid/dl008-*-accepted}; demo (CRM accepts, SMS refuses with ERR_EXTENSION_UNSUPPORTED)"
+      "test": "examples/data-ref__lawful-basis.json; conformance/vectors/peer/{valid/dl008-*, invalid/dl008-*-accepted}; Simulator S25 (CRM accepts a section 7 code and an EXEMPT_ code, SMS refuses with ERR_EXTENSION_UNSUPPORTED)"
     },
     "LBS-001": {
       "schema": "direct-consent-payload",

@@ -249,7 +249,7 @@ def admin_respond(b, q):
            "consent_manager": {"cm_id": a.cm_id, "domain": DOMAIN}, "data_fiduciary": req["data_fiduciary"],
            "notice": {"notice_id": req["notice"]["notice_id"], "language": req["notice"]["document"]["language"], "notice_sha256": req["notice"]["notice_sha256"],
                       "withdrawal_url": req["notice"]["document"]["withdrawal_url"],   # NTC-002: copied verbatim
-                      **{k_: req["notice"]["document"][k_] for k_ in ("rights_url", "complaint_url") if k_ in req["notice"]["document"]}},   # RGT-008
+                      **{k_: req["notice"]["document"][k_] for k_ in ("languages", "contact_url", "rights_url", "complaint_url") if k_ in req["notice"]["document"]}},   # RGT-008
            "purposes": purposes, "retention": req["retention"]}
     sh = req.get("share")   # fiduciary-sharing/1 (SHR-001): one artefact names the source and the transferee
     if sh: pca["share"] = {"source": {"fiduciary_id": sh["source_fiduciary_id"], "name": sh["source_name"], **({"intermediary_cm_id": sh["source_intermediary_cm_id"]} if sh.get("source_intermediary_cm_id") else {})}}

@@ -22,7 +22,8 @@ import hashlib
 from urllib.parse import urlparse
 
 CM_URN = "urn:dpdp:cm:"
-LAWFUL_BASIS_CODES = {"VOLUNTARY_PROVISION", "STATE_BENEFIT", "STATE_FUNCTION", "LEGAL_OBLIGATION", "JUDICIAL_ORDER", "MEDICAL_EMERGENCY", "PUBLIC_HEALTH", "DISASTER_RESPONSE", "EMPLOYMENT"}   # spec 08, illustrative
+LAWFUL_BASIS_CODES = {"VOLUNTARY_PROVISION", "STATE_BENEFIT", "STATE_FUNCTION", "LEGAL_OBLIGATION", "JUDICIAL_ORDER", "MEDICAL_EMERGENCY", "PUBLIC_HEALTH", "DISASTER_RESPONSE", "EMPLOYMENT",
+                      "EXEMPT_LEGAL_CLAIM", "EXEMPT_COURT_OR_REGULATOR", "EXEMPT_OFFENCE_PREVENTION", "EXEMPT_OFFSHORE_CONTRACT", "EXEMPT_COURT_APPROVED_SCHEME", "EXEMPT_DEFAULTER_ASSETS"}   # spec 08, illustrative
 
 def reference_resolution(registry, cm_id, op):
     """The CON-005 routing rule and the CON-002 key-source rule, as a function."""
@@ -101,8 +102,9 @@ def verify_peer(case):
             if "pca_notice" in case: add("RGT-008", case["pca_notice"].get("rights_url") == doc.get("rights_url") and case["pca_notice"].get("complaint_url") == doc.get("complaint_url"), "the PCA copies both links verbatim")
         if "pca_notice" in case:
             pn = case["pca_notice"]
-            add("NTC-002", pn.get("withdrawal_url") == doc.get("withdrawal_url") and pn.get("language") == doc.get("language") and pn.get("notice_sha256") == n.get("notice_sha256"),
-                "the PCA copies language, withdrawal_url and the hash from the document verbatim")
+            add("NTC-002", pn.get("withdrawal_url") == doc.get("withdrawal_url") and pn.get("language") == doc.get("language") and pn.get("notice_sha256") == n.get("notice_sha256")
+                and all(pn.get(k_) == doc.get(k_) for k_ in ("languages", "contact_url")),
+                "the PCA copies language, withdrawal_url, the hash, and languages and contact_url where present, from the document verbatim")
     elif k == "data_message":
         from verify import schema_errors
         errs = schema_errors("data-contract", case["contract"])

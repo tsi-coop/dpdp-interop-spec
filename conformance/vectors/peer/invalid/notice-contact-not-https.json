@@ -1,0 +1,18 @@
+{
+ "kind": "notice",
+ "request_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "notice_sha256": "6a9b1eae0e7e2313fb14d568a1f6b35904e3e1d940ecfcc1b5eab8ee03ed0cd6",
+  "document": {
+   "notice_id": "ntc_checkin_v2_en",
+   "language": "en",
+   "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+   "text": "Deccan Grand Hotels check-in privacy notice v2 (en)",
+   "contact_url": "http://deccanhotels.example.in/privacy/contact"
+  }
+ },
+ "_description": "The contact link is not https.",
+ "expect_fail": [
+  "NTC-001"
+ ]
+}

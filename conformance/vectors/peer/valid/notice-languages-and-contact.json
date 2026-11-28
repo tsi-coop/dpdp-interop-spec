@@ -1,0 +1,30 @@
+{
+ "kind": "notice",
+ "request_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "notice_sha256": "e5faf34210147c249d4deb02790d0c6c1d3480f2fd881cbd2a07eb581fa50347",
+  "document": {
+   "notice_id": "ntc_checkin_v2_en",
+   "language": "en",
+   "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+   "text": "Deccan Grand Hotels check-in privacy notice v2 (en)",
+   "languages": [
+    "hi",
+    "ta"
+   ],
+   "contact_url": "https://deccanhotels.example.in/privacy/contact"
+  }
+ },
+ "pca_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "language": "en",
+  "notice_sha256": "e5faf34210147c249d4deb02790d0c6c1d3480f2fd881cbd2a07eb581fa50347",
+  "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+  "languages": [
+   "hi",
+   "ta"
+  ],
+  "contact_url": "https://deccanhotels.example.in/privacy/contact"
+ },
+ "_description": "The notice lists other languages and a contact link (Act s.5(3), s.6(3)); the PCA copies both verbatim."
+}

@@ -34,18 +34,21 @@
 | 28 Nov | **UT-REL-12** (idempotency by business id) is not a Gate test for the node. It moves to the reference application and demo (A17). | Approved 28 Nov. |
 | 28 Nov | **White-labelling:** nodes show their own name through `TSI_DX_NODE_BRAND_NAME`. | Added by the node team; used in `reference/`. |
 | 28 Nov | **Layout:** the reference implementation is `reference/`; the reference parties are `simulator/parties/`; working notes are in `prep/`. **Videos and their build scripts are kept outside the repo**, in `~/work/dpdp-spec/`. | The old `demo/` is gone. |
+| 28 Nov | **Scope: DG16, DG19, DG20 and DG21 stay out of the wire protocol for v0.1.** DG16 (consent held before the network) is a migration process; DG19 (CM duties to the Board, control transfer) is the Board's and the registry's business; DG20 (breach intimation) is out, with the name `breach/1` reserved; DG21 (transfer outside India) is out, and `processing_regions` on the data contract is the route if ever needed. | Reasoning is kept in 1.2. |
+| 28 Nov | **Act findings AC4 to AC9: proposals accepted** (AC7 decided separately, below). Spec edits done 28 Nov (Phase 1). | AC5 needs no edit: no re-confirmation of pre-commencement consent. |
+| 28 Nov | **AC7: the `lawful-basis/1` pack carries the section 17(1) exemptions.** Six `EXEMPT_` codes, one for each ground in s.17(1)(a) to (f). Built and verified the same day: spec 08 and 11, the system design, `conformance/peer.py`, the reference processor, vector `dl008-section17-exemption-accepted` and a step in Simulator S25. | These messages travel on the data leg between the fiduciary and its processor only, so no Consent Manager sees them. Section 17(2) (notified State instrumentalities; research, archiving and statistics) is not covered. Tags stay **[LEGAL-REVIEW]**. |
 | Standing | Keep the wording **"CM interoperability"**. Stay flexible on agents and add nothing about them to the documents. | |
 | Standing | **No pricing or fee figures** anywhere in the whitepaper or spec. Qualitative cost and funding only. | |
 | Standing | **The whitepaper is release text.** Missing-feature wording goes in section 2 of this file. Write it as an explainer in short, simple sentences. No links from the whitepaper or system design to other documents. | |
 | Standing | The demo and Simulator run in **test mode with synthetic data** and never claim compliance. | |
 
-## 1.2 Waiting for your decision
+## 1.2 Reasoning and what is still open
 
-### Scope decisions (proposals; nothing is decided)
+### Scope decisions (decided 28 Nov 2026: all four out)
 
-DG16, DG19, DG20 and DG21 are scope questions, not spec text. Each gives what the Act and Rules say, what the protocol already provides, a recommendation and what changes if you disagree. All four recommend **out of the wire protocol for v0.1**. Statutory points rest on `docs/sources/DPDP_Rules_2025_English_only.pdf` and `docs/sources/DPDP_Act_2023_English.pdf`.
+DG16, DG19, DG20 and DG21 are scope questions, not spec text. Each gives what the Act and Rules say, what the protocol already provides, the recommendation (accepted) and what would change if the decision is reopened. **All four are out of the wire protocol for v0.1.** Statutory points rest on `docs/sources/DPDP_Rules_2025_English_only.pdf` and `docs/sources/DPDP_Act_2023_English.pdf`.
 
-| Id | Question | Recommendation |
+| Id | Question | Decision |
 |---|---|---|
 | DG16 | Consent already held before the network (Act s.5(2)) | Out of the wire protocol. Treat it as a migration process. |
 | DG19 | Consent Manager duties to the Board, and control transfer (Rule 4, Part B items 11 to 13) | Out of the wire protocol. The registry reflects the Board's decisions. |
@@ -122,18 +125,20 @@ These were judgement calls, recorded in this file against their rows.
 | The source's name travels in the consent request so the PCA can name it | SHR-001 | A registry of fiduciaries |
 
 
-### Findings from checking the Act (AC4 to AC9)
+### Findings from checking the Act (AC4 to AC9): proposals accepted 28 Nov 2026
+
+The "Proposed" column is now the decision. AC7 was decided separately: the pack carries the s.17(1) grounds (see 1.1).
 
 Checked against the Gazette text (`docs/sources/DPDP_Act_2023_English.pdf`). **Confirmed with no change:** s.2(g) Consent Manager, s.2(i) to (k), s.6(7) to (9) (a Consent Manager is registered, accountable to the principal and acts on her behalf), s.8(6) breach intimation (the fiduciary's duty), s.8(7) and (8) erasure and the inactivity period, s.9(1) verifiable consent of a parent or lawful guardian, s.13 grievance (a fiduciary **or Consent Manager**), s.16 transfer outside India, and s.27 and the Schedule as cited in `CM-REGISTRATION-NOTES.md`. **Changed on the spot:** a `PUBLIC_HEALTH` lawful-basis code for s.7(g), which the list lacked; the "not verified" notes removed; the Data Principal definition in spec 02. **Closed 27 Nov 2026:** AC1 (withdrawal timing, s.6(6)), AC2 (erasure request, s.12(3)) and AC3 (access listing, s.11(1)(b)); see `RELEASE-LOG.md`. The items below need a decision or a spec edit.
 
 | # | Act | What the Act says | Where the repo differs | Proposed |
 |---|---|---|---|---|
-| AC4 | s.5(3), s.6(3) | A notice and every consent request must be available in English or any Eighth Schedule language, and carry the contact details of a Data Protection Officer or an authorised person | The notice schema has one `language` and no contact field (DG18 remainder) | Allow several languages per notice or a hash per language; add an optional contact field |
+| AC4 | s.5(3), s.6(3) | A notice and every consent request must be available in English or any Eighth Schedule language, and carry the contact details of a Data Protection Officer or an authorised person | The notice schema has one `language` and no contact field (DG18 remainder) | Allow several languages per notice or a hash per language; add an optional contact field **Done 28 Nov.** |
 | AC5 | s.5(2) | Pre-commencement consent continues until withdrawn; only a notice is owed | The earlier DG16 recommendation said to re-confirm | Corrected in section 1.2: no re-confirmation; a direct consent artefact can evidence the old consent |
-| AC6 | s.8(7) | Erase on withdrawal, **or as soon as it is reasonable to assume the purpose is no longer served, whichever is earlier**, unless law requires retention; and cause the processor to erase | EXP-003: after expiry the protocol sets no grace period and does not say whether to erase | Say that, with no other lawful basis, erasure after expiry is the default and a stop-only outcome needs a retention reason. Resolves part of the DG2 [LEGAL-REVIEW] |
-| AC7 | s.7 and s.17 | s.7 lists nine legitimate uses (the codes now cover all nine). s.17 separately exempts processing for legal claims, courts and regulators, offence prevention, contracts with persons outside India, schemes of arrangement, and defaulter asset tracing | The `lawful-basis/1` codes cover s.7 only | Decide whether the pack should also carry s.17 grounds |
-| AC8 | s.14 | A nominee exercises the principal's rights **in the event of death or incapacity** | `representation/1` records a `NOMINEE` without that condition (the check is the fiduciary's) | Add an informative note to REP-001 |
-| AC9 | s.6(10) | The fiduciary must **prove** that notice was given and consent was given | Supports the PCA, the notice hash and the signed event chain | Add a sentence to spec 01 or 4 citing it as the reason for signed, portable evidence |
+| AC6 | s.8(7) | Erase on withdrawal, **or as soon as it is reasonable to assume the purpose is no longer served, whichever is earlier**, unless law requires retention; and cause the processor to erase | EXP-003: after expiry the protocol sets no grace period and does not say whether to erase | Say that, with no other lawful basis, erasure after expiry is the default and a stop-only outcome needs a retention reason. Resolves part of the DG2 [LEGAL-REVIEW] **Done 28 Nov.** |
+| AC7 | s.7 and s.17 | s.7 lists nine legitimate uses (the codes now cover all nine). s.17 separately exempts processing for legal claims, courts and regulators, offence prevention, contracts with persons outside India, schemes of arrangement, and defaulter asset tracing | The `lawful-basis/1` codes cover s.7 only | Decide whether the pack should also carry s.17 grounds **Decided and built 28 Nov: s.17(1) codes added.** |
+| AC8 | s.14 | A nominee exercises the principal's rights **in the event of death or incapacity** | `representation/1` records a `NOMINEE` without that condition (the check is the fiduciary's) | Add an informative note to REP-001 **Done 28 Nov.** |
+| AC9 | s.6(10) | The fiduciary must **prove** that notice was given and consent was given | Supports the PCA, the notice hash and the signed event chain | Add a sentence to spec 01 or 4 citing it as the reason for signed, portable evidence **Done 28 Nov.** |
 
 
 ### Other open questions
@@ -190,7 +195,7 @@ Each line is a part left over from a row that is otherwise in `RELEASE-LOG.md`.
 | DG10 | The sharing-notice field of the principal export is not exercised |
 | DG11 | Withdrawal reaching both fiduciaries (two directives, roles on receipts) has vectors but is not in the demo. The source's name travels in the request because there is no fiduciary registry |
 | DG12 | The one-year minimum itself cannot be checked offline (it needs the processing date). Legal review of the basis code **[LEGAL-REVIEW]** |
-| DG14 | The codes follow section 7(a) to (i). The separate exemptions in section 17 have no code (see AC7) **[LEGAL-REVIEW]** |
+| DG14 | The codes follow section 7(a) to (i), and the section 17(1) grounds now have `EXEMPT_` codes (AC7). Section 17(2) is not covered **[LEGAL-REVIEW]** |
 | DG15 | How the fiduciary verifies the guardian is outside the protocol. The Fourth Schedule exemptions for children, and the Central Government's power under section 9(5) to notify an age above which a fiduciary is exempt, are not modelled |
 | DG17 | Rights exercised directly at the fiduciary (RGT-006) are not in the demo |
 | DG18 | The multilingual notice (Eighth Schedule); itemised data and purposes inside the notice; nothing ties the withdrawal link's host to the fiduciary's identity. Whether only the withdrawal link is Core under Rule 3 **[LEGAL-REVIEW]** |
@@ -270,7 +275,7 @@ Found while building `reference/` on v0.4. None blocked the demo. F1 and F2 chan
 | C5 | The tools **refuse to start without a test trust root** and cannot be pointed at real principals (WP 7) | The simulator binds 127.0.0.1 and shows a disclaimer; there is no trust-root check | Implement |
 | C6 | **CMS products** are tested as the fiduciary role, with a published list of which fiduciary requirements a CMS can meet alone (WP 7) | List not written | Write it |
 | C7 | The location of the tools is not named in the whitepaper | They are in `simulator/` | Add the path to the whitepaper |
-| C8 | **Scenarios that pass but fail session verification (S17, S24, S27, S37, S41).** Each sends something the recipient refuses (a guardian without verification, a reopened grievance). The Consent Manager signs a `DISPATCH_FAILED` / `RECIPIENT_REJECTED` relay stamp for it. The refused item is rightly not stored, so the verifier cannot bind the stamp to a record in the bundle and reports `RLY-002` | Found 27 Nov 2026. The simulator's Verify screen shows "Something failed verification" at the end of these scenarios | Decide: the verifier accepts a recipient-rejected stamp without a bound item (recommended: the stamp proves the attempt and the refusal), or the bundle carries the refused item. Then add a vector |
+| C8 | **Scenarios that passed but failed session verification (S17, S24, S27, S37, S41).** Each sends something the recipient refuses (a guardian without verification, a reopened grievance). The Consent Manager signs a `DISPATCH_FAILED` / `RECIPIENT_REJECTED` relay stamp. The refused item is rightly not stored, so the verifier could not bind the stamp and reported `RLY-002` | **Fixed 28 Nov 2026.** `conformance/verify.py` accepts a `RECIPIENT_REJECTED` statement without a bound item (the stamp is evidence of the attempt and the refusal); every other reason code still needs the item. RLY-005 text, vectors `valid/relay-recipient-rejected-unbound` and `invalid/relay-unreachable-unbound`, and the traceability row are in. Session verification passes for the five scenarios | Move this row to the log once committed; re-check the final Verify beat's wording (Phase 2) |
 | C9 | The simulator's Explore area is hotel-only, and the recorded videos show the old title and screens | Explore uses the default world; videos not re-rendered | Make Explore follow the scenario's industry; re-render the videos |
 
 ## D. Governance and neutrality
@@ -359,8 +364,13 @@ Ordered by dependency: each phase unblocks the next. Rules for the front door: C
 - [ ] Run `conformance/run.py` against the DX Node and record the result.
 - [ ] Fix or log each failure: spec bug, vector bug or node bug (spec and vector bugs come back here).
 - [ ] Simulator: DX Node as a system under test (J, C3).
-- [ ] **C8 fix:** five scenarios end in "Something failed verification". Apply the recommended option (accept a recipient-rejected stamp without a bound item) and add a vector.
+- [x] **C8 fix** (28 Nov 2026): a recipient-rejected stamp is accepted without a bound item; spec text, two vectors and traceability updated.
 - [ ] Update `tools/traceability.json` `test` fields to cite the Simulator scenarios that assert behaviour (B17: SEC-002, SEC-003, DIR-005, FAN-003, RCP-003, BLD-001); regenerate `spec/TRACEABILITY.md`.
+- [x] **Spec edits from the accepted Act findings** (done 28 Nov 2026):
+  - AC4: the notice schema, the PCA's `notice` and the direct-consent `notice` carry optional `languages` and `contact_url`; NTC-001 and NTC-002 say so; vectors `notice-languages-and-contact`, `notice-pca-contact-differs`, `notice-contact-not-https`; the reference fiduciary and CM use them. The notice is still hashed as one document, so one hash covers all languages.
+  - AC6: EXP-003 now says erasure after expiry is the default (Act s.8(7)); stopping without erasing needs a retention reason recorded as a hold. Not machine-checkable offline, so there is no vector.
+  - AC8: informative note in REP-001 that a nominee acts on death or incapacity (s.14) and the check is the fiduciary's.
+  - AC9: a paragraph in spec 01 citing s.6(10) as the reason for signed, portable evidence.
 - [ ] Add vectors for key-rotation overlap (SIG-005) and `jti` replay (DG2).
 - [ ] Decide on the `tsi-dpdp-cms` alignment claim. Re-run the code review properly (the last was a keyword search only, commit 959eb54) or keep the README at "traceability reading" wording.
 - [ ] Re-run the reference on a clean machine (Linux and macOS) following `reference/EVALUATOR-GUIDE.md`.
@@ -395,7 +405,8 @@ Start early: this has the longest lead time and an external owner.
 - [ ] Confirm the Act and Rules PDFs in `docs/sources/` may be redistributed, or remove them.
 - [ ] Check whether the Board has published its interoperability standard. If so, the withdrawal clause applies.
 - [ ] Keep the approved statement exact: "Passed Simulator & Verifier version X against specification version Y." Confirm it does not imply certification.
-- [ ] Decide the scope questions in 1.2 (DG16, DG19, DG20, DG21) and the AC4 to AC9 findings.
+- [x] Scope questions DG16, DG19, DG20, DG21 decided (out of v0.1) and AC4 to AC9 accepted, 28 Nov 2026.
+- [x] AC7: `lawful-basis/1` carries the s.17(1) grounds (decided and built 28 Nov 2026).
 
 ## Phase 5. Repository readiness
 

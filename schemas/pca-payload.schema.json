@@ -120,6 +120,20 @@
         },
         "complaint_url": {
           "$ref": "common.schema.json#/$defs/httpsUrl"
+        },
+        "languages": {
+          "description": "Other languages (English or an Eighth Schedule language) in which the same notice is available. `language` is the one the principal was shown (Act s.5(3), s.6(3)).",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+          }
+        },
+        "contact_url": {
+          "description": "An https link to the contact details of the Data Protection Officer, or of the person authorised to answer the principal's questions about the processing (Act s.5(3), s.6(3)).",
+          "$ref": "common.schema.json#/$defs/httpsUrl"
         }
       }
     },

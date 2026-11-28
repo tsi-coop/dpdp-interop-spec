@@ -15,6 +15,7 @@ app.extensions = a.extension
 PROCS = dict(p.split("=", 1) for p in a.processor)
 NOTICE_DOC = {"notice_id": "ntc_checkin_v2_en", "language": "en", "withdrawal_url": f"https://{a.domain}/privacy/withdraw",   # NTC-001: the link is the fiduciary's own
               "rights_url": f"https://{a.domain}/privacy/rights", "complaint_url": f"https://{a.domain}/privacy/complaint",   # RGT-008
+              "languages": ["en", "hi"], "contact_url": f"https://{a.domain}/privacy/contact",   # NTC-001: other languages, and where to reach the officer (Act s.5(3), s.6(3))
               "text": "Deccan Grand Hotels check-in privacy notice v2 (en)"}
 NOTICE = {"notice_id": NOTICE_DOC["notice_id"], "notice_sha256": hashlib.sha256(V.jcs(NOTICE_DOC)).hexdigest(), "document": NOTICE_DOC}
 HOLD_TABLE = {"TAX_GST_INVOICE": ("IN_CGST_ACT_2017_SEC_36", "2033-03-31"), "KYC_RECORDS": ("IN_PMLA_2002_SEC_12", "2033-03-31"), "LOAN_ACCOUNT_BOOKS": ("IN_IT_ACT_1961_SEC_44AA", "2033-03-31"),   # spec 08 ENU-001, illustrative
@@ -255,7 +256,8 @@ def direct_consent(b, q):
         [{"purpose_code": "HOSPITALITY_CHECKIN_KYC", "description": "Guest identity verification and room allocation", "data_categories": ["GOVERNMENT_ID_REF", "CONTACT_NUMBER"], "lawful_basis": "CONSENT", "granted": True}]
     art = {"pca_version": "1.0", "artefact_id": aid, "supersedes": None, "iss": f"https://{a.domain}", "jti": str(uuid.uuid4()), "iat": t, "nbf": t, "exp": t + 180 * 86400, "issuer_role": "DF",
            "principal": {"opaque_subject_token": sub}, "data_fiduciary": {"fiduciary_id": a.fid, "name": a.name},
-           "notice": {"notice_id": notice_for(prof)["notice_id"], "language": NOTICE_DOC["language"], "notice_sha256": notice_for(prof)["notice_sha256"], "withdrawal_url": NOTICE_DOC["withdrawal_url"]},
+           "notice": {"notice_id": notice_for(prof)["notice_id"], "language": NOTICE_DOC["language"], "notice_sha256": notice_for(prof)["notice_sha256"], "withdrawal_url": NOTICE_DOC["withdrawal_url"],
+                      **{k_: NOTICE_DOC[k_] for k_ in ("languages", "contact_url")}},
            "purposes": dpurposes,
            "retention": {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": []}}
     if V.schema_errors("direct-consent-payload", art): raise ApiError(500, "ERR_INVALID_REQUEST", "internal: direct consent artefact invalid")

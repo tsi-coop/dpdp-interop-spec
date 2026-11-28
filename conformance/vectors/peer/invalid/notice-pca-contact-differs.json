@@ -1,0 +1,33 @@
+{
+ "kind": "notice",
+ "request_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "notice_sha256": "e5faf34210147c249d4deb02790d0c6c1d3480f2fd881cbd2a07eb581fa50347",
+  "document": {
+   "notice_id": "ntc_checkin_v2_en",
+   "language": "en",
+   "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+   "text": "Deccan Grand Hotels check-in privacy notice v2 (en)",
+   "languages": [
+    "hi",
+    "ta"
+   ],
+   "contact_url": "https://deccanhotels.example.in/privacy/contact"
+  }
+ },
+ "pca_notice": {
+  "notice_id": "ntc_checkin_v2_en",
+  "language": "en",
+  "notice_sha256": "e5faf34210147c249d4deb02790d0c6c1d3480f2fd881cbd2a07eb581fa50347",
+  "withdrawal_url": "https://deccanhotels.example.in/privacy/withdraw",
+  "languages": [
+   "hi",
+   "ta"
+  ],
+  "contact_url": "https://phishing.example.com/contact"
+ },
+ "_description": "CM-A put a different contact link in the PCA from the one in the notice.",
+ "expect_fail": [
+  "NTC-002"
+ ]
+}

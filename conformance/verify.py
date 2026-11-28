@@ -257,7 +257,9 @@ def verify_bundle(b, now=None):
             rcp = json.loads(b64d(rj.split(".")[1])) if rj else None
             bound = rcp is not None and at["erasure_request_id"] == rcp.get("erasure_request_id") and at["artefact_id"] == rcp.get("artefact_id") and (not er or at["erasure_request_id"] == er["erasure_request_id"])
             item_t = ts(rcp["completed_at"]) if rcp else None; what = "a receipt in this bundle"
-        res.add("RLY-002", bound, f"relay[{i}] ({hop}) binds to {what}")
+        refused = failed and at.get("reason_code") == "RECIPIENT_REJECTED"   # the recipient refused the item, so no record of it exists to bind to
+        if refused and not bound: res.add("RLY-002", True, f"relay[{i}] ({hop}) recipient-rejected statement: evidence of the attempt and the refusal; the refused item is not held, so there is nothing to bind to")
+        else: res.add("RLY-002", bound, f"relay[{i}] ({hop}) binds to {what}")
         rcv = ts(at["received_from_origin_at"])
         if failed: res.add("RLY-005", rcv <= ts(at["last_attempt_at"]), f"relay[{i}] received_from_origin_at <= last_attempt_at")
         else: res.add("RLY-002", rcv <= ts(at["dispatched_at"]), f"relay[{i}] received_from_origin_at <= dispatched_at")

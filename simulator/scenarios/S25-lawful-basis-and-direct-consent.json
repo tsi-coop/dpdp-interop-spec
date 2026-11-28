@@ -145,8 +145,8 @@
     },
     {
       "id": "lawful",
-      "title": "A use that rests on no consent",
-      "narrate": "A data message carries a lawful-basis code instead of an artefact, to a processor that supports the extension and one that does not.",
+      "title": "A use that rests on no consent, or on a section 17 exemption",
+      "narrate": "A data message carries a lawful-basis code instead of an artefact, to a processor that supports the extension and one that does not. A section 17 exemption, such as enforcing a legal claim, has its own code.",
       "notice": "A receiver without the pack answers ERR_EXTENSION_UNSUPPORTED. It never silently accepts or ignores it.",
       "do": [
         {
@@ -169,6 +169,27 @@
             "DL-008"
           ],
           "label": "Test client: lawful-basis data to the CRM"
+        },
+        {
+          "act": "set",
+          "as": "ex",
+          "expr": "{'dpdp_ref': {'basis': {'type': 'LAWFUL_BASIS', 'code': 'EXEMPT_LEGAL_CLAIM'}, 'subject_ref': {'scheme': 'FID_ID', 'id': 'sub_bbbbbbbbbbbb'}, 'purpose_code': 'HOSPITALITY_CHECKIN_KYC'}, 'data': {'note': 'x'}}"
+        },
+        {
+          "act": "http",
+          "actor": "crm",
+          "method": "POST",
+          "path": "/store",
+          "body": "${ex}",
+          "headers": {
+            "DPDP-Extension": "lawful-basis/1"
+          },
+          "accept": true,
+          "msg": "a section 17(1) exemption is carried under its own code and accepted",
+          "req": [
+            "DL-008"
+          ],
+          "label": "Test client: a legal-claim exemption to the CRM"
         },
         {
           "act": "http",

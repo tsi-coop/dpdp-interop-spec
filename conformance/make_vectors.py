@@ -138,6 +138,13 @@ wd = dict(fail_e, dispatched_at=ea["dispatched_at"])
 write("relay-failure-with-dispatched-at", with_atts(b, [ca, wd]), ["RLY-005"], "A failure statement must not claim a dispatch time.")
 bt = dict(fail_e, last_attempt_at=rfc(ts_(ea["received_from_origin_at"]) - 60))
 write("relay-failure-last-attempt-before-received", with_atts(b, [ca, bt]), ["RLY-005"], "last_attempt_at precedes received_from_origin_at.")
+# C8: a recipient that refuses an item stores nothing, so the statement has no item to bind to in the bundle
+rej = {"iss": ca["iss"], "relay_cm_id": ca["relay_cm_id"], "hop": "WITHDRAWAL_REQUEST", "outcome": "DISPATCH_FAILED",
+       "request_id": "wdr_00000000-0000-4000-8000-000000000001", "artefact_id": ca["artefact_id"], "relayed_sha256": "1" * 64,
+       "received_from_origin_at": ca["received_from_origin_at"], "attempts": 1, "reason_code": "RECIPIENT_REJECTED",
+       "last_attempt_at": rfc(ts_(ca["received_from_origin_at"]) + 5)}
+write("relay-recipient-rejected-unbound", with_atts(good, [ca, ea, ra_, rej]), desc="CM-B relayed a withdrawal request the fiduciary refused. The refused item is not held, so the signed RECIPIENT_REJECTED statement proves the attempt and the refusal without binding to an item in the bundle (RLY-005).")
+write("relay-unreachable-unbound", with_atts(good, [ca, ea, ra_, dict(rej, reason_code="RECIPIENT_UNREACHABLE")]), ["RLY-002"], "Only RECIPIENT_REJECTED may stand without an item in the bundle; an unreachable-recipient statement for an item that is not there does not bind.")
 write("relay-receipt-hash-mismatch", with_atts(good, [ca, ea, dict(ra_, relayed_sha256="0" * 64)]), ["RLY-002"], "RECEIPT_RETURN attestation does not bind to the receipt in the bundle.")
 write("relay-consent-hash-mismatch", with_atts(good, [dict(ca, relayed_sha256="0" * 64), ea, ra_]), ["RLY-002"], "CONSENT_DELIVERY attestation does not bind to the PCA.")
 
@@ -327,6 +334,12 @@ nh = dict(ND, withdrawal_url="http://deccanhotels.example.in/privacy/withdraw")
 notice("notice-http-link", dict(NREQ, document=nh, notice_sha256=nsha(nh)), expect=["NTC-001"], desc="The withdrawal link is not https.")
 notice("notice-pca-link-differs", pca_notice=dict(PN, withdrawal_url="https://phishing.example.com/withdraw"), expect=["NTC-002"], desc="CM-A put a different link in the PCA from the one in the notice.")
 notice("notice-pca-language-differs", pca_notice=dict(PN, language="hi"), expect=["NTC-002"], desc="CM-A put a different language in the PCA.")
+ndl = dict(ND, languages=["hi", "ta"], contact_url="https://deccanhotels.example.in/privacy/contact")
+PNL = dict(PN, notice_sha256=nsha(ndl), languages=["hi", "ta"], contact_url="https://deccanhotels.example.in/privacy/contact")
+notice("notice-languages-and-contact", dict(NREQ, document=ndl, notice_sha256=nsha(ndl)), PNL, desc="The notice lists other languages and a contact link (Act s.5(3), s.6(3)); the PCA copies both verbatim.")
+notice("notice-pca-contact-differs", dict(NREQ, document=ndl, notice_sha256=nsha(ndl)), dict(PNL, contact_url="https://phishing.example.com/contact"), expect=["NTC-002"], desc="CM-A put a different contact link in the PCA from the one in the notice.")
+nhc = dict(ND, contact_url="http://deccanhotels.example.in/privacy/contact")
+notice("notice-contact-not-https", dict(NREQ, document=nhc, notice_sha256=nsha(nhc)), False, expect=["NTC-001"], desc="The contact link is not https.")
 notice("notice-pca-hash-differs", pca_notice=dict(PN, notice_sha256="0" * 64), expect=["NTC-002"], desc="The PCA commits to a different notice from the one in the request.")
 
 # ---- the data leg (DL-002, DL-003) ----
@@ -394,6 +407,7 @@ def lbmsg(name, code, supports, outcome, expect=None, desc=""):
     write_peer(name, {"kind": "data_message", "contract": DC, "message": {"dpdp_ref": dict(DR, basis={"type": "LAWFUL_BASIS", "code": code}), "data": {"email": "x@example.com"}},
                       "receiver_supports": supports, "outcome": outcome}, expect, desc)
 lbmsg("dl008-lawful-basis-accepted", "LEGAL_OBLIGATION", ["lawful-basis/1"], "ACCEPTED", desc="A use that does not rest on consent carries a lawful-basis code to a receiver that supports the pack.")
+lbmsg("dl008-section17-exemption-accepted", "EXEMPT_LEGAL_CLAIM", ["lawful-basis/1"], "ACCEPTED", desc="A use under a section 17(1) exemption (enforcing a legal claim) carries an EXEMPT_ code on the data leg, to a receiver that supports the pack.")
 lbmsg("dl008-unsupported-pack-refused", "LEGAL_OBLIGATION", [], "ERR_EXTENSION_UNSUPPORTED", desc="A receiver without the pack answers ERR_EXTENSION_UNSUPPORTED.")
 lbmsg("dl008-unknown-code-refused", "WHIM", ["lawful-basis/1"], "ERR_BASIS_MISSING", desc="A code outside the enumeration is not a basis.")
 lbmsg("dl008-unsupported-pack-accepted", "LEGAL_OBLIGATION", [], "ACCEPTED", ["DL-008"], "An implementation without the pack accepted a lawful-basis message.")

@@ -4,7 +4,7 @@
   "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
-  "line": 14,
+  "line": 16,
   "text": "Single Control Plane for Data Principals:** Any individual MUST be able to view, update, and withdraw consent across all connected Data Fiduciaries using a single Consent Handle (`<alias>@<cm_domain>`)"
  },
  {
@@ -12,7 +12,7 @@
   "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
-  "line": 15,
+  "line": 17,
   "text": "Data-Blind (Content-Blind) Control Plane:** A Consent Manager necessarily holds principal identity, the mapping from a handle to its opaque subject tokens, and consent records, and is a fiduciary for those records **[LEGAL-REVIEW]**. It MUST have no access to the personal data content held by Data Fiduciaries, and protocol messages MUST carry only opaque identifiers, purpose codes and hashes"
  },
  {
@@ -20,7 +20,7 @@
   "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
-  "line": 16,
+  "line": 18,
   "text": "Cryptographic Verifiability:** Every consent notice, grant, update, and erasure completion MUST produce a tamper-evident, signed record suitable for independent audit and retention for the period required by the Rules (seven years is assumed in this draft **[LEGAL-REVIEW]**)"
  },
  {
@@ -28,7 +28,7 @@
   "tier": "core",
   "section": "1.2",
   "file": "01-purpose-architectural-positioning.md",
-  "line": 17,
+  "line": 19,
   "text": "Statutory Hold Isolation:** Erasure workflows MUST cleanly separate deletable profile data from records retained under statutory mandates (e.g., tax or financial audit laws)"
  },
  {
@@ -341,7 +341,7 @@
   "section": "5.1",
   "file": "05-end-to-end-consent-exchange-flows.md",
   "line": 51,
-  "text": "The Data Fiduciary MUST send the notice in the request as `notice.document`, conforming to `notice.schema.json`. The document MUST carry `withdrawal_url`, an `https` link to the fiduciary's website or app at which the principal can withdraw consent with ease comparable to giving it (Rules, rule 3(c)(i)). `notice.notice_sha256` MUST be the lowercase hex SHA-256 of the RFC 8785 serialisation of `document`, and `document.notice_id` MUST equal `notice.notice_id`"
+  "text": "The Data Fiduciary MUST send the notice in the request as `notice.document`, conforming to `notice.schema.json`. The document MUST carry `withdrawal_url`, an `https` link to the fiduciary's website or app at which the principal can withdraw consent with ease comparable to giving it (Rules, rule 3(c)(i)). The document MAY also carry `languages` (other languages, English or an Eighth Schedule language, in which the same notice is available; `language` is the one shown) and `contact_url` (an `https` link to the contact details of the Data Protection Officer or the person authorised to answer the principal's questions), as sections 5(3) and 6(3) of the Act require **[LEGAL-REVIEW]**. `notice.notice_sha256` MUST be the lowercase hex SHA-256 of the RFC 8785 serialisation of `document`, and `document.notice_id` MUST equal `notice.notice_id`"
  },
  {
   "id": "NTC-002",
@@ -349,7 +349,7 @@
   "section": "5.1",
   "file": "05-end-to-end-consent-exchange-flows.md",
   "line": 52,
-  "text": "`CM-A` MUST verify the hash and the identifier (`ERR_NOTICE_HASH_MISMATCH`), MUST present `withdrawal_url` to the principal with the notice, and MUST copy `language` and `withdrawal_url` from the document verbatim into the PCA's `notice`. It MUST keep the document for the period in SIG"
+  "text": "`CM-A` MUST verify the hash and the identifier (`ERR_NOTICE_HASH_MISMATCH`), MUST present `withdrawal_url` to the principal with the notice, and MUST copy `language` and `withdrawal_url`, and `languages` and `contact_url` where the document carries them, from the document verbatim into the PCA's `notice`. It MUST keep the document for the period in SIG"
  },
  {
   "id": "FLO-004",
@@ -549,7 +549,7 @@
   "section": "6.5",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
   "line": 86,
-  "text": "Failed dispatch.** If `CM-B` cannot deliver an item after its retries, it MUST sign a failure statement of the same type with `outcome` `DISPATCH_FAILED`, a `reason_code` (spec 08), the number of `attempts` and `last_attempt_at`, and MUST return it to the party that sent the item. The statement MUST NOT carry `dispatched_at`. The sender treats the item as escalated, not delivered, and keeps the statement with its own record, so the failure is evidenced at both ends. A statement proves what `CM-B` says it tried; it does not prove that the recipient was unreachable"
+  "text": "Failed dispatch.** If `CM-B` cannot deliver an item after its retries, it MUST sign a failure statement of the same type with `outcome` `DISPATCH_FAILED`, a `reason_code` (spec 08), the number of `attempts` and `last_attempt_at`, and MUST return it to the party that sent the item. The statement MUST NOT carry `dispatched_at`. The sender treats the item as escalated, not delivered, and keeps the statement with its own record, so the failure is evidenced at both ends. A statement proves what `CM-B` says it tried; it does not prove that the recipient was unreachable. A statement with `reason_code` `RECIPIENT_REJECTED` records that the recipient refused the item. The recipient stores nothing it refuses, so such a statement need not bind to an item in the bundle (RLY-002 is then satisfied by the signature and schema alone): it is evidence of the attempt and the refusal. Every other reason code still requires the item to be present"
  },
  {
   "id": "WFD-001",
@@ -613,7 +613,7 @@
   "section": "6.7",
   "file": "06-standardised-erasure-legal-hold-protocol.md",
   "line": 112,
-  "text": "If the fiduciary erases after expiry, it follows 6.2 to 6.4: it mints an `erasure_request_id`, fans out to its processors and signs a receipt. The receipt MUST carry `trigger` `EXPIRY` and `expired_event_sha256`, the SHA-256 of the compact JWS of `CM-A`'s `EXPIRED` event, and no `withdrawal_requested_at` or `directive_received_at`. It returns through `CM-B` to `CM-A` like any receipt (RLY-004)"
+  "text": "Unless a law requires it to keep the data (6.3), the fiduciary erases once the artefact has expired and no other lawful basis keeps the purpose alive (Act s.8(7): erase when it is reasonable to assume the purpose is no longer served) **[LEGAL-REVIEW]**. Stopping without erasing needs a retention reason, which the receipt records as a hold. The erasure follows 6.2 to 6.4: it mints an `erasure_request_id`, fans out to its processors and signs a receipt. The receipt MUST carry `trigger` `EXPIRY` and `expired_event_sha256`, the SHA-256 of the compact JWS of `CM-A`'s `EXPIRED` event, and no `withdrawal_requested_at` or `directive_received_at`. It returns through `CM-B` to `CM-A` like any receipt (RLY-004)"
  },
  {
   "id": "EXP-004",
@@ -685,7 +685,7 @@
   "section": "10",
   "file": "10-extension-representation.md",
   "line": 7,
-  "text": "{pack:representation/1} A Consent Event, a withdrawal request or a rights record made on behalf of another person MUST carry `acted_by` (`common.schema.json#/$defs/actedBy`): a `role` (`PRINCIPAL`, `NOMINEE` or `GUARDIAN`) and an opaque `ref` (`act_` and hexadecimal). No name, contact detail or identifier of the person acting appears in a Consent Manager payload (`ERR_PII_IN_PAYLOAD`)"
+  "text": "{pack:representation/1} A Consent Event, a withdrawal request or a rights record made on behalf of another person MUST carry `acted_by` (`common.schema.json#/$defs/actedBy`): a `role` (`PRINCIPAL`, `NOMINEE` or `GUARDIAN`) and an opaque `ref` (`act_` and hexadecimal). No name, contact detail or identifier of the person acting appears in a Consent Manager payload (`ERR_PII_IN_PAYLOAD`). *Informative:* under section 14 of the Act a nominee exercises the principal's rights only in the event of her death or incapacity. The protocol does not check that condition. It is the fiduciary's check, and the Consent Manager records the role it is told **[LEGAL-REVIEW]"
  },
  {
   "id": "REP-002",
@@ -717,7 +717,7 @@
   "section": "11",
   "file": "11-extension-lawful-basis.md",
   "line": 7,
-  "text": "{pack:lawful-basis/1} **Processing without consent.** Where a use does not rest on consent (for example a legal obligation, a State function or a medical emergency; the codes are in Section 8, one for each legitimate use in section 7(a) to (i) of the Act **[LEGAL-REVIEW]**), the data message carries `dpdp_ref.basis` `{\"type\": \"LAWFUL_BASIS\", \"code\": \"<code>\"}` in place of an artefact, and the header `DPDP-Extension: lawful-basis/1` (EXT-002). No PCA is created, no Consent Manager is involved, and the withdrawal path does not apply. Erasure follows the fiduciary's retention rules and not a directive. A receiver that does not support the pack answers `ERR_EXTENSION_UNSUPPORTED`"
+  "text": "{pack:lawful-basis/1} **Processing without consent.** Where a use does not rest on consent (for example a legal obligation, a State function or a medical emergency; the codes are in Section 8: one for each legitimate use in section 7(a) to (i) of the Act, and one `EXEMPT_` code for each ground in section 17(1)(a) to (f), such as enforcing a legal right or claim **[LEGAL-REVIEW]**), the data message carries `dpdp_ref.basis` `{\"type\": \"LAWFUL_BASIS\", \"code\": \"<code>\"}` in place of an artefact, and the header `DPDP-Extension: lawful-basis/1` (EXT-002). No PCA is created, no Consent Manager is involved, and the withdrawal path does not apply. Erasure follows the fiduciary's retention rules and not a directive. A receiver that does not support the pack answers `ERR_EXTENSION_UNSUPPORTED`. The message travels on the data leg between the fiduciary and its processor only. It never reaches a Consent Manager, so a use under an `EXEMPT_` code (an investigation, for example) is not announced to any party outside that leg"
  },
  {
   "id": "LBS-001",

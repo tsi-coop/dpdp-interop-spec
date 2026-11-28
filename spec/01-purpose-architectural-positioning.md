@@ -8,6 +8,8 @@ Yet high-level governance frameworks leave critical engineering questions unansw
 * How does a Consent Manager route consent grants and withdrawals **without ever reading the underlying personal data**?
 * What does a **Portable Consent Artefact** look like on the wire, and how is a withdrawal cryptographically verified when statutory tax or audit laws require retaining certain records?
 
+Section 6(10) of the Act adds a reason to the engineering: where consent is the basis of processing, the Data Fiduciary must prove that a notice was given and that consent was given. That is why every record here is signed, bound to the notice by a hash, and checkable offline. The evidence travels with the consent, and no party has to be trusted to produce it later **[LEGAL-REVIEW]**.
+
 This document answers those questions with normative schemas, state machines, and API contracts. A standalone simulation and verification kit (`simulator/parties/`, `conformance/`) accompanies it; no conformance claim is made for any implementation.
 
 ### 1.2 Four Core Design Principles

@@ -25,8 +25,8 @@
     {
       "id": "nominee",
       "title": "A nominee withdraws at the hotel's portal",
-      "narrate": "The withdrawal request says who acted, as an opaque reference, not a name.",
-      "notice": "Nidhi copies `acted_by` verbatim into the WITHDRAWN event it signs. No identity appears.",
+      "narrate": "A nominee withdraws at the hotel's portal on someone else's behalf. Does the record show who acted, without naming them?",
+      "notice": "The request says who acted as an opaque reference, never a name. Nidhi copies `acted_by` word for word into the 'withdrawn' entry it signs. No identity appears.",
       "do": [
         {
           "act": "checkin",
@@ -89,8 +89,8 @@
     {
       "id": "guardian",
       "title": "A guardian with no verification",
-      "narrate": "A guardian acts, but the fiduciary supplies no verification.",
-      "notice": "A guardian must carry the method, time and a hash of the evidence the fiduciary holds. Without it Nidhi refuses and signs nothing.",
+      "narrate": "A guardian acts, but the hotel gives no proof that it checked them. Does Nidhi accept?",
+      "notice": "No. A guardian must come with the method, the time and a hash of the evidence the fiduciary holds. Without it Nidhi refuses and signs nothing.",
       "do": [
         {
           "act": "checkin",

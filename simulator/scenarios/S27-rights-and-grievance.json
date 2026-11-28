@@ -30,7 +30,7 @@
     {
       "id": "notice",
       "title": "The notice carries the rights and complaint links",
-      "narrate": "A new consent. The hotel's notice includes where Asha can exercise her rights and complain to the Board.",
+      "narrate": "A new consent. The hotel's notice says where Asha can use her rights and where she can complain to the Board.",
       "notice": "Nidhi copies the links into the PCA, so the record itself says where to go.",
       "do": [
         {
@@ -69,8 +69,8 @@
     {
       "id": "grievance",
       "title": "A grievance, status by status",
-      "narrate": "Asha complains that her record is inaccurate. The hotel records it, works on it, and completes it. Then something tries to reopen the completed record.",
-      "notice": "Each status is a signed record chained to the previous one, carrying only codes and times, never free text. Nidhi refuses an illegal move.",
+      "narrate": "Asha says her record is wrong. The hotel records it, works on it and completes it. Then something tries to reopen the finished record. What happens?",
+      "notice": "Each status is a signed record, chained to the one before. It carries only codes and times, never free text. Nidhi refuses the illegal move.",
       "do": [
         {
           "act": "http",
@@ -147,8 +147,8 @@
     {
       "id": "correction",
       "title": "A correction on the data leg",
-      "narrate": "Asha corrects her email address. The new value goes from the hotel straight to the CRM processor. Nidhi hears only that a correction happened.",
-      "notice": "The new value is personal data, so it never crosses a Consent Manager. The processor returns a signed acknowledgement.",
+      "narrate": "Asha corrects her email address. The new value goes from the hotel straight to the CRM. What does her Consent Manager hear?",
+      "notice": "Only that a correction happened. The new value is personal data, so it never crosses a Consent Manager. The processor returns a signed confirmation.",
       "do": [
         {
           "act": "http",
@@ -199,8 +199,8 @@
     {
       "id": "record",
       "title": "The whole record, verified offline",
-      "narrate": "The artefact's bundle now holds every rights status. The principal's export adds the denial notice from the first step.",
-      "notice": "Metadata only: the verifier checks every record is a code, an id or a time.",
+      "narrate": "Can Asha take her whole record away and check it?",
+      "notice": "Yes. The consent's bundle now holds every rights status. The principal's export adds the denial notice from the first step. The verifier checks that every record is only a code, an id or a time.",
       "do": [
         {
           "act": "bundle",

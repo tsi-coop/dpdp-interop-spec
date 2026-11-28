@@ -28,7 +28,7 @@
     {
       "id": "admit",
       "title": "Priya is admitted and agrees to treatment and to research",
-      "narrate": "The hospital asks for two purposes: treatment (required) and research (optional). Priya grants both.",
+      "narrate": "Priya is admitted. The hospital asks for treatment (required) and research (optional). She says yes to both.",
       "notice": "The purposes name data categories such as HEALTH_RECORD. These are labels. The health data itself never travels through a Consent Manager.",
       "do": [
         {
@@ -92,8 +92,8 @@
     {
       "id": "withdraw",
       "title": "Priya withdraws",
-      "narrate": "The directive reaches the hospital, which stops, erases what it may, and tells its processors.",
-      "notice": "A clinical record may have to be kept. It is isolated, not used, and reported with its basis in the receipt.",
+      "narrate": "Priya withdraws. The hospital must keep her clinical record. What does the receipt say?",
+      "notice": "The hospital stops, erases what it may, and tells its processors. The clinical record is set apart and not used. The receipt reports it, with the reason.",
       "do": [
         {
           "act": "http",

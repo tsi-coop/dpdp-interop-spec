@@ -29,8 +29,8 @@
     {
       "id": "consent",
       "title": "Eastern Travel asks Asha for her hotel data",
-      "narrate": "Eastern (the transferee) asks for Asha's consent to receive her data from Deccan (the source). Asha approves at Nidhi.",
-      "notice": "One PCA names both fiduciaries. It is delivered to Eastern through Eastern's Consent Manager and to Deccan through Kaveri, in a form that has no request id because Deccan asked for nothing.",
+      "narrate": "Eastern Travel asks Asha to let it receive her data from Deccan. Asha says yes at Nidhi.",
+      "notice": "One PCA names both fiduciaries. It reaches Eastern through Eastern's Consent Manager. It reaches Deccan through Kaveri, in a form with no request id, because Deccan asked for nothing.",
       "do": [
         {
           "act": "http",
@@ -100,8 +100,8 @@
     {
       "id": "send",
       "title": "Deccan sends the data to Eastern",
-      "narrate": "Deccan sends Asha's data directly to Eastern, then tells Nidhi with a signed, metadata-only sharing notice.",
-      "notice": "The Consent Managers carry the consent and the notice. They never carry the data.",
+      "narrate": "Deccan sends Asha's data straight to Eastern. What do the Consent Managers learn?",
+      "notice": "Only that it happened, from a signed notice with no content. The Consent Managers carry the consent and the notice. They never carry the data.",
       "do": [
         {
           "act": "http",
@@ -156,8 +156,8 @@
     {
       "id": "stranger",
       "title": "A stranger tries to send data",
-      "narrate": "A message arrives at Eastern from a fiduciary the artefact does not name.",
-      "notice": "Eastern accepts data only from the source named in a live artefact.",
+      "narrate": "A message arrives at Eastern from a fiduciary that the consent does not name. Is it accepted?",
+      "notice": "No. Eastern accepts data only from the source named in a live consent record.",
       "do": [
         {
           "act": "http",

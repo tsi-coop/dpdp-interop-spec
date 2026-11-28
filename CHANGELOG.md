@@ -34,3 +34,4 @@ The first version. It is a **draft for review**. No implementation is claimed to
 - Plaintext HTTP in the demos; no TLS or mTLS scenario.
 - The sync lane is not available on DX Node profile services yet; the reference runs them async.
 - Statutory points are the authors' reading and are marked **[LEGAL-REVIEW]**.
+- The reference implementation is tested on Ubuntu 24.04 only; other systems are untested.

@@ -32,7 +32,7 @@
     {
       "id": "consent",
       "title": "Meera has a consent at Tapti",
-      "narrate": "Tapti is about to retire.",
+      "narrate": "Meera has a consent at Tapti. Tapti is about to retire.",
       "notice": "Meera's handle is meera@tapticm.example.in.",
       "do": [
         {
@@ -48,8 +48,8 @@
     {
       "id": "migrate",
       "title": "Tapti hands her record to Nidhi",
-      "narrate": "Tapti signs a final TRANSFERRED event naming Nidhi, sends the bundle in chunks, and Nidhi verifies the hash and every bundle before it imports anything and signs an attestation.",
-      "notice": "Nidhi does not take Tapti's word: it re-checks the bundle offline. Nothing earlier is re-signed.",
+      "narrate": "Tapti hands her record to Nidhi. How does Nidhi know it is genuine?",
+      "notice": "Tapti signs a final TRANSFERRED entry naming Nidhi and sends the bundle in chunks. Nidhi checks the hash and every bundle offline before it imports anything, then signs a confirmation. Nidhi does not take Tapti's word for it, and nothing earlier is re-signed.",
       "do": [
         {
           "act": "registry",
@@ -105,8 +105,8 @@
     {
       "id": "after",
       "title": "Meera withdraws at Nidhi, which now holds her record",
-      "narrate": "Nidhi signs the withdrawal under its own issuer, chaining from Tapti's TRANSFERRED event.",
-      "notice": "Both issuers' events are in one chain. The bundle verifies offline across both.",
+      "narrate": "Meera withdraws at Nidhi, which now holds her record. Is the history still one chain?",
+      "notice": "Yes. Nidhi signs the withdrawal under its own name, chained from Tapti's TRANSFERRED entry. Both issuers' entries are in one chain, and the bundle verifies offline across both.",
       "do": [
         {
           "act": "http",
@@ -162,8 +162,8 @@
     {
       "id": "handle",
       "title": "A new consent for the old handle",
-      "narrate": "The hotel asks for consent for meera@tapticm.example.in again. The registry sends it to Nidhi.",
-      "notice": "The successor answers for the handles of the principals it imported.",
+      "narrate": "The hotel asks for consent for the old handle again. Where does the request go?",
+      "notice": "The registry sends it to Nidhi. The successor answers for the handles of the principals it imported.",
       "do": [
         {
           "act": "checkin",

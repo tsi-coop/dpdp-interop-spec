@@ -29,8 +29,8 @@
     {
       "id": "emergency",
       "title": "An unconscious patient is treated",
-      "narrate": "There is no one to ask. The hospital sends data to its processor under the lawful-basis code MEDICAL_EMERGENCY.",
-      "notice": "The data message names a code, not an artefact. A processor that does not support the pack, or a code that does not exist, is refused.",
+      "narrate": "An unconscious patient is treated. There is no one to ask. How does the hospital send data to its processor?",
+      "notice": "Under the lawful-basis code MEDICAL_EMERGENCY, not a consent record. A processor that does not support the extension, or a code that does not exist, is refused.",
       "do": [
         {
           "act": "set",
@@ -114,8 +114,8 @@
     {
       "id": "walkin",
       "title": "A walk-in patient has no Consent Manager handle",
-      "narrate": "The hospital records Kabir's consent itself, signed in the same format as a PCA, with no handle.",
-      "notice": "The hospital signs the consent and every later event. No Consent Manager takes part.",
+      "narrate": "A walk-in patient has no Consent Manager handle. Whose record is the consent?",
+      "notice": "The hospital's. It records Kabir's consent itself, signed in the same format as a PCA, with no handle. It signs every later entry too. No Consent Manager takes part.",
       "do": [
         {
           "act": "http",

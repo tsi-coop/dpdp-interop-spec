@@ -27,8 +27,8 @@
     {
       "id": "renew",
       "title": "Vikram's consent is renewed",
-      "narrate": "The lender asks to renew before the old consent runs out. Nidhi issues a new PCA that supersedes the old one, with the same terms and a later expiry.",
-      "notice": "A renewal cannot change terms. If the terms change, it is a new consent.",
+      "narrate": "The lender asks to renew Vikram's consent for monitoring before it runs out. Is anything erased?",
+      "notice": "No. Nidhi issues a new PCA that replaces the old one, with the same terms and a later expiry. A renewal cannot change terms. If the terms change, it is a new consent.",
       "do": [
         {
           "act": "checkin",
@@ -103,8 +103,8 @@
     {
       "id": "withdraw",
       "title": "Later, Vikram withdraws the renewed consent",
-      "narrate": "The directive names the new artefact. The lender erases and reports the holds.",
-      "notice": "Only the current artefact can be withdrawn. The chain for the old one is closed.",
+      "narrate": "Later Vikram withdraws the renewed consent. Which record does the instruction name?",
+      "notice": "The new one. The lender erases and reports its holds. Only the current consent can be withdrawn. The old chain is closed.",
       "do": [
         {
           "act": "http",

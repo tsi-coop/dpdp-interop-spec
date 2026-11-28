@@ -1,0 +1,10 @@
+{
+ "kind": "jti_replay",
+ "seen": [],
+ "token": {
+  "iss": "https://nidhicm.example.in",
+  "jti": "9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+ },
+ "outcome": "ACCEPTED",
+ "_description": "A jti not seen before for that issuer is accepted."
+}

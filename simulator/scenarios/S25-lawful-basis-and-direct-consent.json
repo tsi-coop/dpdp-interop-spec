@@ -28,8 +28,8 @@
     {
       "id": "direct",
       "title": "Kabir consents directly to the hotel",
-      "narrate": "Kabir has no Consent Manager handle. The hotel issues and signs his consent record itself, and holds his data at the processors under an id it minted.",
-      "notice": "No Consent Manager sees any of it. The consent record is signed by the hotel in the same format as a PCA, with no handle.",
+      "narrate": "Kabir has no Consent Manager handle. The hotel records his consent itself, signs it, and holds his data at the processors under an id it made up. Does any Consent Manager see this?",
+      "notice": "No Consent Manager sees any of it. The hotel signs the consent record in the same format as a PCA, with no handle.",
       "do": [
         {
           "act": "http",
@@ -60,8 +60,8 @@
     {
       "id": "withdraw",
       "title": "Kabir withdraws at the hotel; everything stays at the hotel",
-      "narrate": "The hotel signs the WITHDRAWN event itself, erases, and signs a receipt bound to its own event.",
-      "notice": "There is no directive, no relay and no Consent Manager to send the receipt to.",
+      "narrate": "Kabir withdraws at the hotel. Who signs, and who gets the receipt?",
+      "notice": "The hotel signs the 'withdrawn' entry itself, erases, and signs a receipt tied to its own entry. There is no instruction, no relay, and no Consent Manager to send the receipt to.",
       "do": [
         {
           "act": "http",
@@ -146,8 +146,8 @@
     {
       "id": "lawful",
       "title": "A use that rests on no consent, or on a section 17 exemption",
-      "narrate": "A data message carries a lawful-basis code instead of an artefact, to a processor that supports the extension and one that does not. A section 17 exemption, such as enforcing a legal claim, has its own code.",
-      "notice": "A receiver without the pack answers ERR_EXTENSION_UNSUPPORTED. It never silently accepts or ignores it.",
+      "narrate": "Some uses rest on no consent. A data message carries a code for the lawful basis instead of a consent record. A section 17 exemption, such as enforcing a legal claim, has its own code. What if the receiver does not support this?",
+      "notice": "A receiver without the extension answers ERR_EXTENSION_UNSUPPORTED. It never accepts the message silently or ignores it.",
       "do": [
         {
           "act": "set",

@@ -29,8 +29,8 @@
     {
       "id": "consent",
       "title": "The lab asks Priya to let the hospital send her records",
-      "narrate": "The lab (the transferee) asks for consent to receive data from the hospital (the source). Priya approves at the Consent Manager.",
-      "notice": "One PCA names both parties. It reaches the transferee through its Consent Manager and the source through its own, so the source learns of it without a request of its own.",
+      "narrate": "A lab asks Priya to let the hospital send her records. She says yes at her Consent Manager.",
+      "notice": "One PCA names both parties. It reaches the lab through its Consent Manager and the hospital through its own. So the hospital learns of it without a request.",
       "do": [
         {
           "act": "set",
@@ -103,8 +103,8 @@
     {
       "id": "send",
       "title": "The hospital sends the data directly",
-      "narrate": "The hospital sends the data to The lab and tells the Consent Manager only that it did, in a signed notice with no content.",
-      "notice": "The Consent Managers carry the consent and the notice. The data goes source to transferee.",
+      "narrate": "The hospital sends the data straight to the lab. What do the Consent Managers see?",
+      "notice": "Only a signed notice with no content, saying it happened. They carry the consent and the notice. The data goes from source to transferee.",
       "do": [
         {
           "act": "http",
@@ -159,8 +159,8 @@
     {
       "id": "stranger",
       "title": "A stranger tries to send data",
-      "narrate": "A message arrives at the transferee from a party the artefact does not name.",
-      "notice": "The transferee accepts data only from the source named in a live artefact.",
+      "narrate": "A message arrives at the lab from a party the consent does not name. Is it accepted?",
+      "notice": "No. The lab accepts data only from the source named in a live consent record.",
       "do": [
         {
           "act": "http",

@@ -28,8 +28,8 @@
     {
       "id": "renew",
       "title": "Asha's consent is renewed",
-      "narrate": "The hotel asks to renew. Nidhi issues a new PCA that supersedes the old one with the same terms and a later expiry.",
-      "notice": "The old chain ends in UPDATED naming the new artefact. The hotel carries on under the new artefact and erases nothing.",
+      "narrate": "The hotel asks to renew Asha's consent. Does anything get erased?",
+      "notice": "No. Nidhi issues a new PCA that replaces the old one, with the same terms and a later expiry. The old chain ends in UPDATED, naming the new record. The hotel carries on under the new one.",
       "do": [
         {
           "act": "checkin",
@@ -104,8 +104,8 @@
     {
       "id": "other",
       "title": "Renewing someone else's artefact",
-      "narrate": "A request to renew Asha's artefact, but for Rohan's handle.",
-      "notice": "Nidhi treats it like an unknown handle: nothing is queued and nothing is revealed.",
+      "narrate": "Someone asks to renew Asha's consent, but names Rohan's handle. Does it work?",
+      "notice": "Nidhi treats it like an unknown handle. Nothing is queued and nothing is revealed.",
       "do": [
         {
           "act": "http",
@@ -143,8 +143,8 @@
     {
       "id": "served",
       "title": "A purpose is served",
-      "narrate": "Asha's stay is over. The hotel erases her data because the purpose is served, on its own initiative.",
-      "notice": "No directive exists, and Nidhi's consent state does not change: the consent may stay in force for other purposes.",
+      "narrate": "Asha's stay is over. The hotel erases her data because the purpose is served. Does Nidhi have to be told to erase?",
+      "notice": "No. The hotel acts on its own. There is no instruction, and Nidhi's consent state does not change, because the consent may still stand for other purposes.",
       "do": [
         {
           "act": "checkin",

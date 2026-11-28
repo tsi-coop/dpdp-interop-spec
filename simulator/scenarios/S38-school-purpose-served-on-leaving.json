@@ -27,8 +27,8 @@
     {
       "id": "consent",
       "title": "Ishaan's consent covers enrolment and alumni updates",
-      "narrate": "Both purposes are granted.",
-      "notice": "The consent stays one artefact with two purposes.",
+      "narrate": "Ishaan's consent covers enrolment and alumni updates. Both are granted.",
+      "notice": "The consent stays one record with two purposes.",
       "do": [
         {
           "act": "checkin",
@@ -61,8 +61,8 @@
     {
       "id": "served",
       "title": "The student leaves; the school erases enrolment data",
-      "narrate": "The school decides the enrolment purpose is served and erases on its own initiative.",
-      "notice": "The receipt names the trigger and the purposes served. Academic records the school must keep are reported as a hold. Nidhi's consent state does not change.",
+      "narrate": "The student leaves. The school decides the enrolment purpose is served and erases on its own. Does Nidhi's consent change?",
+      "notice": "No. The receipt names the trigger and the purposes served. Academic records the school must keep are reported as a hold. Nidhi's consent state does not change.",
       "do": [
         {
           "act": "http",

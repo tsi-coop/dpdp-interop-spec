@@ -1,0 +1,6 @@
+{
+ "kind": "key_rotation",
+ "replacement_in_use_at": "2026-11-21T10:00:00Z",
+ "old_key_unpublished_at": null,
+ "_description": "The retiring key is still published; it may be retired later."
+}

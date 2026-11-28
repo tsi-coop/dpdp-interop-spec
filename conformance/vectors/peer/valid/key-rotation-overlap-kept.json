@@ -1,0 +1,6 @@
+{
+ "kind": "key_rotation",
+ "replacement_in_use_at": "2026-11-21T10:00:00Z",
+ "old_key_unpublished_at": "2026-11-22T11:00:00Z",
+ "_description": "The retiring key stays published 25 hours after its replacement is in use, so tokens signed just before the switch still verify."
+}

@@ -36,7 +36,7 @@ It does not show that data was physically erased, that any party met a legal dut
 
 | Need | Notes |
 |---|---|
-| Linux or macOS | Written and tested on Linux. macOS with Docker Desktop should work; not tested. |
+| Linux or macOS | Written and tested on Linux (Ubuntu 24.04). Other Linux distributions should work. macOS with Docker Desktop should work but has not been tested. If you try it on a Mac, please report what you find in an issue. |
 | Docker with Compose v2 | `docker compose version` must work, and your user must be able to run `docker`. |
 | Python 3.9 or newer | With `pip install cryptography jsonschema`. |
 | About 1 GB of free memory | Measured: roughly 200 MB per node and 40 MB per database. |

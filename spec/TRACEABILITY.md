@@ -6,20 +6,20 @@ Maps each requirement to the schema rule and the test, vector or demo step that 
 
 | ID | Tier | Spec | Schema rule | Test / vector |
 | :-- | :-- | :-- | :-- | :-- |
-| PRI-001 | core | 01-purpose-architectural-positioning.md (§1.2) | – | – |
+| PRI-001 | core | 01-purpose-architectural-positioning.md (§1.2) | – | Simulator S12 (one handle reaches principals on two other Consent Managers) and S43 (the principal's whole record) |
 | PRI-002 | core | 01-purpose-architectural-positioning.md (§1.2) | common#/$defs/handle, opaqueSubjectToken; additionalProperties:false on all schemas | examples/invalid/pca-payload__pii-extra-field.json |
 | PRI-003 | core | 01-purpose-architectural-positioning.md (§1.2) | pca-payload, consent-event, erasure-receipt | tools/validate.py (signatures + chain) |
 | PRI-004 | core | 01-purpose-architectural-positioning.md (§1.2) | erasure-receipt (status/hold rules) | examples/invalid/erasure-receipt__full-but-holds-present.json |
-| DIR-001 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | common#/$defs/handle | – |
-| DIR-002 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | – | – |
+| DIR-001 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | common#/$defs/handle | Simulator S09 (handle format, unknown handle) and S12 (resolution through the registry) |
+| DIR-002 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | – | Simulator S10 (an unregistered domain is not trusted; status checked on every request) and S12 |
 | DIR-003 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | cm-directory-entry | examples/cm-directory-entry.json |
 | DIR-004 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | cm-directory-entry (status enum), registry-snapshot | examples/cm-directory-entry__retiring.json; examples/invalid/cm-directory-entry__retired-status.json |
-| DIR-005 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | error (ERR_CM_NOT_REGISTERED) | – |
+| DIR-005 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | error (ERR_CM_NOT_REGISTERED) | Simulator S10 (suspended Consent Manager refused at the next request) and S23 (retired, suspended and successor routing); peer vectors route-* and keys-* |
 | DIR-006 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | registry-snapshot | demo (registry + resolve_cm) |
 | DIR-007 | core | 03-cross-cm-interoperability-architecture.md (§3.2) | – | demo (CM-A resolves intermediary_cm_id) |
 | BLD-001 | core | 03-cross-cm-interoperability-architecture.md (§3.3) | all schemas (closed object shapes) | examples/invalid/pca-payload__pii-extra-field.json |
-| BLD-002 | core | 03-cross-cm-interoperability-architecture.md (§3.3) | – | – |
-| BLD-003 | core | 03-cross-cm-interoperability-architecture.md (§3.3) | – | – |
+| BLD-002 | core | 03-cross-cm-interoperability-architecture.md (§3.3) | – | Simulator S01 and S06 (personal data in a Consent Manager message is refused; the Consent Managers' state and logs hold none) |
+| BLD-003 | core | 03-cross-cm-interoperability-architecture.md (§3.3) | – | Simulator S06 (what the Consent Managers hold) and S21 (the data leg: data goes fiduciary to processor, never through a Consent Manager) |
 | DIR-008 | core | 03-cross-cm-interoperability-architecture.md (§3.4) | cm-directory-entry (extensions), common#/$defs/extensionId | examples/cm-directory-entry__with-extensions.json; examples/invalid/cm-directory-entry__bad-extension-id.json, __duplicate-extension.json; demo extensions step |
 | EXT-001 | core | 03-cross-cm-interoperability-architecture.md (§3.4) | – | conformance/vectors/peer/invalid/ext-sent-to-unadvertising-peer |
 | EXT-002 | core | 03-cross-cm-interoperability-architecture.md (§3.4) | error (ERR_EXTENSION_UNSUPPORTED) | conformance/vectors/peer/invalid/ext-unsupported-silently-dropped; examples/error__extension-unsupported.json; demo extensions step |
@@ -40,9 +40,9 @@ Maps each requirement to the schema rule and the test, vector or demo step that 
 | SIG-001 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | – | tools/validate.py (EdDSA only) |
 | SIG-002 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | – | tools/validate.py (kid lookup) |
 | SIG-003 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | – | tools/gen_examples.py (JCS subset) |
-| SIG-004 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | pca-payload (iat/nbf/exp) | conformance/vectors/invalid/expired-pca (live chain), withdrawn-after-expiry; valid/terminal-record-verified-after-exp (audit mode) |
-| SIG-005 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | – | – |
-| SIG-006 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | – | – |
+| SIG-004 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | pca-payload (iat/nbf/exp) | conformance/vectors/invalid/expired-pca (live chain), withdrawn-after-expiry; valid/terminal-record-verified-after-exp (audit mode); conformance/vectors/peer/valid/jti-new-accepted, jti-replay-refused, jti-other-issuer-accepted; invalid/jti-replay-accepted |
+| SIG-005 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | – | conformance/vectors/peer/valid/key-rotation-overlap-kept, key-rotation-still-published; invalid/key-rotation-dropped-early; compromised-key vectors for the compromised case (SEC-004) |
+| SIG-006 | core | 04-portable-consent-artefact-pca-specificat.md (§4.3) | – | Simulator S14 (records assembled from what the parties persisted verify offline); the retention period itself is not testable externally |
 | EVT-001 | core | 04-portable-consent-artefact-pca-specificat.md (§4.4) | consent-event | examples/invalid/consent-event__*.json; tools/validate.py (chain) |
 | EVT-002 | core | 04-portable-consent-artefact-pca-specificat.md (§4.4) | common#/$defs/chainHead; erasure-request, artefact-delivery | conformance/vectors/invalid/chain-head-hash-mismatch, chain-head-seq-beyond-chain; examples/invalid/erasure-request__chain-head-*.json; demo (CM-A sends, fiduciary checks) |
 | EXP-001 | core | 04-portable-consent-artefact-pca-specificat.md (§4.4) | event-delivery; consent-event (EXPIRED, details {}); openapi /consent/event | conformance/vectors/invalid/exp-expired-signed-early; valid/expiry-erasure, expiry-stop-only; examples/event-delivery.json, consent-event__expired.json; examples/invalid/event-delivery__no-event.json; demo expiry step (refused before exp, signed after) |
@@ -54,14 +54,14 @@ Maps each requirement to the schema rule and the test, vector or demo step that 
 | FLO-001 | core | 05-end-to-end-consent-exchange-flows.md (§5.2) | artefact-delivery | examples/artefact-delivery.json |
 | ERQ-001 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.1) | erasure-request | examples/erasure-request.json |
 | TRG-001 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.1) | erasure-request (trigger required, enum), erasure-receipt (trigger required) | examples/invalid/erasure-request__missing-trigger, __old-trigger-name, __pack-trigger-without-pack; erasure-receipt__missing-trigger; vectors exp-receipt-* (receipt trigger EXPIRY has no directive) |
-| HLD-001 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.2) | erasure-receipt (purged_categories) | – |
+| HLD-001 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.2) | erasure-receipt (purged_categories) | Simulator S01, S04 (purge with the GST invoice and logs held), S30 and S33 (clinical and KYC holds) |
 | HLD-002 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.2) | erasure-receipt (retained_under_legal_hold) | examples/erasure-receipt.json |
 | RET-001 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.2) | common#/$defs/legalHold; erasure-receipt | conformance/vectors/valid/min-retention-hold; invalid/ret-hold-expires-before-completion; demo step 4 (fiduciary TRAFFIC_LOGS and CRM ACCESS_LOGS holds) |
 | RET-002 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.2) | processor-ack (retained_under_legal_hold) | conformance/vectors/valid/min-retention-hold; invalid/ret-processor-hold-omitted; demo step 4 (the receipt includes the CRM's hold; the verifier checks it) |
-| RET-003 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.2) | – | – |
-| FAN-001 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | – | – |
+| RET-003 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.2) | – | Simulator S22 (the fiduciary's and the processor's mandatory log retention are both reported) |
+| FAN-001 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | – | Simulator S01, S15 and S36 (the directive reaches every processor, by push and by pull) |
 | FAN-002 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | erasure-receipt (processor_acks) | examples/invalid/erasure-receipt__confirmed-without-ack.json |
-| FAN-003 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | erasure-receipt (INCOMPLETE_PROCESSOR_UNCONFIRMED) | – |
+| FAN-003 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | erasure-receipt (INCOMPLETE_PROCESSOR_UNCONFIRMED) | Simulator S05, S15 and S36 (an unreachable or silent processor leaves the receipt incomplete; a later receipt closes it) |
 | FAN-004 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | processor-erasure-request | demo (processor stubs) |
 | FAN-005 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | processor-ack | conformance/verify.py (acks) |
 | FAN-006 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.3) | processor-erasure-pending | examples/processor-erasure-pending.json; examples/invalid/processor-erasure-pending__pii-user-id.json |
@@ -85,12 +85,12 @@ Maps each requirement to the schema rule and the test, vector or demo step that 
 | EXP-003 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.7) | erasure-receipt (trigger EXPIRY, expired_event_sha256; no directive_received_at) | conformance/vectors/invalid/exp-receipt-wrong-event-hash, exp-receipt-without-expired-event; valid/expiry-erasure; the rule that erasure is the default after expiry is not machine-checkable offline; examples/invalid/erasure-receipt__expiry-*.json, __withdrawal-with-event-hash.json; demo expiry step |
 | EXP-004 | core | 06-standardised-erasure-legal-hold-protocol.md (§6.7) | – | demo expiry step (CM-A accepts the EXPIRY receipt against its own EXPIRED event). No vector: the check needs CM-A's state |
 | SEC-001 | core | 07-security-privacy-audit-controls.md (§7.2) | – | conformance/vectors/peer (cert-binding); demo is plaintext HTTP, mTLS not exercised |
-| SEC-002 | core | 07-security-privacy-audit-controls.md (§7.2) | openapi (X-Request-ID, X-Timestamp) | – |
-| SEC-003 | core | 07-security-privacy-audit-controls.md (§7.2) | – | – |
+| SEC-002 | core | 07-security-privacy-audit-controls.md (§7.2) | openapi (X-Request-ID, X-Timestamp) | Simulator S08 (a replayed request id is refused within the window) |
+| SEC-003 | core | 07-security-privacy-audit-controls.md (§7.2) | – | Simulator S09 (identical answers for a real and an unknown handle) and S26 (renewing another principal's artefact looks like an unknown handle) |
 | SEC-004 | core | 07-security-privacy-audit-controls.md (§7.2) | jwks (dpdp_status, compromised_since) | conformance/vectors/valid/compromised-key-anchored-pca, compromised-key-unused; invalid/compromised-key-no-anchor, compromised-key-anchored-too-late; examples/invalid/jwks__*.json |
 | SEC-005 | core | 07-security-privacy-audit-controls.md (§7.2) | – | demo step 'AA lesson 3' (CM-B holds no consent state) and the no-PII log check; retention of handle not yet asserted |
 | SEC-006 | core | 07-security-privacy-audit-controls.md (§7.2) | – | conformance/vectors/peer/invalid/cert-* (six cases); demo does not use TLS |
-| ENU-001 | core | 08-standardised-enumerations-error-codes.md (§8) | – | – |
+| ENU-001 | core | 08-standardised-enumerations-error-codes.md (§8) | – | Informative codes: used in receipts in Simulator S04 and S33; not a testable behaviour |
 | REP-001 | representation/1 | 10-extension-representation.md (§10) | common#/$defs/actedBy; acted-by | examples/acted-by*.json; examples/invalid/acted-by__*.json; vectors invalid/rep-acted-by-identity; valid/rep-guardian-grant |
 | REP-002 | representation/1 | 10-extension-representation.md (§10) | common#/$defs/actedBy (guardian requires verification) | vectors invalid/rep-guardian-without-verification, rep-guardian-verified-after-event, rep-nominee-with-verification; demo (guardian without verification refused) |
 | REP-003 | representation/1 | 10-extension-representation.md (§10) | withdrawal-request (acted_by) | vectors valid/rep-portal-withdrawal-by-nominee; invalid/rep-acted-by-not-copied, rep-event-invents-acted-by; demo representation step |

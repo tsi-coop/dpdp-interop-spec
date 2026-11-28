@@ -254,6 +254,16 @@ keys("keys-retired-from-registry", 31, {"keys_from": "registry"}, desc="A RETIRE
 keys("keys-active-from-cm", 14, {"keys_from": "cm"}, desc="An ACTIVE CM's keys come from its own jwks_uri.")
 keys("keys-retired-taken-from-cm", 31, {"keys_from": "cm"}, ["CON-002"], "An implementation read a RETIRED CM's keys from the CM's own domain.")
 
+# ---- key rotation overlap (SIG-005) and jti replay (SIG-004) ----
+write_peer("key-rotation-overlap-kept", {"kind": "key_rotation", "replacement_in_use_at": "2026-11-21T10:00:00Z", "old_key_unpublished_at": "2026-11-22T11:00:00Z"}, desc="The retiring key stays published 25 hours after its replacement is in use, so tokens signed just before the switch still verify.")
+write_peer("key-rotation-still-published", {"kind": "key_rotation", "replacement_in_use_at": "2026-11-21T10:00:00Z", "old_key_unpublished_at": None}, desc="The retiring key is still published; it may be retired later.")
+write_peer("key-rotation-dropped-early", {"kind": "key_rotation", "replacement_in_use_at": "2026-11-21T10:00:00Z", "old_key_unpublished_at": "2026-11-21T12:00:00Z"}, ["SIG-005"], "The retiring key was unpublished two hours after its replacement went into use: tokens signed just before the switch no longer verify.")
+JT = {"iss": "https://nidhicm.example.in", "jti": "9f8b2c10-4e7a-4d21-b812-7c91e0a34112"}
+write_peer("jti-new-accepted", {"kind": "jti_replay", "seen": [], "token": JT, "outcome": "ACCEPTED"}, desc="A jti not seen before for that issuer is accepted.")
+write_peer("jti-replay-refused", {"kind": "jti_replay", "seen": [JT], "token": JT, "outcome": "ERR_REPLAY_DETECTED"}, desc="The same jti from the same issuer a second time is refused with ERR_REPLAY_DETECTED.")
+write_peer("jti-other-issuer-accepted", {"kind": "jti_replay", "seen": [JT], "token": dict(JT, iss="https://kavericm.example.in"), "outcome": "ACCEPTED"}, desc="The same jti from a different issuer is not a replay: the rule is per issuer.")
+write_peer("jti-replay-accepted", {"kind": "jti_replay", "seen": [JT], "token": JT, "outcome": "ACCEPTED"}, ["SIG-004"], "An implementation accepted a jti it had already seen for that issuer.")
+
 # ---- DG1: withdrawal at the fiduciary's portal (WFD-001..006) ----
 WR = load("withdrawal-request.json"); EVP = load("consent-event__withdrawn-via-portal.json")
 def portal(wr_over=None, details_over=None, rc_over=None, drop_wr=False, drop_att=False, second_event=False, event_iat=None):

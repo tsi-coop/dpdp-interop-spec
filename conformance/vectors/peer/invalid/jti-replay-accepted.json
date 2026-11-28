@@ -1,0 +1,18 @@
+{
+ "kind": "jti_replay",
+ "seen": [
+  {
+   "iss": "https://nidhicm.example.in",
+   "jti": "9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+  }
+ ],
+ "token": {
+  "iss": "https://nidhicm.example.in",
+  "jti": "9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+ },
+ "outcome": "ACCEPTED",
+ "_description": "An implementation accepted a jti it had already seen for that issuer.",
+ "expect_fail": [
+  "SIG-004"
+ ]
+}

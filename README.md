@@ -76,7 +76,7 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 ## Reading the Draft
 
-Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Every MUST has a permanent ID such as `SIG-003`; see [`spec/TRACEABILITY.md`](spec/TRACEABILITY.md) for how each maps to schemas and tests. Topics: topology, handle resolution, extensions and versioning, continuity, the data leg, PCA and event model, signing rules, withdrawal (at the Consent Manager and at the fiduciary), expiry, erasure and legal hold, relay evidence, security and the extension packs. Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** are not yet verified.
+Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Questions people ask, and the corner cases, are in [`docs/advanced/`](docs/advanced/). Every MUST has a permanent ID such as `SIG-003`; see [`spec/TRACEABILITY.md`](spec/TRACEABILITY.md) for how each maps to schemas and tests. Topics: topology, handle resolution, extensions and versioning, continuity, the data leg, PCA and event model, signing rules, withdrawal (at the Consent Manager and at the fiduciary), expiry, erasure and legal hold, relay evidence, security and the extension packs. Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** are not yet verified.
 
 ---
 

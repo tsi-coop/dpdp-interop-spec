@@ -28,8 +28,8 @@
     {
       "id": "consent",
       "title": "Asha consents; the notice says where to complain",
-      "narrate": "The hotel's notice carries a rights link and a complaint link. Nidhi copies them into the consent.",
-      "notice": "The record itself says where to go to exercise a right or complain to the Board.",
+      "narrate": "Asha consents. The hotel's notice says where to complain.",
+      "notice": "The notice carries a rights link and a complaint link. Nidhi copies them into the consent. The record itself says where to go to use a right or to complain to the Board.",
       "do": [
         {
           "act": "checkin",
@@ -57,8 +57,8 @@
     {
       "id": "file",
       "title": "Asha files a grievance; the hotel works on it",
-      "narrate": "She complains that her record is inaccurate. The hotel records it, moves it to in progress, then completes it. Each step reaches her app through the two Consent Managers.",
-      "notice": "The Consent Manager keeps the chain. Her app reads it back as a tracker.",
+      "narrate": "Asha says her record is wrong. The hotel records it, moves it to in progress, then completes it. Can she follow it on her own app?",
+      "notice": "Yes. Each step reaches her app through the two Consent Managers. The Consent Manager keeps the chain, and her app reads it back as a tracker.",
       "do": [
         {
           "act": "http",
@@ -128,7 +128,7 @@
     {
       "id": "reopen",
       "title": "Something tries to reopen it",
-      "narrate": "After completion a further status is attempted.",
+      "narrate": "After completion, something tries to add another status. What happens?",
       "notice": "A completed record is final. The move is refused and escalated, and the record cannot change.",
       "do": [
         {
@@ -159,8 +159,8 @@
     {
       "id": "verify",
       "title": "The record is verified offline",
-      "narrate": "Her audit bundle now includes the grievance chain.",
-      "notice": "The verifier checks every status's signature, schema, chain and permitted moves, and that each record is codes and ids only.",
+      "narrate": "Is the whole grievance provable offline?",
+      "notice": "Yes. Her audit bundle now holds the grievance chain. The verifier checks every status's signature, schema, chain and permitted moves, and that each record is codes and ids only.",
       "do": [
         {
           "act": "bundle",
@@ -190,6 +190,5 @@
         }
       ]
     }
-  ],
-  "industry": "Rights"
+  ]
 }

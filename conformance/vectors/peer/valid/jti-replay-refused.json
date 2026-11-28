@@ -1,0 +1,15 @@
+{
+ "kind": "jti_replay",
+ "seen": [
+  {
+   "iss": "https://nidhicm.example.in",
+   "jti": "9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+  }
+ ],
+ "token": {
+  "iss": "https://nidhicm.example.in",
+  "jti": "9f8b2c10-4e7a-4d21-b812-7c91e0a34112"
+ },
+ "outcome": "ERR_REPLAY_DETECTED",
+ "_description": "The same jti from the same issuer a second time is refused with ERR_REPLAY_DETECTED."
+}

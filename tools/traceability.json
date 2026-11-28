@@ -2,7 +2,7 @@
   "map": {
     "PRI-001": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S12 (one handle reaches principals on two other Consent Managers) and S43 (the principal's whole record)"
     },
     "PRI-002": {
       "schema": "common#/$defs/handle, opaqueSubjectToken; additionalProperties:false on all schemas",
@@ -18,11 +18,11 @@
     },
     "DIR-001": {
       "schema": "common#/$defs/handle",
-      "test": ""
+      "test": "Simulator S09 (handle format, unknown handle) and S12 (resolution through the registry)"
     },
     "DIR-002": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S10 (an unregistered domain is not trusted; status checked on every request) and S12"
     },
     "DIR-003": {
       "schema": "cm-directory-entry",
@@ -34,7 +34,7 @@
     },
     "DIR-005": {
       "schema": "error (ERR_CM_NOT_REGISTERED)",
-      "test": ""
+      "test": "Simulator S10 (suspended Consent Manager refused at the next request) and S23 (retired, suspended and successor routing); peer vectors route-* and keys-*"
     },
     "BLD-001": {
       "schema": "all schemas (closed object shapes)",
@@ -42,11 +42,11 @@
     },
     "BLD-002": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S01 and S06 (personal data in a Consent Manager message is refused; the Consent Managers' state and logs hold none)"
     },
     "BLD-003": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S06 (what the Consent Managers hold) and S21 (the data leg: data goes fiduciary to processor, never through a Consent Manager)"
     },
     "STA-001": {
       "schema": "consent-event (type, seq, chain rules)",
@@ -70,15 +70,15 @@
     },
     "SIG-004": {
       "schema": "pca-payload (iat/nbf/exp)",
-      "test": "conformance/vectors/invalid/expired-pca (live chain), withdrawn-after-expiry; valid/terminal-record-verified-after-exp (audit mode)"
+      "test": "conformance/vectors/invalid/expired-pca (live chain), withdrawn-after-expiry; valid/terminal-record-verified-after-exp (audit mode); conformance/vectors/peer/valid/jti-new-accepted, jti-replay-refused, jti-other-issuer-accepted; invalid/jti-replay-accepted"
     },
     "SIG-005": {
       "schema": "",
-      "test": ""
+      "test": "conformance/vectors/peer/valid/key-rotation-overlap-kept, key-rotation-still-published; invalid/key-rotation-dropped-early; compromised-key vectors for the compromised case (SEC-004)"
     },
     "SIG-006": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S14 (records assembled from what the parties persisted verify offline); the retention period itself is not testable externally"
     },
     "EVT-001": {
       "schema": "consent-event",
@@ -94,7 +94,7 @@
     },
     "HLD-001": {
       "schema": "erasure-receipt (purged_categories)",
-      "test": ""
+      "test": "Simulator S01, S04 (purge with the GST invoice and logs held), S30 and S33 (clinical and KYC holds)"
     },
     "HLD-002": {
       "schema": "erasure-receipt (retained_under_legal_hold)",
@@ -102,7 +102,7 @@
     },
     "FAN-001": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S01, S15 and S36 (the directive reaches every processor, by push and by pull)"
     },
     "FAN-002": {
       "schema": "erasure-receipt (processor_acks)",
@@ -110,7 +110,7 @@
     },
     "FAN-003": {
       "schema": "erasure-receipt (INCOMPLETE_PROCESSOR_UNCONFIRMED)",
-      "test": ""
+      "test": "Simulator S05, S15 and S36 (an unreachable or silent processor leaves the receipt incomplete; a later receipt closes it)"
     },
     "RCP-001": {
       "schema": "erasure-receipt",
@@ -122,15 +122,15 @@
     },
     "SEC-002": {
       "schema": "openapi (X-Request-ID, X-Timestamp)",
-      "test": ""
+      "test": "Simulator S08 (a replayed request id is refused within the window)"
     },
     "SEC-003": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S09 (identical answers for a real and an unknown handle) and S26 (renewing another principal's artefact looks like an unknown handle)"
     },
     "ENU-001": {
       "schema": "",
-      "test": ""
+      "test": "Informative codes: used in receipts in Simulator S04 and S33; not a testable behaviour"
     },
     "RCP-002": {
       "schema": "erasure-receipt (iss)",
@@ -210,7 +210,7 @@
     },
     "RET-003": {
       "schema": "",
-      "test": ""
+      "test": "Simulator S22 (the fiduciary's and the processor's mandatory log retention are both reported)"
     },
     "DIR-008": {
       "schema": "cm-directory-entry (extensions), common#/$defs/extensionId",

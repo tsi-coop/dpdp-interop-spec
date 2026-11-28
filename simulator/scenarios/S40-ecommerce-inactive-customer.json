@@ -27,8 +27,8 @@
     {
       "id": "consent",
       "title": "Divya shops and consents",
-      "narrate": "Order fulfilment is required; personalised offers she refuses.",
-      "notice": "Her order generated a GST invoice.",
+      "narrate": "Divya shops and consents. Order fulfilment is required. Personalised offers she refuses. Her order made a GST invoice.",
+      "notice": "The invoice is one the law makes the shop keep.",
       "do": [
         {
           "act": "checkin",
@@ -56,8 +56,8 @@
     {
       "id": "inactive",
       "title": "Three years pass with no activity; the shop erases",
-      "narrate": "The shop decides the purpose is served because she has been inactive. The receipt carries the code.",
-      "notice": "The inactivity code comes from the Third Schedule list. The shop acts on its own initiative: no directive.",
+      "narrate": "Three years pass with no activity. The shop erases her data. Is the consent ended?",
+      "notice": "No. The shop decides the purpose is served because she has been inactive, and acts on its own. The receipt carries the inactivity code from the Third Schedule list. The GST invoice is kept under a hold.",
       "do": [
         {
           "act": "http",

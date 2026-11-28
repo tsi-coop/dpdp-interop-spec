@@ -17,6 +17,10 @@ A case is a JSON object with a "kind":
   resolution    CON-005 / CON-002: {"op": "route"|"verify_keys", "registry": [...entries...], "cm_id": "...",
                 "outcome": {"resolved_to": id} | {"keys_from": "cm"|"registry"} | {"error": "ERR_CM_NOT_REGISTERED"}}
                 The case states what an implementation did; the check compares it with the reference algorithm below.
+  key_rotation  SIG-005: {"replacement_in_use_at": "...Z", "old_key_unpublished_at": "...Z" | null (still published)}
+                The case states when a publisher stopped publishing a retiring key; the rule is at least 24 hours after its replacement is in use.
+  jti_replay    SIG-004: {"seen": [{"iss", "jti"}], "token": {"iss", "jti"}, "outcome": "ACCEPTED"|"ERR_REPLAY_DETECTED"}
+                A jti already seen for that iss is refused; the same jti from another issuer is not a replay.
 Each result names the requirement it exercises. Used by conformance/run.py; also importable.
 """
 import hashlib
@@ -154,6 +158,14 @@ def verify_peer(case):
     elif k == "share_message":
         want = reference_share_message(case)
         add("SHR-002", case["outcome"] == want, f"the receiver gave {case['outcome']}, the rule gives {want}")
+    elif k == "key_rotation":
+        from datetime import datetime
+        t = lambda v: datetime.fromisoformat(v.replace("Z", "+00:00")).timestamp()
+        un = case.get("old_key_unpublished_at")
+        add("SIG-005", un is None or t(un) - t(case["replacement_in_use_at"]) >= 24 * 3600, "a retiring key stays published for at least 24 hours after its replacement is in use")
+    elif k == "jti_replay":
+        tok = case["token"]; want = "ERR_REPLAY_DETECTED" if any(s["iss"] == tok["iss"] and s["jti"] == tok["jti"] for s in case["seen"]) else "ACCEPTED"
+        add("SIG-004", case["outcome"] == want, f"the verifier gave {case['outcome']}, the rule gives {want}")
     elif k == "resolution":
         want = reference_resolution(case["registry"], case["cm_id"], case["op"])
         add("CON-005" if case["op"] == "route" else "CON-002", case["outcome"] == want, f"{case['op']} {case['cm_id']}: implementation gave {case['outcome']}, the rule gives {want}")

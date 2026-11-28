@@ -27,8 +27,8 @@
     {
       "id": "history",
       "title": "Asha has one consent that ended and one that is live",
-      "narrate": "She consents, withdraws, and consents again. She also declines once.",
-      "notice": "Her history is three records: a withdrawn consent, a live one, and a signed denial.",
+      "narrate": "Asha consents, withdraws, and consents again. She also declines once. What does her history hold?",
+      "notice": "Three records: a withdrawn consent, a live one, and a signed denial.",
       "do": [
         {
           "act": "checkin",
@@ -78,8 +78,8 @@
     {
       "id": "export",
       "title": "She asks for access",
-      "narrate": "Her Consent Manager returns every artefact with its events and receipts, her signed denials, and her rights records, with the key sets needed to verify them.",
-      "notice": "This is the machine-readable copy of what the Consent Manager holds. It verifies offline.",
+      "narrate": "Asha asks for her record. What does the Consent Manager give her?",
+      "notice": "Every consent with its events and receipts, her signed denials and her rights records, with the key sets needed to verify them. It is the machine-readable copy of what the Consent Manager holds, and it verifies offline. Her data itself stays with the fiduciary.",
       "do": [
         {
           "act": "http",
@@ -128,6 +128,5 @@
         }
       ]
     }
-  ],
-  "industry": "Rights"
+  ]
 }

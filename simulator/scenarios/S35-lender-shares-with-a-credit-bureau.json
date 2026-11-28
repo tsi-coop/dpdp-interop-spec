@@ -29,8 +29,8 @@
     {
       "id": "consent",
       "title": "The bureau asks Vikram to let the lender send his repayment data",
-      "narrate": "The bureau (the transferee) asks for consent to receive data from the lender (the source). Vikram approves at the Consent Manager.",
-      "notice": "One PCA names both parties. It reaches the transferee through its Consent Manager and the source through its own, so the source learns of it without a request of its own.",
+      "narrate": "A credit bureau asks Vikram to let the lender send it his repayment data. The bureau asks for two purposes and he grants one.",
+      "notice": "One PCA names both parties. It reaches the bureau through its Consent Manager and the lender through its own.",
       "do": [
         {
           "act": "set",
@@ -103,8 +103,8 @@
     {
       "id": "send",
       "title": "The lender sends the data directly",
-      "narrate": "The lender sends the data to The bureau and tells the Consent Manager only that it did, in a signed notice with no content.",
-      "notice": "The Consent Managers carry the consent and the notice. The data goes source to transferee.",
+      "narrate": "The lender sends the repayment data straight to the bureau. What do the Consent Managers see?",
+      "notice": "Only a signed notice with no content. They carry the consent and the notice. The data goes from lender to bureau.",
       "do": [
         {
           "act": "http",
@@ -159,8 +159,8 @@
     {
       "id": "stranger",
       "title": "A stranger tries to send data",
-      "narrate": "A message arrives at the transferee from a party the artefact does not name.",
-      "notice": "The transferee accepts data only from the source named in a live artefact.",
+      "narrate": "A message arrives at the bureau from a party the consent does not name. Is it accepted?",
+      "notice": "No. The bureau accepts data only from the source named in a live consent record.",
       "do": [
         {
           "act": "http",

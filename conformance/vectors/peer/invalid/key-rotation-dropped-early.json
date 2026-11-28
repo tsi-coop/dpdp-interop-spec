@@ -1,0 +1,9 @@
+{
+ "kind": "key_rotation",
+ "replacement_in_use_at": "2026-11-21T10:00:00Z",
+ "old_key_unpublished_at": "2026-11-21T12:00:00Z",
+ "_description": "The retiring key was unpublished two hours after its replacement went into use: tokens signed just before the switch no longer verify.",
+ "expect_fail": [
+  "SIG-005"
+ ]
+}

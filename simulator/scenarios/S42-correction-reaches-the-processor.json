@@ -27,7 +27,7 @@
     {
       "id": "consent",
       "title": "Asha has a consent and her data is at the processors",
-      "narrate": "A normal consent. The hotel stores her contact data at the CRM and SMS processors under her opaque token.",
+      "narrate": "Asha has a consent. The hotel stores her contact data at the CRM and SMS processors under her opaque token.",
       "notice": "The processors know a token, not a name.",
       "do": [
         {
@@ -43,8 +43,8 @@
     {
       "id": "correct",
       "title": "She corrects her email address at the hotel's portal",
-      "narrate": "The new address is personal data, so it goes only to the hotel. The hotel sends it to the CRM and receives a signed acknowledgement.",
-      "notice": "A CORRECTION rights record is signed. It names a category (EMAIL), never a value.",
+      "narrate": "Asha corrects her email address at the hotel's portal. Where does the new address go?",
+      "notice": "Only to the hotel, because it is personal data. The hotel sends it to the CRM and gets a signed confirmation. A CORRECTION record is signed. It names a category (EMAIL), never a value.",
       "do": [
         {
           "act": "http",
@@ -122,8 +122,8 @@
     {
       "id": "verify",
       "title": "The record verifies offline",
-      "narrate": "The correction is in her audit bundle as a signed record, with no value in it.",
-      "notice": "The verifier checks each rights record carries only codes, ids and times.",
+      "narrate": "Can anyone check the correction, without seeing the new address?",
+      "notice": "Yes. The correction is in her audit bundle as a signed record with no value in it. The verifier checks that each rights record carries only codes, ids and times.",
       "do": [
         {
           "act": "bundle",
@@ -147,6 +147,5 @@
         }
       ]
     }
-  ],
-  "industry": "Rights"
+  ]
 }

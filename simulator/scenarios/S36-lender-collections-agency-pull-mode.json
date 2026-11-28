@@ -28,8 +28,8 @@
     {
       "id": "silent",
       "title": "Vikram withdraws; the agency does not poll",
-      "narrate": "The lender queues the directive for the agency and waits.",
-      "notice": "The receipt cannot say COMPLETED_FULL while an item is unacknowledged.",
+      "narrate": "Vikram withdraws. The collections agency has no endpoint and never collects its instruction. Can the receipt say the job is done?",
+      "notice": "No. The lender queues the instruction and waits. The receipt cannot say COMPLETED_FULL while an item is unconfirmed.",
       "do": [
         {
           "act": "checkin",
@@ -76,8 +76,8 @@
     {
       "id": "late",
       "title": "The agency polls, deletes and acknowledges; a chained receipt follows",
-      "narrate": "The agency reads its queue, deletes, and posts a signed acknowledgement. The lender retries.",
-      "notice": "The queue item holds only the opaque token.",
+      "narrate": "The agency finally collects its instruction, deletes the data and confirms. What follows?",
+      "notice": "A second receipt, chained from the first. The queued item holds only the opaque token.",
       "do": [
         {
           "act": "http",

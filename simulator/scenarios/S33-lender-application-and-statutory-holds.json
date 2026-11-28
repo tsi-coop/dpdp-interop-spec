@@ -28,8 +28,8 @@
     {
       "id": "deny",
       "title": "Asha declines KYC",
-      "narrate": "KYC is required for the loan. Asha declines it.",
-      "notice": "No artefact exists. The lender holds a signed denial; so does the Consent Manager.",
+      "narrate": "Asha declines the KYC purpose, which the lender requires. Is there a consent record?",
+      "notice": "No. There is no consent record, only a signed denial. The lender holds it, and so does the Consent Manager.",
       "do": [
         {
           "act": "checkin",
@@ -63,8 +63,8 @@
     {
       "id": "consent",
       "title": "Vikram consents to origination and refuses partner offers",
-      "narrate": "The loan is processed on his consent for origination alone.",
-      "notice": "Partner offers are optional. Refusing them does not affect the loan.",
+      "narrate": "Vikram agrees to the loan itself and says no to partner offers. Does that hurt the loan?",
+      "notice": "No. The loan goes ahead on his consent for origination alone. Partner offers are optional.",
       "do": [
         {
           "act": "checkin",
@@ -111,8 +111,8 @@
     {
       "id": "withdraw",
       "title": "Vikram withdraws",
-      "narrate": "The lender stops, erases contact data, and keeps what it must.",
-      "notice": "Two holds, each with its own basis code, are reported in the receipt. The basis codes come from the register of illustrative codes and are marked for legal review.",
+      "narrate": "Vikram withdraws. The lender must keep some records. Does the receipt say which, and why?",
+      "notice": "Yes. The lender stops, erases contact data and keeps what it must. The receipt reports two holds, each with its own basis code. The codes are illustrative and are marked for legal review.",
       "do": [
         {
           "act": "http",

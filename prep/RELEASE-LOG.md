@@ -1,6 +1,6 @@
 # Gaps fixed (release log)
 
-> **What this is.** The record of gaps that were closed, with the evidence. The open items are in [`GAPS.md`](GAPS.md). A gap is closed when its schema, requirement ids, valid and invalid conformance vectors and a demo or simulator run exist (the working rule in `GAPS.md`). Where a row closed with a part left over, the evidence is here and the leftover is a line in `GAPS.md`.
+> **What this is.** The record of gaps that were closed, with the evidence. The open items are in [`RELEASE-PLAN.md`](RELEASE-PLAN.md). A gap is closed when its schema, requirement ids, valid and invalid conformance vectors and a demo or simulator run exist (the working rule in `RELEASE-PLAN.md`). Where a row closed with a part left over, the evidence is here and the leftover is a line in `RELEASE-PLAN.md`.
 >
 > Written 27 November 2026 from the register as it stood on 26 November 2026. **Reference keys.** **WP** = `docs/WHITEPAPER.md`, **SD** = `docs/SYSTEM-DESIGN.md`, **SV** = `docs/SIMULATOR-VERIFIER-SPEC.md`. Verified 27 November 2026: `conformance/run.py` (Core and all five packs pass), `tools/validate.py` and `simulator/run.py --all` pass; the simulator ran all 43 scenarios to PASS.
 
@@ -58,14 +58,14 @@ From [`docs/CORE-EXTENSION-SPLIT.md`](../docs/CORE-EXTENSION-SPLIT.md).
 | # | Finding | What closed it |
 |---|---|---|
 | R4 | No core and extension split: 14 protocol gaps at similar priority is too large for v0.1 | Core and five packs, decided and implemented: [`docs/CORE-EXTENSION-SPLIT.md`](../docs/CORE-EXTENSION-SPLIT.md), spec 10 to 14, schemas, verifier checks, vectors, demo and simulator scenarios. Extension mechanism EX1 to EX5 above |
-| R3 | The Act text was never verified (official copies returned HTTP 403) | The Gazette text of the Act (11 Aug 2023) is in `docs/sources/DPDP_Act_2023_English.pdf`. Checked 27 Nov 2026: every point the repo takes from the Act was confirmed or corrected. Nine findings (AC1 to AC9) are open in `GAPS.md` section 2A. The legal readings themselves stay **[LEGAL-REVIEW]** |
+| R3 | The Act text was never verified (official copies returned HTTP 403) | The Gazette text of the Act (11 Aug 2023) is in `docs/sources/DPDP_Act_2023_English.pdf`. Checked 27 Nov 2026: every point the repo takes from the Act was confirmed or corrected. Nine findings (AC1 to AC9) are open in `RELEASE-PLAN.md` section 2A. The legal readings themselves stay **[LEGAL-REVIEW]** |
 | R5 | Security and threat model too thin | [`docs/THREAT-MODEL.md`](../docs/THREAT-MODEL.md); spec 07 rewritten (trust model, SEC-001 to SEC-006, what the protocol does not do); TM1 to TM6 above |
 
 ## Specification and repository
 
 | # | What | What closed it |
 |---|---|---|
-| B1 (data leg) | The specification defines the data leg as numbered requirements (WP 2, SD 4.5) | DL-001 to DL-008 in the spec (DL-008 in `lawful-basis/1`). The role (ROL) and registry (REG) families are not in the spec and stay open in `GAPS.md` |
+| B1 (data leg) | The specification defines the data leg as numbered requirements (WP 2, SD 4.5) | DL-001 to DL-008 in the spec (DL-008 in `lawful-basis/1`). The role (ROL) and registry (REG) families are not in the spec and stay open in `RELEASE-PLAN.md` |
 | B4 | Request, acknowledge, callback pattern with no callback URLs in payloads (WP 5.1, SD 6.7) | Resolved 26 Nov 2026 by documenting both bindings: the REST binding keeps `callback_url`, checked against the intermediary CM's domain (FLO-003); the node binding returns the decision on the channel. SD 6.7 maps every node service to its REST operation and SD 6.3.1 states the choice |
 | B5 | Relay attestation covers the receipt return path and the consent-delivery path (DG9) | See DG9 |
 | B6 | Direct consent for a principal with no handle (DG7) | See DG7 |
@@ -99,7 +99,7 @@ From [`docs/CORE-EXTENSION-SPLIT.md`](../docs/CORE-EXTENSION-SPLIT.md).
 | E6 | Refusals, sharing records, machine-readable copy | DG4, DG10 |
 | E7, I (rights events) | Grievance, correction, nominee, renewal and access flows | DG2 to DG6 |
 | I | Notice distribution so CM-A can verify `notice_sha256` | DG18 |
-| I | UPDATED, EXPIRED and supersession flows have no demo steps or vectors | DG2: vectors and demo for expiry and renewal. Key-rotation overlap and `jti` replay vectors remain open in `GAPS.md` |
+| I | UPDATED, EXPIRED and supersession flows have no demo steps or vectors | DG2: vectors and demo for expiry and renewal. Key-rotation overlap and `jti` replay vectors remain open in `RELEASE-PLAN.md` |
 | I | SEC-001 mTLS entity binding | SEC-006 (TM1). The live transport scenario remains open |
 
 ## Reconciliation record (26 November 2026)
@@ -142,5 +142,5 @@ The Act's text was read against every statutory point the repo takes from it. Co
 |---|---|---|
 | AC2 | s.12(3) | RGT-006 reworded: the fiduciary erases unless retention is necessary for the specified purpose or for compliance with law. The receipt gains `retained_for_purpose` (data category and the purpose that needs it) and the status `PARTIAL_PURPOSE_RETAINED`, allowed only on a `PRINCIPAL_ERASURE_REQUEST` receipt and not with a legal hold or on a completed-in-full receipt (schema rules). The verifier checks that each retained purpose is granted in the artefact, lists that category, and that the consent is still live (RGT-006). One valid and two invalid vectors, one valid and four invalid schema examples. Not in the demo (DG17 leftover) |
 | AC3 | s.11(1)(b) | `access-listing.schema.json` now lists the other Data Fiduciaries as well as the processors, each with its purposes and the categories of data. RGT-005 states the s.11(2) exception and that the summary of data in s.11(1)(a) is the fiduciary's own response. The demo fiduciary serves a signed listing built from what it actually sent (processors for an ordinary consent, the transferee for a shared one); demo step 17 verifies both. Valid example, five invalid examples. This also closes the DG4 leftover |
-| AC1 | s.6(6) | Option B (author's decision, 27 Nov 2026): WFD-001 and ERQ-001 now say "without delay, within a reasonable time (Act s.6(6))" instead of "at once", in spec 06, the system design and the whitepaper. WFD-001 still forbids waiting for CM-A: the verifier checks `processing_stopped_at` is no later than `directive_received_at` (it used to compare with the request time). Vectors: `wfd-stopped-shortly-after-request` (valid) and `wfd-processing-stopped-after-directive` (invalid), replacing `wfd-processing-stopped-after-request`. Reopen as RV1 in `GAPS.md` if a reviewer prefers the stricter rule |
+| AC1 | s.6(6) | Option B (author's decision, 27 Nov 2026): WFD-001 and ERQ-001 now say "without delay, within a reasonable time (Act s.6(6))" instead of "at once", in spec 06, the system design and the whitepaper. WFD-001 still forbids waiting for CM-A: the verifier checks `processing_stopped_at` is no later than `directive_received_at` (it used to compare with the request time). Vectors: `wfd-stopped-shortly-after-request` (valid) and `wfd-processing-stopped-after-directive` (invalid), replacing `wfd-processing-stopped-after-request`. Reopen as RV1 in `RELEASE-PLAN.md` if a reviewer prefers the stricter rule |
 

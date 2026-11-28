@@ -1,6 +1,6 @@
 # Evaluator guide: run and verify Rohan's consent across four DX Nodes
 
-This guide is for someone who wants to run the demo on their own machine and check the evidence themselves. You do not need to trust the video or our summary. You will start four real nodes, watch one consent travel through them, and then verify the signed records with the specification's own offline verifier, which contacts no node.
+This guide is for someone who wants to run the demo on their own machine and check the evidence themselves. You do not need to trust a recording or our summary. You will start four real nodes, watch one consent travel through them, and then verify the signed records with the specification's own offline verifier, which contacts no node.
 
 Time: about 10 minutes to set up (longer if you build the node image), about 2 minutes to run.
 
@@ -219,16 +219,7 @@ These do not change the result above, but you should know them.
 - **One happy path.** The demo runs one consent, one withdrawal and one receipt. It does not exercise failures, extension packs or a second Consent Manager per principal. The specification's simulator and conformance vectors cover those.
 - **Findings for the node team** are listed in the README (F1 to F6).
 
-## 11. Optional: record the video
-
-```bash
-cd video && npm i playwright           # once
-CHROME_PATH=/path/to/chrome node record.js   # after: python3 server.py &
-```
-
-Needs Google Chrome. The recording takes about 5 minutes and writes `dpdp-four-node-demo.webm`.
-
-## 12. Files
+## 11. Files
 
 | Path | What it is |
 |---|---|
@@ -241,4 +232,3 @@ Needs Google Chrome. The recording takes about 5 minutes and writes `dpdp-four-n
 | `lib/config.py`, `demo.env.example` | Where the repositories and image are |
 | `stack/docker-compose.yml` | The four nodes and their databases |
 | `state/` | Everything a run creates: keys, registry, logs, `bundle.json` (deleted by `clean`) |
-| `video/` | The recording tooling |

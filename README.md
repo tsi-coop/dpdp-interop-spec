@@ -6,7 +6,7 @@
 
 > **Implementation status.** A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the multi-party demo (three Consent Managers, two fiduciaries and two processors) runs over plaintext HTTP on localhost, without TLS or mTLS. The specification is a **Core** that every participant implements, plus five **optional extension packs** to add later; the verifier reports each separately.
 >
-> The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope. See [`AA-lessons.md`](AA-lessons.md) for what we took from the Account Aggregator rollout and what the demo proves.
+> The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope.
 
 **New here?** Read the one-page [The Core in brief](docs/WHITEPAPER.md#the-core-in-brief) in the whitepaper: what a Consent Manager and a fiduciary each do in the Core.
 
@@ -40,7 +40,7 @@ Run `python3 conformance/run.py` for the verifier test vectors, `python3 conform
 ```text
 dpdp-interop-spec/
 ├── docs/                       # Whitepaper, system design, threat model, Core and extension split, Simulator & Verifier spec, figures; build_pdfs.py
-├── prep/                       # GAPS.md (what is still open), GAPS-FIXED.md (what was closed, with evidence), SCOPE-DECISIONS.md (decisions waiting)
+├── prep/                       # RELEASE-PLAN.md (decisions, open gaps, next steps), RELEASE-LOG.md (what was closed, with evidence), background notes, archive/
 ├── spec/                       # Core (00-front … 09-references) and extension packs (10 … 14), requirements.json (with each requirement's tier), TRACEABILITY.md
 ├── schemas/                    # JSON Schemas (draft 2020-12): the signed records, message bodies, data-ref, rights record, notice, audit bundle, principal export, key set
 ├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)

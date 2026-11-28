@@ -30,18 +30,6 @@ python3 preflight.py            # checks the machine and prints the settings in 
 
 Each stage also runs alone (`python3 provision.py registry`, `python3 flow.py withdraw`, and so on). The four applications' party views are at http://localhost:8201 to 8204 `/state`.
 
-## The video
-
-The recording (`dpdp-four-node-demo.webm`, about 5 minutes, 47 MB) is not stored in the repository. To make it, which shows the whole run live including provisioning:
-
-```bash
-cd video && npm i playwright            # once; needs Google Chrome (set CHROME_PATH if it is not at /usr/bin/google-chrome)
-python3 server.py &                     # serves the stage page and runs the demo commands
-node record.js                          # about 6 minutes; ends by copying the WebM to ../
-```
-
-The file is WebM (VP9), as in the node team's walkthrough. To make an MP4, install ffmpeg (`sudo apt install ffmpeg`) and run `ffmpeg -i dpdp-four-node-demo.webm -c:v libx264 -pix_fmt yuv420p dpdp-four-node-demo.mp4`.
-
 ## Findings from building this (for the node team and the spec author)
 
 - **F1. A sync profile service cannot be answered.** A profile contract is read-only, and a sync contract needs `metadata.sync_responder_url`. There is no way to set it on a profile contract, so every service in this profile is async. The whitepaper's sync-lane table (consent request and withdrawal directive on the sync lane) cannot be run on this node yet.

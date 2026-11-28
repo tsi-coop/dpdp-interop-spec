@@ -35,3 +35,4 @@ The first version. It is a **draft for review**. No implementation is claimed to
 - The sync lane is not available on DX Node profile services yet; the reference runs them async.
 - Statutory points are the authors' reading and are marked **[LEGAL-REVIEW]**.
 - The reference implementation is tested on Ubuntu 24.04 only; other systems are untested.
+- On the real nodes, the Consent Manager payload guard against personal data is not enforced by the node (only by the demo applications), and a lawful-basis message is refused as `ERR_BASIS_MISSING`, because the node does not implement `lawful-basis/1`.

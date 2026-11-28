@@ -130,7 +130,7 @@ def data():
     say("The processor authors the data contract; the fiduciary accepts it")
     dp, df = NODES["dp"], NODES["df"]
     schema = {"type": "object", "additionalProperties": False, "required": ["dpdp_ref", "payload"], "properties": {
-        "dpdp_ref": {"type": "object"}, "payload": {"type": "object", "additionalProperties": False, "required": ["guest_name", "email", "phone"],
+        "dpdp_ref": {"type": "object", "properties": {"purpose_code": {"type": "string", "enum": ["HOSPITALITY_CHECKIN_KYC", "LOYALTY_MARKETING"]}}}, "payload": {"type": "object", "additionalProperties": False, "required": ["guest_name", "email", "phone"],
                      "properties": {"guest_name": {"type": "string"}, "email": {"type": "string"}, "phone": {"type": "string"}}}}}
     r = dp.must("contracts", "create_contract", name="hotel-guest-data", description="Guest contact data the CRM may hold, for hotel check-in",
                 interaction_type="async", schema_definition=schema, pii_fields=["email", "phone"], retention_policy_days=30,

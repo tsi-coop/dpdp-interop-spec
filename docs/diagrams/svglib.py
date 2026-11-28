@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Tiny SVG helpers in the style of the TSI TechAdvisory post figures
 (light card, coloured pills, dashed lifelines)."""
 import html, math

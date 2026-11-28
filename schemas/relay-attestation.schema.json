@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/relay-attestation.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/relay-attestation.schema.json",
   "title": "CM-B relay attestation or failure statement (spec 6.5), typ dpdp-relay+jwt",
   "type": "object",
   "additionalProperties": false,

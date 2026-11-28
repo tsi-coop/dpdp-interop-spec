@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/consent-request.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/consent-request.schema.json",
   "title": "Consent request forwarded CM-B -> CM-A (spec 5.1). The fiduciary declares purposes, data categories and retention; CM-A copies them verbatim into the PCA.",
   "type": "object",
   "additionalProperties": false,

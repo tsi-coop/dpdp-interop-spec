@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/event-delivery.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/event-delivery.schema.json",
   "title": "Lifecycle event delivery CM-A -> CM-B -> fiduciary (spec 4.4, EXP-001): a signed consent event with no new PCA, today an EXPIRED event",
   "type": "object",
   "additionalProperties": false,

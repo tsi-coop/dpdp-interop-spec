@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Check this machine can run the demo. Prints one line per check and exits non-zero if any required check fails."""
 import shutil, socket, subprocess, sys, pathlib
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "lib")); import config

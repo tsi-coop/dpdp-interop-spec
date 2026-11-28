@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/registry-snapshot.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/registry-snapshot.schema.json",
   "title": "Signed registry snapshot payload (spec 3.2), typ dpdp-registry+jwt",
   "type": "object",
   "additionalProperties": false,

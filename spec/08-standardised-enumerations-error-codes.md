@@ -11,11 +11,10 @@ Conforming implementations SHOULD use the following standard enumerations:
 * **Lawful-Basis Codes (extension pack lawful-basis/1; **[LEGAL-REVIEW]**).** One code for each of the legitimate uses in section 7(a) to (i) of the Act, in order: `VOLUNTARY_PROVISION`, `STATE_BENEFIT`, `STATE_FUNCTION`, `LEGAL_OBLIGATION`, `JUDICIAL_ORDER`, `MEDICAL_EMERGENCY`, `PUBLIC_HEALTH`, `DISASTER_RESPONSE`, `EMPLOYMENT`. One code, prefixed `EXEMPT_`, for each ground in section 17(1)(a) to (f), in order: `EXEMPT_LEGAL_CLAIM`, `EXEMPT_COURT_OR_REGULATOR`, `EXEMPT_OFFENCE_PREVENTION`, `EXEMPT_OFFSHORE_CONTRACT`, `EXEMPT_COURT_APPROVED_SCHEME`, `EXEMPT_DEFAULTER_ASSETS`. **Subject reference schemes:** `CM_TOKEN` (Core), `FID_ID` (lawful-basis/1)
 * **Inactivity Codes (lifecycle/1; illustrative, from the Third Schedule of the Rules, three years from the principal's last approach):** `THIRD_SCHEDULE_ECOMMERCE`, `THIRD_SCHEDULE_GAMING`, `THIRD_SCHEDULE_SOCIAL_MEDIA`
 * **Directory Statuses:** `ACTIVE`, `RETIRING`, `SUSPENDED`, `REVOKED`; **Registry Statuses** add `RETIRED` (CON-005)
-* **[ENU-001]** **Common Statutory Legal Hold Codes (Informative, illustrative, all [LEGAL-REVIEW]; `IN_SARFAIS_HOSPITALITY_REG` has no known basis and MUST be verified or removed):**
+* **[ENU-001]** **Common Statutory Legal Hold Codes (Informative, illustrative, all [LEGAL-REVIEW]):**
   * `IN_CGST_ACT_2017_SEC_36` (GST tax invoices and accounting records)
   * `IN_IT_ACT_1961_SEC_44AA` (Income tax books of account)
   * `IN_PMLA_2002_SEC_12` (Anti-money laundering / KYC retention)
-  * `IN_SARFAIS_HOSPITALITY_REG` (Statutory hotel guest registration rules)
   * `MIN_RETENTION_LOGS` (Mandatory minimum retention of personal data, traffic data and logs, Rules 6(1)(e) and 8(3); see RET-001)
 * **Standard Error Codes:** `ERR_CM_NOT_REGISTERED`, `ERR_INVALID_JWS_SIGNATURE`, `ERR_NOTICE_HASH_MISMATCH`, `ERR_ARTEFACT_EXPIRED`, `ERR_REPLAY_DETECTED`, `ERR_INVALID_HANDLE_FORMAT`, `ERR_EVENT_CHAIN_BROKEN`, `ERR_PROCESSOR_UNREACHABLE`, `ERR_PII_IN_PAYLOAD`, `ERR_BASIS_MISSING` (a data-leg message has no basis reference, or a purpose outside the receiver's data contract, DL-003), `ERR_EXTENSION_UNSUPPORTED` (a message names an extension pack the receiver does not support; HTTP 501, EXT-002), `ERR_INVALID_REQUEST` (any other malformed or schema-invalid request)
 

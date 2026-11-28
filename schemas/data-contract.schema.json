@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/data-contract.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/data-contract.schema.json",
   "title": "Data contract between a fiduciary and a receiving processor or fiduciary (spec 3.6, DL-002)",
   "description": "Authored by the receiving party. It names the purposes the receiver serves and how each field is handled, so the receiver can refuse a message outside them (DL-003).",
   "type": "object",

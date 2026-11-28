@@ -44,12 +44,12 @@ See the Status & Scope Note in the [README](README.md). We would much rather be 
 
 ## Reporting something sensitive
 
-If you find a security flaw in the protocol design, or something you believe is a legal problem that should not be discussed in public first, open an issue that says only that you have a sensitive report and how to reach you, with no details in it. We will move to a private channel. (Add a contact address here before publishing: **TODO maintainer**.)
+If you find a security flaw in the protocol design, or something you believe is a legal problem that should not be discussed in public first, email **admin@tsicoop.org**, or open an issue that says only that you have a sensitive report and how to reach you, with no details in it. We will move to a private channel. Please do not put details, or any real personal data, in a public issue.
 
 ## Licences
 
-By contributing you agree that specification text is licensed under CC-BY-4.0 and code, schemas and examples under Apache-2.0, as stated in `spec/00-front.md`. The full texts are in `LICENSE` (Apache-2.0) and `LICENSE-SPEC` (CC-BY-4.0).
+Sign off every commit (`git commit -s`), which adds a `Signed-off-by` line. That certifies the [Developer Certificate of Origin](https://developercertificate.org/): you wrote the change or have the right to submit it under the licence below. By contributing you agree that specification text is licensed under CC-BY-4.0 and code, schemas and examples under Apache-2.0, as stated in `spec/00-front.md`. The full texts are in `LICENSE` (Apache-2.0) and `LICENSE-SPEC` (CC-BY-4.0).
 
 ## Conduct
 
-Be courteous and assume good faith. Disagree with the idea, not the person. A `CODE_OF_CONDUCT.md` is still to be added.
+Be courteous and assume good faith. Disagree with the idea, not the person. The full text is in [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md).

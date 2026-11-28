@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/audit-bundle.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/audit-bundle.schema.json",
   "title": "Audit bundle: one artefact's record, verifiable offline (spec 3.5, CON-001)",
   "description": "Exported by a Consent Manager on the principal's request. Verifies with no call to any party: the key sets of every issuer whose artefact appears are embedded. conformance/verify.py reads exactly this shape.",
   "type": "object",

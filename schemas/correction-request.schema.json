@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/correction-request.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/correction-request.schema.json",
   "title": "Correction directive, fiduciary to processor, on the data leg (extension pack rights-grievance/1, RGT-004). Never crosses a Consent Manager: the new values are personal data.",
   "type": "object",
   "additionalProperties": false,

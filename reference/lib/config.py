@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Where the two repositories this demo needs live, and which node image to run.
 
 Settings come from, in this order: environment variables, then the file demo.env next to this folder (copy demo.env.example),

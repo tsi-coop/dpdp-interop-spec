@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/correction-ack.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/correction-ack.schema.json",
   "title": "Processor acknowledgement of a correction (RGT-004), typ dpdp-correction-ack+jwt",
   "type": "object",
   "additionalProperties": false,

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/error.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/error.schema.json",
   "title": "Protocol error response (spec 8). Closed code set.",
   "type": "object",
   "additionalProperties": false,

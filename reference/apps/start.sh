@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # Start the four applications (one per node). Logs go to state/logs. Stop with apps/stop.sh.
 cd "$(dirname "$0")/.."; mkdir -p state/logs
 for r in cma cmb df dp; do

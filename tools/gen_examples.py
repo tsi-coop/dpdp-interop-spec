@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Generate the example payloads with REAL Ed25519 JWS signatures.
 
 The key below is a public, deterministic DEMO key. Never use it for anything real.
@@ -380,4 +381,11 @@ w(os.path.join(EX, "invalid", "erasure-receipt__unknown-role.json"), dict(receip
 w(os.path.join(EX, "artefact-delivery__source.json"), {"share_source_fiduciary_id": SRC_F["fiduciary_id"], "pca_jws": pca_jws, "event_jws": ev1_jws})
 w(os.path.join(EX, "invalid", "artefact-delivery__source-delivery-with-request-id.json"), dict(json.load(open(os.path.join(EX, "artefact-delivery__source.json"))), request_id=REQ))
 w(os.path.join(EX, "invalid", "consent-request__share-without-name.json"), dict(json.load(open(os.path.join(EX, "consent-request__share.json"))), share={"source_fiduciary_id": SRC_F["fiduciary_id"]}))
+# message envelope (system design 6.3): the wrapper around every service body in the node binding
+envelope = {"dpdp": "1.0", "service": "relay.consent.decision", "message_id": "3f1c2a54-8d3e-4b7a-9c21-5e6f7a8b9c01", "correlation_id": "c0a8e7d2-1b44-4f6a-8a2e-9d3b5c7e1f02", "sent_at": "2026-11-21T10:02:00Z",
+            "artefacts": [ev1_jws], "body": {"request_id": "req_1129a8f0-7c3e-4b11-9012-4e8a1b2c3d4e", "denied": False, "chain_head": {"seq": 1, "hash": "0" * 64}}}
+w(os.path.join(EX, "message-envelope.json"), envelope)
+w(os.path.join(EX, "invalid", "message-envelope__no-body.json"), {k: v for k, v in envelope.items() if k != "body"})
+w(os.path.join(EX, "invalid", "message-envelope__artefact-not-jws.json"), dict(envelope, artefacts=["not-a-jws"]))
+w(os.path.join(EX, "invalid", "message-envelope__extra-member.json"), dict(envelope, extra="x"))
 print("examples written")

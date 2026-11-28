@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/artefact-delivery.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/artefact-delivery.schema.json",
   "title": "Decision delivery CM-A -> CM-B callback (spec 5.2): a granted PCA with its event, or a signed denial notice",
   "oneOf": [
     {

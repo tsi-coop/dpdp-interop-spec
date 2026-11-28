@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Build docs/WHITEPAPER.pdf and docs/SYSTEM-DESIGN.pdf from the markdown.
 
 Needs: python3, `pip install markdown-it-py`, and Google Chrome or Chromium on PATH.

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/migration-transfer.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/migration-transfer.schema.json",
   "title": "One chunk of a bundle hand-over to a successor CM (extension pack lifecycle/1, LCY-009)",
   "type": "object",
   "additionalProperties": false,

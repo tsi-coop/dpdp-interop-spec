@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/processor-erasure-pending.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/processor-erasure-pending.schema.json",
   "title": "Pull queue response, GET <fiduciary_base>/processor/erasure/pending (spec 6.3, FAN-006)",
   "type": "object",
   "additionalProperties": false,

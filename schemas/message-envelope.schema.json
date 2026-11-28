@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/message-envelope.schema.json",
+  "title": "Protocol message envelope (system design 6.3), node binding: every message on either lane, around the service-specific body",
+  "description": "A node validates the whole message against the service's request schema, not only the body. A profile's request schema for a service therefore describes this envelope and constrains `body` (and `artefacts`) for that service.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "dpdp",
+    "service",
+    "message_id",
+    "correlation_id",
+    "sent_at",
+    "artefacts",
+    "body"
+  ],
+  "properties": {
+    "dpdp": {
+      "description": "Protocol version.",
+      "const": "1.0"
+    },
+    "service": {
+      "description": "The profile service this message belongs to, for example relay.consent.decision.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(\\.[a-z0-9]+)+$",
+      "maxLength": 96
+    },
+    "message_id": {
+      "description": "Unique per message. A sender that retries uses the same id, so a receiver can drop a repeat; the business identifiers in the body make a handler idempotent even when it does not (UT-REL-12).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "correlation_id": {
+      "description": "Ties the messages of one exchange together (request, decision, delivery).",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "sent_at": {
+      "$ref": "common.schema.json#/$defs/timestamp"
+    },
+    "artefacts": {
+      "description": "Signed artefacts the message carries, as compact JWS. The transport signature proves who sent the message; each JWS proves who issued the artefact.",
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/jwsCompact"
+      }
+    },
+    "body": {
+      "description": "Service-specific fields, closed by the service's own schema. Plain fields only; signed material travels in `artefacts`.",
+      "type": "object"
+    }
+  }
+}

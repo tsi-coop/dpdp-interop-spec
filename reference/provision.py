@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Provision the four nodes, one stage at a time, so each stage can be shown on its own.
    stage  up        start the four nodes and their databases
           setup     give each node its role and administrator (fixed at set-up)

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Run the verifier over conformance/vectors: valid vectors must pass; each invalid vector
 must fail with at least its expected requirement IDs. vectors/peer holds peer-level cases (peer.py).
 Prints a result by tier: Core, and each extension pack once packs exist (spec/requirements.json `tier`)."""

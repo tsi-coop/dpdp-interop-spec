@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Illustrative Data Processor stub (CRM / SMS gateway). Holds copies of data keyed by opaque subject token."""
 import time
 from datetime import datetime, timedelta, timezone

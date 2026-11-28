@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/common.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/common.schema.json",
   "title": "Common definitions",
   "description": "Shared definitions. The $id host is a placeholder until a permanent spec URL exists.",
   "$defs": {

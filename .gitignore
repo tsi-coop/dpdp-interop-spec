@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# internal working notes: delete before going live
+prep/

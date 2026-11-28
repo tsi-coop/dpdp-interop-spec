@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Shared plumbing for the ILLUSTRATIVE reference implementation (not production code).
 
 Deliberate demo shortcuts (each is a deviation from the spec, listed in simulator/parties/README.md):

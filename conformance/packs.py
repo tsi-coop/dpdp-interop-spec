@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Verifier checks for extension packs. Each runs only when the bundle holds that pack's artefacts, so a Core-only bundle is
 checked exactly as before. Called from verify.verify_bundle with a context; results name the pack's requirement ids."""
 

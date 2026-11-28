@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Illustrative Consent Manager. One binary plays CM-A (principal's CM) or CM-B (fiduciary's CM)
 per request, depending on whether the handle's domain is its own."""
 import base64, hashlib, json, threading

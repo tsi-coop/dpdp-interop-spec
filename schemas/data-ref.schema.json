@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/data-ref.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/data-ref.schema.json",
   "title": "Basis reference carried by every data-leg message (spec 3.6, DL-003)",
   "description": "The data itself is the sender's and the receiver's business, under their data contract. What the protocol fixes is this reference: why the data may move (a consent artefact), whose data it is (an opaque subject reference, never the handle), and for which purpose.",
   "type": "object",

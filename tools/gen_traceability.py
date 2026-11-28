@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Build spec/TRACEABILITY.md from spec/requirements.json + tools/traceability.json.
 Exit 1 if a requirement has no mapping or a mapping names a non-existent requirement."""
 import json, os, sys

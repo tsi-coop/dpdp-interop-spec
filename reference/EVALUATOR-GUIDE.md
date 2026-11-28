@@ -23,7 +23,8 @@ The run does this, in order:
 4. Rohan checks in. The hotel asks Kaveri, Kaveri finds Nidhi through the registry, and Rohan says yes to check-in verification and no to marketing.
 5. Nidhi signs a consent record. It returns through Kaveri, which adds its own signed relay statement. The hotel verifies it and sends the guest's data to the CRM under that consent.
 6. Rohan withdraws. The hotel stops, purges the guest's personal data, keeps the invoice under a named legal hold and tells the CRM. The CRM deletes and signs an acknowledgement. The hotel signs a receipt that returns to Nidhi through Kaveri.
-7. The signed records are verified offline, then a tamper test shows the verifier rejecting an edited consent.
+7. Five messages that were already handled are delivered a second time, and each is ignored.
+8. The signed records are verified offline, then a tamper test shows the verifier rejecting an edited consent.
 
 ## 2. What this does and does not show
 
@@ -80,7 +81,7 @@ Environment variables of the same names override the file. `python3 preflight.py
 
 ```bash
 python3 preflight.py        # checks the machine and prints the settings in use
-./run-demo.sh               # provisions four nodes, runs the journey, verifies, runs the tamper test
+./run-demo.sh               # provisions four nodes, runs the journey, checks duplicates are ignored, verifies, runs the tamper test
 ```
 
 `./run-demo.sh` runs the preflight itself and stops if something is missing. It takes about 2 minutes. It ends with:
@@ -113,6 +114,7 @@ apps/start.sh                   # starts the four applications
 python3 flow.py checkin         # Rohan gives his handle at the hotel desk
 python3 flow.py decide          # Rohan accepts check-in verification, declines marketing
 python3 flow.py withdraw        # Rohan withdraws; erasure and receipt follow
+python3 flow.py idempotent      # deliver already-handled messages again; each must be ignored
 python3 flow.py verify          # offline verification of the signed records
 python3 flow.py tamper          # edit one flag in the consent and verify again
 ```

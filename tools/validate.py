@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Validate examples against schemas; also verify demo JWS signatures and hash chain.
 
 Valid examples:   examples/<schema>[__variant].json   must PASS.

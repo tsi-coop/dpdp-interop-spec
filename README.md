@@ -1,5 +1,7 @@
 # Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification (`dpdp-interop-spec`)
 
+Repository: <https://github.com/tsi-coop/dpdp-interop-spec>
+
 > **Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.**
 
 > **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India. Corrections and different views are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -40,7 +42,6 @@ Run `python3 conformance/run.py` for the verifier test vectors, `python3 conform
 ```text
 dpdp-interop-spec/
 ├── docs/                       # Whitepaper, system design, threat model, Core and extension split, Simulator & Verifier spec, figures; build_pdfs.py
-├── prep/                       # RELEASE-PLAN.md (decisions, open gaps, next steps), RELEASE-LOG.md (what was closed, with evidence), background notes, archive/
 ├── spec/                       # Core (00-front … 09-references) and extension packs (10 … 14), requirements.json (with each requirement's tier), TRACEABILITY.md
 ├── schemas/                    # JSON Schemas (draft 2020-12): the signed records, message bodies, data-ref, rights record, notice, audit bundle, principal export, key set
 ├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)
@@ -66,7 +67,7 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 ## What Runs Today, and What Is Specified
 
-* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 32 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), the reference parties (`simulator/parties/`), the Simulator & Verifier (`simulator/`: 43 scenarios on those parties, with a guided walk and a verification screen; see `simulator/README.md`).
+* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 33 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), the reference parties (`simulator/parties/`), the Simulator & Verifier (`simulator/`: 43 scenarios on those parties, with a guided walk and a verification screen; see `simulator/README.md`).
 * **Core and extension packs:** every conforming implementation supports the Core. The packs are optional, advertised in the directory entry and versioned separately: `representation/1` (nominee, guardian), `lawful-basis/1` (processing without consent, direct consent), `lifecycle/1` (renewal, inactivity, moving to another Consent Manager), `rights-grievance/1` (rights records, correction, the principal export) and `fiduciary-sharing/1` (one consent between two fiduciaries).
 * **Two ways to implement:** build natively to the transport-agnostic wire spec and prove it against `conformance/`, or use TSI DX Node, the reference enforcement runtime, which supplies signing, replay protection, role enforcement and audit chaining out of the box. Both are equally conforming.
 * **Specified, not yet built:** the DX Node DPDP profile, and running the Simulator & Verifier against real nodes, described in [`docs/SYSTEM-DESIGN.md`](docs/SYSTEM-DESIGN.md). They are design, not omissions.
@@ -89,7 +90,13 @@ Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Every MUS
 
 ## Licensing
 
-* **Specification and documentation:** [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)
-* **OpenAPI contracts, JSON Schemas, examples and code:** [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0)
+Two licences, split by what a file is for.
+
+| Licence | Covers |
+|---|---|
+| [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | Text and figures that people read: `spec/`, `docs/` (including `docs/diagrams/*.svg`, but not `docs/sources/`, see below), `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`. |
+| [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Anything a machine reads or runs: `schemas/`, `openapi/`, `examples/`, `conformance/` (verifier and vectors), `simulator/`, `tools/`, `reference/`, `.github/`, and the diagram build scripts in `docs/diagrams/`. Code files carry an `SPDX-License-Identifier: Apache-2.0` line. |
+
+`docs/sources/` holds copies of the Act and the Rules. They are Government of India publications, not covered by either licence (see `docs/sources/README.md`). TSI DX Node, which `reference/` runs, is licensed separately in its own repository. Neither licence grants any right to the names "TSI" or "TSI DX Node".
 
 Full texts: [`LICENSE`](LICENSE) (Apache-2.0) and [`LICENSE-SPEC`](LICENSE-SPEC) (CC-BY-4.0).

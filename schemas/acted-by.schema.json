@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/acted-by.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/acted-by.schema.json",
   "title": "acted_by (extension pack representation/1, REP-001): standalone form of common#/$defs/actedBy",
   "$ref": "common.schema.json#/$defs/actedBy"
 }

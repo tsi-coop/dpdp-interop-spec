@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/processor-erasure-request.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/processor-erasure-request.schema.json",
   "title": "Fiduciary -> processor erasure directive, POST <processor_base>/erasure (spec 6.3)",
   "type": "object",
   "additionalProperties": false,

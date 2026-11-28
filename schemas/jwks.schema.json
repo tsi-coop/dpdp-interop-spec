@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/jwks.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/jwks.schema.json",
   "title": "JWKS served at jwks_uri (spec 4.3, SEC-004). Standard JWK members plus the key state.",
   "type": "object",
   "additionalProperties": false,

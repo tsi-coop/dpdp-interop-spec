@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/import-attestation.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/import-attestation.schema.json",
   "title": "Import attestation by a successor Consent Manager (extension pack lifecycle/1, LCY-009), typ dpdp-import+jwt",
   "type": "object",
   "additionalProperties": false,

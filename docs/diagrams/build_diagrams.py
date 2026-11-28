@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Generates the figures used by SYSTEM-DESIGN.md and WHITEPAPER.md.
 Run:  python3 docs/diagrams/build_diagrams.py   (writes *.svg next to this file)"""
 import os, math, sys

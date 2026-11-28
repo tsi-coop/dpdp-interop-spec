@@ -1,5 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
 """Builds the signed test registry the four nodes trust: a compact JWS (typ dpdp-registry+jwt, EdDSA) over the node list,
-plus the trust-root JWKS. Field list: prep/archive/dx-node/REGISTRY-SNAPSHOT-FIELDS.md in the spec repo. Test environment only."""
+plus the trust-root JWKS. Fields: system design 6.4 in the spec repo. Test environment only."""
 import base64, json, sys, time, pathlib
 import config; config.require(); sys.path.insert(0, str(config.CONFORMANCE))
 import verify as V

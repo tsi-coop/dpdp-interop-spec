@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
 # One command for evaluators.
-#   ./run-demo.sh          check the machine, provision four nodes, run Rohan's journey, verify the records, run the tamper test
+#   ./run-demo.sh          check the machine, provision four nodes, run Rohan's journey, check duplicates are ignored, verify the records, run the tamper test
 #   ./run-demo.sh clean    stop the applications and nodes and delete every demo volume and file in state/
 set -euo pipefail
 cd "$(dirname "$0")"

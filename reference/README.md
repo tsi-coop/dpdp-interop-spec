@@ -15,6 +15,7 @@ Console password for all four: `Passw0rd!x`. Each console shows its own name thr
 
 - **Real, from the node team:** the nodes, their registry client, role lock, profile loader, async lane, governance (the contract hashes the email and masks the phone on the wire), arrivals and audit.
 - **Written for this demo (spec side):** the first DPDP profile (`lib/dpdp_profile.py`, 10 services, all async), the registry generator (`lib/registry.py`), the provisioning script (`provision.py`) and one small application per node (`apps/dpdp_app.py`). The applications make the decisions (consent, withdrawal, erasure, receipts) and sign every artefact with the key their node lists in the registry. The artefacts follow the specification's schemas.
+- **Idempotency:** each application acts once per business identifier (`request_id`, `erasure_request_id`, or the signed record for receipts and acknowledgements). `flow.py idempotent` delivers five already-handled messages again, under new message ids, and checks each is ignored and no party's state changes (UT-REL-12).
 - **Check:** `flow.py verify` takes the signed records produced across the four nodes and runs the specification's offline verifier (`conformance/verify.py`). The relay attestation for consent delivery lives at the hotel, the rest at Rohan's Consent Manager, so the bundle joins them.
 
 ## Run it
@@ -24,7 +25,7 @@ Console password for all four: `Passw0rd!x`. Each console shows its own name thr
 ```bash
 cp demo.env.example demo.env    # set DPDP_SPEC_REPO, DX_NODE_REPO and DX_IMAGE if they are not found automatically
 python3 preflight.py            # checks the machine and prints the settings in use
-./run-demo.sh                   # four nodes, Rohan's journey, offline verification, tamper test (about 2 minutes)
+./run-demo.sh                   # four nodes, Rohan's journey, duplicate-delivery check, offline verification, tamper test (about 2 minutes)
 ./run-demo.sh clean             # remove everything
 ```
 
@@ -33,10 +34,10 @@ Each stage also runs alone (`python3 provision.py registry`, `python3 flow.py wi
 ## Findings from building this (for the node team and the spec author)
 
 - **F1. A sync profile service cannot be answered.** A profile contract is read-only, and a sync contract needs `metadata.sync_responder_url`. There is no way to set it on a profile contract, so every service in this profile is async. The whitepaper's sync-lane table (consent request and withdrawal directive on the sync lane) cannot be run on this node yet.
-- **F2. `request_schema` is applied to the whole envelope, not to `body`.** `docs/design/profile-format.md` implies the schema constrains the body; the node validates the full message and refused a schema that described the body only (`$.dpdp is not defined in the schema`). This profile therefore wraps each body schema in an envelope schema. If the node is changed to check `body` only, `envelope_schema()` in `lib/dpdp_profile.py` goes away.
+- **F2. `request_schema` is applied to the whole envelope, not to `body`.** `docs/design/profile-format.md` implies the schema constrains the body; the node validates the full message and refused a schema that described the body only (`$.dpdp is not defined in the schema`). **Settled (28 Nov 2026):** the specification now has the envelope schema (`schemas/message-envelope.schema.json`) and says a profile's request schema describes the envelope and closes its `body`. This profile wraps each body schema in it (`envelope_schema()` in `lib/dpdp_profile.py`). No node change is needed.
 - **F3. An arrival carries no payload.** `collect` returns metadata only; the application reads the message with `view_forensic_payload` (the arrival's `transfer_id`). It works, but the name suggests an investigation tool and not the normal receive path.
-- **F4. The registry JWK needs `alg` and `use`.** The node accepts an artefact key without them, but the spec's `jwks.schema.json` requires them (CON-001 failed in the offline verifier until they were added). The registry fields note should say so.
+- **F4. The registry JWK needs `alg` and `use`.** The node accepts an artefact key without them, but the spec's `jwks.schema.json` requires them (CON-001 failed in the offline verifier until they were added). **Settled (28 Nov 2026):** the system design (6.4) now says each key carries `alg` and `use`.
 - **F5. No `update_app`.** An application's contract list is fixed at creation, so a contract accepted later (here the data contract) needs the application deleted and recreated. `provision.py` orders the stages to avoid it.
 - **F6. Nodes do not sign artefacts.** As the architecture notes say, the node has no signing API; the application holds the key that the registry lists. That is how this demo works, and it means the application key and the node's registry entry must be kept in step.
 
-None of these blocked the demo. F1 and F2 change what the profile can say and are worth settling before the profile is published.
+None of these blocked the demo. F2 and F4 are settled on the specification side. F1, F3, F5 and F6 are node enhancements. The demo works around each of them, so they are on the node backlog and do not hold up the profile.

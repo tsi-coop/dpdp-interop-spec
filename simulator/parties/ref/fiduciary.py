@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Illustrative Data Fiduciary (Deccan Grand Hotels). Holds the actual personal data; talks protocol via its CM (CM-B)."""
 import hashlib, threading, time
 from datetime import datetime, timedelta, timezone

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 # Four DX Nodes for the DPDP demo: Consent Manager A (Rohan's), Consent Manager B (the hotel's), the Data Fiduciary
 # (the hotel) and one Data Processor (its CRM). Each node has its own Postgres. Test mode, plain HTTP between nodes.
 # Everything a node trusts comes from ./state/registry (signed registry, trust root, profile), mounted read-only.

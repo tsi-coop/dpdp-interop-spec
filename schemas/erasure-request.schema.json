@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/erasure-request.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/erasure-request.schema.json",
   "title": "Withdrawal & erasure directive (spec 6.1)",
   "type": "object",
   "additionalProperties": false,

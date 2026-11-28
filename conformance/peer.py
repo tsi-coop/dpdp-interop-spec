@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Reference checks for rules about a *peer*, which cannot be seen in an artefact bundle.
 
 A case is a JSON object with a "kind":

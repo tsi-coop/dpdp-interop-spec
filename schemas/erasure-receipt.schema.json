@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/erasure-receipt.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/erasure-receipt.schema.json",
   "title": "Erasure Receipt payload (spec 6.4). Signed by the Data Fiduciary.",
   "type": "object",
   "additionalProperties": false,

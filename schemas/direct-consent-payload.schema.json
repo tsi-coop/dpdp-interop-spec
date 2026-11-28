@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/direct-consent-payload.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/direct-consent-payload.schema.json",
   "title": "Direct consent artefact (extension pack lawful-basis/1, LBS-001), typ dpdp-direct+jwt. Issued and signed by the Data Fiduciary, no Consent Manager.",
   "type": "object",
   "additionalProperties": false,

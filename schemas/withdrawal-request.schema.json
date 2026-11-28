@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/withdrawal-request.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/withdrawal-request.schema.json",
   "title": "Withdrawal request from a Data Fiduciary (spec 6.6, WFD-002), typ dpdp-withdrawal+jwt. Signed by the fiduciary; it is not a consent event.",
   "type": "object",
   "additionalProperties": false,

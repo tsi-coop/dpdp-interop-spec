@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/share-notice.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/share-notice.schema.json",
   "title": "Sharing notice from the source fiduciary to the Consent Manager (extension pack fiduciary-sharing/1, SHR-005), typ dpdp-share-notice+jwt. Metadata only.",
   "type": "object",
   "additionalProperties": false,

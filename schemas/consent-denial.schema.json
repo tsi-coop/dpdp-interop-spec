@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/consent-denial.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/consent-denial.schema.json",
   "title": "Signed denial notice payload (spec 5.2), typ dpdp-denial+jwt. A denial issues no PCA.",
   "type": "object",
   "additionalProperties": false,

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Extract requirement IDs from spec/*.md into spec/requirements.json and lint them.
 
 An ID looks like **[SIG-003]**. Fails (exit 1) on duplicate IDs, or on a line that

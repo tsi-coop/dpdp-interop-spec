@@ -265,7 +265,7 @@ paths:
               properties:
                 ack_jws: { type: string, pattern: "^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+$", description: "Compact JWS, typ dpdp-ack+jwt, payload per processor-ack.schema.json" }
       responses:
-        "204": { description: Acknowledgement verified, matched to a queued item and recorded }
+        "204": { description: "Acknowledgement verified, matched to a queued item and recorded" }
         "400": { $ref: "#/components/responses/Error" }
         "401": { $ref: "#/components/responses/Error" }
   /erasure/receipt:

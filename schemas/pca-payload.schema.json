@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/pca-payload.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/pca-payload.schema.json",
   "title": "Portable Consent Artefact payload (spec 4.2). Immutable; carries no lifecycle status.",
   "type": "object",
   "additionalProperties": false,

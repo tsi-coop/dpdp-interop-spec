@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/rights-record.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/rights-record.schema.json",
   "title": "Rights record (extension pack rights-grievance/1, RGT-001), typ dpdp-rights+jwt. Metadata only: no free text.",
   "description": "A principal's request or complaint, recorded as a status in a hash-chained sequence. Every member is a code, an identifier or a time, because free text can carry personal data (ERR_PII_IN_PAYLOAD). Detail stays in the receiving party's own portal.",
   "type": "object",

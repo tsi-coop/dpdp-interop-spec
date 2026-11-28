@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Build conformance/vectors/*.json from examples/ (run tools/gen_examples.py first).
 Uses the public DEMO keys (deterministic; never for real use). Each negative vector
 lists the requirement IDs a conforming verifier MUST report as failed ("expect_fail")."""

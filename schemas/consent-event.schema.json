@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/consent-event.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/consent-event.schema.json",
   "title": "Consent Event payload (spec 4.4). Signed and hash-chained per artefact_id.",
   "type": "object",
   "additionalProperties": false,

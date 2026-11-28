@@ -1,0 +1,10 @@
+{
+  "dpdp": "1.0",
+  "service": "relay.consent.decision",
+  "message_id": "3f1c2a54-8d3e-4b7a-9c21-5e6f7a8b9c01",
+  "correlation_id": "c0a8e7d2-1b44-4f6a-8a2e-9d3b5c7e1f02",
+  "sent_at": "2026-11-21T10:02:00Z",
+  "artefacts": [
+    "eyJhbGciOiJFZERTQSIsImtpZCI6Im5pZGhpLTIwMjYtMTEiLCJ0eXAiOiJkcGRwLWV2ZW50K2p3dCJ9.eyJhcnRlZmFjdF9pZCI6InBjYV85ZjhiMmMxMC00ZTdhLTRkMjEtYjgxMi03YzkxZTBhMzQxMTIiLCJkZXRhaWxzIjp7fSwiZXZlbnRfaWQiOiJldnRfM2IxZjZhNTItMGM3ZC00N2E5LTlhMjEtNWQ2ZThmOTBhYjExIiwiaWF0IjoxNzk1MTY1MjAwLCJpc3MiOiJodHRwczovL25pZGhpY20uZXhhbXBsZS5pbiIsInBjYV9zaGEyNTYiOiJhZmMyNDhhZGUwODg1YzZjOWZlYTM0ZGU0ODdkMWM0YTk1Y2NhZGY2MDI5MzdiYjA1NTg1NTNlMDhmNGFiZjE5IiwicHJldl9ldmVudF9zaGEyNTYiOm51bGwsInNlcSI6MSwidHlwZSI6IkdSQU5URUQifQ.EfX2Gf8uPtbjO8ZM0NYDj-agMtdwC0oyEI_0f34kF5RrKInr69IH6nfyMlLsp-FVVZ3QR6uRWzwOkrjFc62LAw"
+  ]
+}

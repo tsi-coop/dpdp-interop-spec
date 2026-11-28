@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Small helpers over the DX Node HTTP API (admin and client), standard library only."""
 import json, urllib.request, urllib.error, uuid, base64, time
 

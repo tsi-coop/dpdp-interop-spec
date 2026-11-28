@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Scenario engine for the Simulator.
 
 A scenario is a data file (simulator/scenarios/*.json): a cast, and steps. A step has `do` actions (calls to the real actors, plus a few

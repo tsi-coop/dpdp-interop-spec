@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """The Simulator's controller: manages the world (the parties), ingests the trace bus, runs scenarios and serves the UI's API.
 
 Local only: it binds to 127.0.0.1. It starts the same reference actors as simulator/run.py --all (simulator/parties/world.py), each posting every message it

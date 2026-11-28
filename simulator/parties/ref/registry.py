@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """Illustrative registry: serves a SIGNED snapshot of CM statuses (stands in for a DPBI registry feed)."""
 import json, os
 from common import *  # noqa

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Run scenarios headless and print every check. Exit code 0 only if all pass. Usable in CI.
 
   python3 simulator/run.py --list

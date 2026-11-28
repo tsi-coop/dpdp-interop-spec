@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
 """The DPDP profile (version 1) for DX Node: the services each role hosts, with closed JSON Schemas.
 
 Written from the specification's message flows (spec 5.1, 6.1 to 6.4). Every service is on the async lane, because a
@@ -29,8 +30,8 @@ PROC_DIRECTIVE = obj({"erasure_request_id": S, "artefact_id": S, "opaque_subject
 RETRY = {"attempts": 5, "schedule_seconds": [5, 15, 60, 240]}
 
 def envelope_schema(sid, body):
-    """The node validates a whole profile message against request_schema (finding F2), so this describes the envelope and constrains its body."""
-    return obj({"dpdp": S, "service": {"type": "string", "const": sid}, "message_id": S, "correlation_id": S, "sent_at": S, "pack": S,
+    """The node validates a whole profile message against request_schema (finding F2, settled: the schema describes the envelope, as in schemas/message-envelope.schema.json), so this wraps the body schema."""
+    return obj({"dpdp": S, "service": {"type": "string", "const": sid}, "message_id": S, "correlation_id": S, "sent_at": S,
                 "artefacts": {"type": "array", "items": S}, "body": body},
                req=["dpdp", "service", "message_id", "correlation_id", "sent_at", "artefacts", "body"])
 

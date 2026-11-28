@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/cm-directory-entry.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/cm-directory-entry.schema.json",
   "title": "Consent Manager directory entry (spec 3.2), served at https://<domain>/.well-known/dpdp-cm",
   "type": "object",
   "additionalProperties": false,

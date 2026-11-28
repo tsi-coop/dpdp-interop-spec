@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """The cast of the reference network, shared by the demo scenario and the Simulator.
 
 Three Consent Managers, two fiduciaries, two processors and a registry, each a separate process on its own port.

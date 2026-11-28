@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/processor-ack.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/processor-ack.schema.json",
   "title": "Processor deletion acknowledgement payload (spec 6.3), typ dpdp-ack+jwt",
   "type": "object",
   "additionalProperties": false,

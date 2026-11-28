@@ -341,7 +341,7 @@
   "section": "5.1",
   "file": "05-end-to-end-consent-exchange-flows.md",
   "line": 51,
-  "text": "The Data Fiduciary MUST send the notice in the request as `notice.document`, conforming to `notice.schema.json`. The document MUST carry `withdrawal_url`, an `https` link to the fiduciary's website or app at which the principal can withdraw consent with ease comparable to giving it (Rules, rule 3(c)(i)). The document MAY also carry `languages` (other languages, English or an Eighth Schedule language, in which the same notice is available; `language` is the one shown) and `contact_url` (an `https` link to the contact details of the Data Protection Officer or the person authorised to answer the principal's questions), as sections 5(3) and 6(3) of the Act require **[LEGAL-REVIEW]**. `notice.notice_sha256` MUST be the lowercase hex SHA-256 of the RFC 8785 serialisation of `document`, and `document.notice_id` MUST equal `notice.notice_id`"
+  "text": "The Data Fiduciary MUST send the notice in the request as `notice.document`, conforming to `notice.schema.json`. The document MUST carry `withdrawal_url`, an `https` link to the fiduciary's website or app at which the principal can withdraw consent with ease comparable to giving it (Rules, rule 3(c)(i)). The document MAY also carry `languages` (other languages, English or an Eighth Schedule language, in which the same notice is available; `language` is the one shown) and `contact_url` (an `https` link to the contact details of the Data Protection Officer or the person authorised to answer the principal's questions), as sections 5(3) and 6(3) of the Act and Rule 9 require **[LEGAL-REVIEW]**. `notice.notice_sha256` MUST be the lowercase hex SHA-256 of the RFC 8785 serialisation of `document`, and `document.notice_id` MUST equal `notice.notice_id`"
  },
  {
   "id": "NTC-002",
@@ -677,7 +677,7 @@
   "section": "8",
   "file": "08-standardised-enumerations-error-codes.md",
   "line": 14,
-  "text": "Common Statutory Legal Hold Codes (Informative, illustrative, all [LEGAL-REVIEW]; `IN_SARFAIS_HOSPITALITY_REG` has no known basis and MUST be verified or removed):"
+  "text": "Common Statutory Legal Hold Codes (Informative, illustrative, all [LEGAL-REVIEW]):"
  },
  {
   "id": "REP-001",

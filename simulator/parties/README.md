@@ -28,4 +28,4 @@ The illustrative parties the Simulator runs: a registry, Consent Managers, fiduc
 12. A compromised key cannot be trusted for the artefact's own `iat`: only a relay attestation under another key can place it before the compromise (SEC-004).
 13. An audit record of a finished consent failed verification once its `exp` passed: a terminal record is evaluated at its last pre-expiry event (SIG-004).
 
-Open items: see `prep/RELEASE-PLAN.md`.
+

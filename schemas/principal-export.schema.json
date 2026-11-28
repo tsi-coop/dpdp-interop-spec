@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/principal-export.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/principal-export.schema.json",
   "title": "A principal's whole record at a Consent Manager, machine readable (extension pack rights-grievance/1, REC-001, REC-002)",
   "type": "object",
   "additionalProperties": false,

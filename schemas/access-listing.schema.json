@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://spec.dpdp-interop.example/schemas/access-listing.schema.json",
+  "$id": "https://raw.githubusercontent.com/tsi-coop/dpdp-interop-spec/main/schemas/access-listing.schema.json",
   "title": "Recipients of data under an artefact (RGT-005, Act s.11(1)(b)), typ dpdp-access+jwt. Signed by the fiduciary; no personal data.",
   "type": "object",
   "additionalProperties": false,

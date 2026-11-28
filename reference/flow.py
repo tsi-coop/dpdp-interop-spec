@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """Drive Rohan's journey through the four running applications, and verify the records with the spec's offline verifier.
    python3 flow.py all          checkin -> decision -> data -> withdrawal -> erasure -> verify -> tamper test
-   (or each step on its own: checkin | decide | withdraw | verify | tamper)
+   (or each step on its own: checkin | decide | withdraw | idempotent | verify | tamper)
 """
 import json, sys, time, urllib.request, pathlib, subprocess
 HERE = pathlib.Path(__file__).resolve().parent
@@ -37,6 +38,18 @@ def withdraw():
     say("Rohan withdraws his consent")
     post("cma", "/ops/withdraw", {"artefact_id": load()["artefact_id"]})
     wait("the signed receipt to come back to Rohan's Consent Manager", lambda: get("cma", "/state")["holds"]["consent records"][0]["receipts"] >= 1, 90)
+def idempotent():
+    say("Idempotency by business id: deliver messages that were already handled a second time (UT-REL-12)")
+    plan = [("cmb", "relay.erasure.directive"), ("df", "fid.erasure.directive"), ("dp", "proc.erasure.directive"), ("cma", "relay.erasure.receipt"), ("df", "fid.consent.delivery")]
+    ok = True
+    for role, service in plan:
+        before = {k: v for k, v in get(role, "/state").items() if k != "log"}; n = len(get(role, "/dups"))
+        r = post(role, "/ops/replay", {"service": service}); time.sleep(1.5)
+        after = {k: v for k, v in get(role, "/state").items() if k != "log"}; same = json.dumps(before, sort_keys=True) == json.dumps(after, sort_keys=True)
+        good = r["ignored"] and same and len(get(role, "/dups")) == n + 1; ok &= good
+        print(f"    {'ok  ' if good else 'FAIL'} {role}: {service} delivered again -> ignored: {r['ignored']}, party state unchanged: {same}")
+    return ok
+
 def verify():
     say("Verify the records offline, with the specification's verifier")
     b = post("cma", "/ops/bundle", {"artefact_id": load()["artefact_id"]})
@@ -61,5 +74,5 @@ def tamper():
 
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "all"
-    if cmd == "all": checkin(); decide(); withdraw(); ok = verify() and tamper(); sys.exit(0 if ok else 1)
-    {"checkin": checkin, "decide": decide, "withdraw": withdraw, "verify": verify, "tamper": tamper}[cmd]()
+    if cmd == "all": checkin(); decide(); withdraw(); ok = idempotent() and verify() and tamper(); sys.exit(0 if ok else 1)
+    {"checkin": checkin, "decide": decide, "withdraw": withdraw, "idempotent": idempotent, "verify": verify, "tamper": tamper}[cmd]()

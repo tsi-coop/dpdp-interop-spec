@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: Apache-2.0
 """One application per node: python3 dpdp_app.py --role cma|cmb|df|dp
 
 Each app talks only to its own DX Node (Client API): it sends profile messages (envelopes) and collects what arrives. It signs
@@ -245,14 +246,36 @@ if role == "dp":
     OPS = {}
 
 # ---------------------------------------------------------------- plumbing: poll the node, dispatch, serve the party view
+SEEN, LAST, DUPS = set(), {}, []
+def business_key(env, arts):
+    """The business identifier a message acts on (UT-REL-12). Receipts, acknowledgements and attestations are keyed by the signed record itself, so a later, chained receipt is not mistaken for a duplicate."""
+    b = env.get("body") or {}
+    if env["service"] in ("cm.erasure.receipt", "relay.erasure.receipt", "fid.processor.ack", "relay.attestation") and arts: return (env["service"], hashlib.sha256("".join(arts).encode()).hexdigest())
+    return (env["service"], b.get("erasure_request_id") or b.get("request_id") or env["message_id"])
+def dispatch(sender, env, replay=False):
+    h = HANDLERS.get(env["service"])
+    if not h: log(f"no handler for {env['service']}"); return False
+    key = business_key(env, env.get("artefacts", []))
+    with lock:
+        if key in SEEN:
+            DUPS.append({"service": key[0], "key": key[1][-12:], "replay": replay}); log(f"duplicate {key[0]} ignored: its business id {key[1][-12:]} was already acted on (message {env['message_id'][:8]} is a second delivery)"); return True
+        SEEN.add(key)
+    LAST[env["service"]] = (sender, env)
+    log(f"<- {env['service']} from {sender}")
+    try: h(sender, env, env.get("artefacts", []))
+    except Exception: SEEN.discard(key); raise
+    return False
 def handle(arr):
     code, r = C.call("view_forensic_payload", transfer_id=arr["transfer_id"])
     if code != 200: raise RuntimeError(f"cannot read arrival {arr['arrival_seq']}: {r}")
     env = json.loads(r["payload"])
     if "dpdp_ref" in env and "service" not in env: return on_data(arr["sender_node_id"], env, [])
-    h = HANDLERS.get(env["service"]);
-    if not h: return log(f"no handler for {env['service']}")
-    log(f"<- {env['service']} from {arr['sender_node_id']}"); h(arr["sender_node_id"], env, env.get("artefacts", []))
+    dispatch(arr["sender_node_id"], env)
+def replay(b):
+    """Deliver a message this party already handled once more, under a new message id, as a sender that retried would."""
+    sender, env = LAST[b["service"]]; env2 = {**env, "message_id": str(uuid.uuid4())}
+    return {"service": b["service"], "ignored": dispatch(sender, env2, replay=True)}
+OPS["/ops/replay"] = replay
 def poll():
     while True:
         try:
@@ -274,6 +297,8 @@ class H(BaseHTTPRequestHandler):
             with lock: return self._send(200, {**state(), "log": LOG[-30:]})
         if u.path == "/log":
             with lock: return self._send(200, LOG)
+        if u.path == "/dups":
+            with lock: return self._send(200, DUPS)
         self._send(404, {"error": "not found"})
     def do_POST(self):
         u = urlparse(self.path); n = int(self.headers.get("Content-Length") or 0); b = json.loads(self.rfile.read(n) or b"{}")

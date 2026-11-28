@@ -25,8 +25,8 @@
     {
       "id": "two",
       "title": "Rohan (Nidhi) and Meera (Tapti) both check in",
-      "narrate": "The hotel is connected only to Kaveri. Rohan's Consent Manager is Nidhi; Meera's is Tapti.",
-      "notice": "No onboarding between the hotel and Nidhi or Tapti was needed: the registry made them reachable.",
+      "narrate": "The hotel is connected only to Kaveri. Rohan uses Nidhi and Meera uses Tapti. Do both of them still get through?",
+      "notice": "They do. No onboarding between the hotel and Nidhi or Tapti was needed. The registry made them reachable.",
       "do": [
         {
           "act": "checkin",

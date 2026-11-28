@@ -26,8 +26,8 @@
     {
       "id": "slow",
       "title": "The SMS gateway answers two seconds late",
-      "narrate": "Everything else is normal. Only the SMS gateway is slow.",
-      "notice": "The timeline is built only from signed artefacts, with no trusted clock.",
+      "narrate": "Only the SMS gateway is slow. It answers two seconds late. Can anyone tell which party caused the delay?",
+      "notice": "Yes. The timeline is built only from signed records. It does not rely on any trusted clock.",
       "do": [
         {
           "act": "behaviour",

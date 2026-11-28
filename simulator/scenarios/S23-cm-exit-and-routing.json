@@ -30,8 +30,8 @@
     {
       "id": "consent",
       "title": "Meera has a consent at Tapti",
-      "narrate": "Before anything happens, Meera consents through Tapti.",
-      "notice": "The consent record is signed by Tapti and verifies offline.",
+      "narrate": "Before anything happens, Meera consents through Tapti. Can anyone check her record later?",
+      "notice": "Tapti signs the record, and it verifies offline.",
       "do": [
         {
           "act": "checkin",
@@ -65,8 +65,8 @@
     {
       "id": "retiring",
       "title": "Tapti is retiring, then retired with Nidhi as successor",
-      "narrate": "The registry marks Tapti RETIRING (still served), then RETIRED with Nidhi as its successor.",
-      "notice": "Peers follow the successor_cm_id from a RETIRED entry. A retired Consent Manager's keys are served by the registry.",
+      "narrate": "Tapti is retiring. The registry marks it RETIRING, where it is still served. Then it marks it RETIRED, with Nidhi as its successor. Where do requests go now?",
+      "notice": "Peers follow the successor named on a RETIRED entry. The registry still serves a retired Consent Manager's keys.",
       "do": [
         {
           "act": "registry",
@@ -130,8 +130,8 @@
     {
       "id": "refuse",
       "title": "No successor, or suspended",
-      "narrate": "A RETIRED entry with no successor, then SUSPENDED even with a successor named.",
-      "notice": "A suspended Consent Manager's successor is never followed.",
+      "narrate": "Two bad cases. A retired entry has no successor. A suspended entry does name one. Do peers follow it?",
+      "notice": "No. A retired entry with no successor leads nowhere. A suspended Consent Manager's successor is never followed.",
       "do": [
         {
           "act": "registry",

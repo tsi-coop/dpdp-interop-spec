@@ -28,8 +28,8 @@
     {
       "id": "queue",
       "title": "The SMS gateway pulls its directive",
-      "narrate": "The CRM is pushed to as usual. The SMS gateway has no public endpoint, so the hotel queues its directive. The gateway polls, deletes, and acknowledges.",
-      "notice": "The queued item holds only the opaque subject token. The item stays in the queue until its acknowledgement is accepted, and only then does the receipt list it.",
+      "narrate": "The CRM is pushed to as usual. The SMS gateway has no public address, so the hotel puts its instruction in a queue. The gateway collects it, deletes the data and confirms.",
+      "notice": "The queued item holds only the opaque subject token. It stays in the queue until its confirmation is accepted. Only then does the receipt list it.",
       "do": [
         {
           "act": "checkin",
@@ -146,8 +146,8 @@
     {
       "id": "forged",
       "title": "A forged acknowledgement",
-      "narrate": "An acknowledgement whose signature has been altered is posted to the queue.",
-      "notice": "The fiduciary verifies the signature before it matches the ack to an item.",
+      "narrate": "Someone posts a confirmation whose signature has been altered. Does the hotel accept it?",
+      "notice": "The hotel checks the signature before it matches a confirmation to an item.",
       "do": [
         {
           "act": "set",
@@ -175,8 +175,8 @@
     {
       "id": "silent",
       "title": "The gateway never polls",
-      "narrate": "Another withdrawal. Nobody polls the queue.",
-      "notice": "The receipt cannot say COMPLETED_FULL while an item is unacknowledged. After the hotel stops waiting it reports the gateway as unconfirmed.",
+      "narrate": "Another withdrawal. This time the gateway never collects its instruction. Can the receipt say the job is done?",
+      "notice": "No. The receipt cannot say 'completed in full' while an item is unconfirmed. After the hotel stops waiting, it reports the gateway as unconfirmed.",
       "do": [
         {
           "act": "checkin",
@@ -223,8 +223,8 @@
     {
       "id": "late",
       "title": "The gateway polls late; a chained receipt follows",
-      "narrate": "The gateway finally polls. The hotel retries and issues a second receipt that chains from the first.",
-      "notice": "Pull mode uses the same acknowledgement and the same signed receipt chain as push.",
+      "narrate": "The gateway finally collects its instruction. The hotel issues a second receipt that follows the first.",
+      "notice": "Pull mode uses the same confirmation and the same chain of signed receipts as push.",
       "do": [
         {
           "act": "http",

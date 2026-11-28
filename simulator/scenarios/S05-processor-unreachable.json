@@ -25,8 +25,8 @@
     {
       "id": "down",
       "title": "The SMS gateway goes down",
-      "narrate": "Before Asha withdraws, the SMS gateway becomes unreachable.",
-      "notice": "Nothing is faked: the processor really stops answering.",
+      "narrate": "Before Asha withdraws, the SMS gateway stops answering. Nothing is faked. The processor really is down.",
+      "notice": "The gateway cannot confirm anything while it is down.",
       "do": [
         {
           "act": "down",
@@ -46,8 +46,8 @@
     {
       "id": "withdraw",
       "title": "Asha withdraws; the receipt says what happened",
-      "narrate": "The hotel retries with backoff, then reports the processor as unconfirmed. It must not say 'completed in full'.",
-      "notice": "The receipt is honest: the CRM confirmed, the SMS gateway did not. The hotel raises an escalation.",
+      "narrate": "Asha withdraws. The hotel tries again and again, then gives up for now. Did the change reach everyone? Not yet, and the receipt must say so. It may not say 'completed in full'.",
+      "notice": "The receipt is honest. The CRM confirmed. The SMS gateway did not. The hotel raises an escalation.",
       "do": [
         {
           "act": "http",
@@ -107,8 +107,8 @@
     {
       "id": "recover",
       "title": "The gateway recovers; a second, chained receipt follows",
-      "narrate": "The SMS gateway comes back. The hotel retries and issues a new receipt that chains from the first.",
-      "notice": "Receipt 2 carries receipt 1's hash. After a final receipt nothing may follow: a further attempt is refused.",
+      "narrate": "The gateway comes back. The hotel tries again and issues a second receipt. Is there proof that it follows the first?",
+      "notice": "Receipt 2 carries the hash of receipt 1, so the two are chained. After a final receipt nothing may follow. A further attempt is refused.",
       "do": [
         {
           "act": "down",

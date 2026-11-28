@@ -25,8 +25,8 @@
     {
       "id": "ghost",
       "title": "A Consent Manager that is not registered",
-      "narrate": "A handle at a domain the registry does not list.",
-      "notice": "The registry is a signed snapshot; a domain not in it is not trusted.",
+      "narrate": "A request names a handle at a domain that is not in the registry. Is it trusted?",
+      "notice": "The registry is a signed list. A domain that is not on it is not trusted.",
       "do": [
         {
           "act": "http",
@@ -47,8 +47,8 @@
     {
       "id": "suspend",
       "title": "Nidhi is suspended",
-      "narrate": "The registry marks Nidhi SUSPENDED. The very next request is refused: there is no stale cache to hide behind.",
-      "notice": "Status is checked at request time. Restoring ACTIVE restores service.",
+      "narrate": "The registry marks Nidhi as suspended. The very next request is refused. Is there any delay?",
+      "notice": "No. There is no old copy to hide behind, because status is checked on every request. When the registry marks Nidhi ACTIVE again, service returns.",
       "do": [
         {
           "act": "registry",

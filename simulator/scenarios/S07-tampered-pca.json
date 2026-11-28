@@ -25,8 +25,8 @@
     {
       "id": "forge",
       "title": "A PCA is altered after signing",
-      "narrate": "Someone flips 'marketing: refused' to 'granted' and sends the altered PCA to the hotel's Consent Manager.",
-      "notice": "The signature covers the exact bytes. One changed value and it no longer verifies.",
+      "narrate": "Someone changes Rohan's 'marketing: refused' to 'granted' after the consent was signed. They send the altered record to the hotel's Consent Manager. Does anyone accept it?",
+      "notice": "The signature covers the exact bytes. Change one value and it no longer verifies.",
       "do": [
         {
           "act": "checkin",

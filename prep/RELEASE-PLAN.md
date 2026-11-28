@@ -381,9 +381,10 @@ Done: the opening paragraph and "The Core in brief" in the whitepaper, the regis
 
 - [ ] Re-read each secondary source once more (the Mint piece was read from pasted text only).
 - [ ] Decide which reference-set points the whitepaper cites and which stay internal; settle quote or paraphrase for `[MINT-CM-ENTERPRISE-2026]` (today only `spec/09-references.md` carries the tag).
-- [ ] Carry the explainer tone through whitepaper sections 3 to 11 (so far only section 1 is rewritten). Keep the legal tags and the firm governance bullets in section 9.
+- [x] Explainer tone carried through whitepaper sections 3 to 12 (28 Nov 2026): short sentences, plain openers, all legal tags, figures and tables kept. The system design got a lighter pass (14 long sentences split, the purpose and coverage statements simplified); it stays a dense engineering document, with requirement text and tables unchanged.
 - [ ] System design: show the evidence trail (artefact, receipt, confirmation) as the thread through the diagrams. Schedule with the Phase 6 diagram rebuild so the figures are not regenerated twice.
-- [ ] Simulator: plain narration for the other scenarios (they still use protocol terms such as PCA, directive and attestation). Re-check the last Verify beat after the C8 fix.
+- [x] Simulator: plain narration for the Core scenarios S02 to S23 (28 Nov 2026), in the same question style as S01; all 22 still pass. The last Verify screen needs no change after the C8 fix (it shows "Everything verified" for S17, S24, S27, S37 and S41).
+- [ ] Simulator: the same narration for the pack and industry scenarios, S24 to S43 (optional, later).
 - [ ] Label S41 to S43 sensibly (they currently read as "INDUSTRY: Rights").
 - [ ] Exit check: a reader who stops after the whitepaper's first section and one Simulator scenario can say what a CM and a fiduciary must do, and why propagation and proof matter. Grep the front-door files for pack, edge-case and pricing wording.
 

@@ -24,7 +24,7 @@
     {
       "id": "replay",
       "title": "The same request twice",
-      "narrate": "A captured request is sent again with the same X-Request-ID.",
+      "narrate": "A captured request is sent a second time with the same request id. Does the receiver act twice?",
       "notice": "Receivers remember request ids for 15 minutes.",
       "do": [
         {
@@ -69,7 +69,7 @@
     {
       "id": "stale",
       "title": "A stale timestamp",
-      "narrate": "A request stamped an hour ago.",
+      "narrate": "A request arrives stamped an hour ago. Is it accepted?",
       "notice": "Receivers accept a 15-minute window.",
       "do": [
         {
@@ -95,8 +95,8 @@
     {
       "id": "skew",
       "title": "A party whose clock is 20 minutes fast",
-      "narrate": "Kaveri's clock is moved forward 1200 seconds. The hotel's request now looks 20 minutes in the past to Kaveri.",
-      "notice": "The clock is injected into the real party. Move it back and the same request is accepted again.",
+      "narrate": "Kaveri's clock is moved 20 minutes ahead. The hotel's request now looks 20 minutes old to Kaveri. What happens?",
+      "notice": "The clock is changed inside the real party. Move it back and the same request is accepted again.",
       "do": [
         {
           "act": "clock",

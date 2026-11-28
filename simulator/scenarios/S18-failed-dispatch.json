@@ -24,8 +24,8 @@
     {
       "id": "down",
       "title": "The hotel goes down; Asha withdraws",
-      "narrate": "Kaveri cannot deliver the erasure directive.",
-      "notice": "A relay that cannot deliver signs a statement saying so and returns it. Nidhi records the directive as escalated, not delivered.",
+      "narrate": "The hotel goes down. Asha withdraws. Kaveri cannot deliver the instruction. Is there proof of that?",
+      "notice": "Yes. A relay that cannot deliver signs a statement saying so, and sends it back. Nidhi records the instruction as escalated, not delivered. The failure is on record at both ends.",
       "do": [
         {
           "act": "checkin",

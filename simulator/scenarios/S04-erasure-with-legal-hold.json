@@ -28,8 +28,8 @@
     {
       "id": "consent",
       "title": "Rohan checks in",
-      "narrate": "A consent, then data at the hotel, a CRM and an SMS gateway.",
-      "notice": "The hotel holds a GST invoice for the stay and keeps its access logs.",
+      "narrate": "Rohan checks in. His data goes to the hotel, a CRM and an SMS gateway. The hotel also holds a GST invoice for the stay and keeps its access logs.",
+      "notice": "These two items are the ones the law makes the hotel keep.",
       "do": [
         {
           "act": "checkin",
@@ -44,8 +44,8 @@
     {
       "id": "withdraw",
       "title": "Rohan withdraws",
-      "narrate": "The directive reaches the hotel, which purges and tells its processors.",
-      "notice": "The hotel may not purge a GST invoice or its logs; it isolates them and says so.",
+      "narrate": "Rohan withdraws. The instruction reaches the hotel, which erases what it can and tells its processors. The law says the hotel may not erase a GST invoice or its logs. So what does the hotel's receipt say about them?",
+      "notice": "It isolates them and says so. The receipt separates what was erased from what is kept under a legal hold, and gives the reason.",
       "do": [
         {
           "act": "http",

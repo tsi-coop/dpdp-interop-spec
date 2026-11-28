@@ -27,8 +27,8 @@
     {
       "id": "early",
       "title": "A four-second consent; Nidhi is asked to expire it early",
-      "narrate": "Asha grants a consent that lasts four seconds. Before it ends, someone asks Nidhi to sign EXPIRED.",
-      "notice": "Nidhi will not sign an expiry before the expiry time.",
+      "narrate": "Asha grants a consent that lasts four seconds. Before it ends, someone asks Nidhi to sign 'expired'. Will Nidhi?",
+      "notice": "No. Nidhi will not sign an expiry before the expiry time.",
       "do": [
         {
           "act": "checkin",
@@ -61,8 +61,8 @@
     {
       "id": "stop",
       "title": "The hotel stops on its own",
-      "narrate": "Time passes. Nobody has told the hotel the consent expired.",
-      "notice": "Expiry is in the PCA the hotel holds. It stops processing at that moment; the data is still there, but no longer in use.",
+      "narrate": "Time passes. Nobody has told the hotel that the consent has ended. Does the hotel keep using the data?",
+      "notice": "No. The expiry time is inside the consent record the hotel holds. It stops processing at that moment. The data is still there, but no longer in use.",
       "do": [
         {
           "act": "sleep",
@@ -92,8 +92,8 @@
     {
       "id": "expired",
       "title": "Nidhi signs EXPIRED; the hotel erases",
-      "narrate": "Now Nidhi signs EXPIRED and sends it through Kaveri. The hotel decides to erase and signs a receipt of its own.",
-      "notice": "No directive exists: the hotel raised the erasure itself. Its receipt names the trigger EXPIRY and carries the hash of Nidhi's event.",
+      "narrate": "Now Nidhi signs 'expired' and sends it through Kaveri. The hotel decides to erase and signs a receipt of its own.",
+      "notice": "Nobody sent an instruction. The hotel started the erasure itself. Its receipt names the trigger, EXPIRY, and carries the hash of Nidhi's event.",
       "do": [
         {
           "act": "http",

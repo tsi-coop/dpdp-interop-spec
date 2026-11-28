@@ -26,8 +26,8 @@
     {
       "id": "holds",
       "title": "Erase, and read the holds",
-      "narrate": "A withdrawal, then the receipt and the CRM's signed acknowledgement.",
-      "notice": "The processor reports its own hold in its own signed acknowledgement; the fiduciary's receipt must include it.",
+      "narrate": "The law makes both the hotel and a processor keep logs for a year, even after erasure. Does the receipt show both?",
+      "notice": "Yes. The processor reports its own hold in its own signed confirmation. The hotel's receipt must include it.",
       "do": [
         {
           "act": "checkin",

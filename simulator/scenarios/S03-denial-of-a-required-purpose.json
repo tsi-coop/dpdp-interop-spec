@@ -26,8 +26,8 @@
     {
       "id": "deny",
       "title": "Rohan declines check-in verification, which is required",
-      "narrate": "Rohan refuses the required purpose. A consent that does not include it is not a consent the hotel can use.",
-      "notice": "There is no PCA and no consent event. Nidhi sends a signed denial notice, which the hotel verifies and keeps.",
+      "narrate": "Rohan says no to a purpose the hotel marks as required. Without it, the hotel has no consent it can use. What does the hotel get back?",
+      "notice": "There is no consent record and no event. Nidhi sends a signed denial notice, and the hotel checks it and keeps it.",
       "do": [
         {
           "act": "checkin",
@@ -86,8 +86,8 @@
     {
       "id": "kept",
       "title": "The Consent Manager keeps the denial",
-      "narrate": "The record of consents given, denied and withdrawn includes this denial, and Rohan can export it.",
-      "notice": "The denial notice is signed by Nidhi, so Rohan can show it to anyone and it verifies offline.",
+      "narrate": "Does Rohan keep any proof that he refused? Yes. His record of consents given, denied and withdrawn includes this denial. He can export it.",
+      "notice": "Nidhi signs the denial notice. So Rohan can show it to anyone, and it verifies offline.",
       "do": [
         {
           "act": "peer",

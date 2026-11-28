@@ -371,6 +371,11 @@ def fig_testworld():
 def fig_problem():
     s = SVG(1240, 430)
     s.title("The problem in one picture: consent and data are both split across parties")
+    # the two planes, colour coded as in the network figure: consent (orange) and data (teal)
+    s.rect(20, 78, 565, 314, r=16, fill="#fffaf0", stroke=C["consent"], sw=1.6, dash="8 6")
+    s.text(36, 100, "CONSENT PLANE  ·  who agreed to what", size=12.5, weight="bold", fill=C["consent"])
+    s.rect(700, 78, 520, 314, r=16, fill="#f1faf8", stroke=C["erasure"], sw=1.6, dash="8 6")
+    s.text(716, 100, "DATA PLANE  ·  personal data and erasure", size=12.5, weight="bold", fill=C["erasure"])
     # Rohan
     s.pill(80, 250, "Rohan", C["rohan"], "#1f2430", size=14, h=30, pad=16)
     parties = [(300, 150, "Nidhi CM", C["nidhi"]), (470, 330, "Kaveri CM", C["kaveri"]), (640, 240, "Hotel (fiduciary)", C["deccan"]), (1000, 140, "SMS processor", C["proc"]), (1000, 250, "CRM processor", C["proc"]), (1000, 360, "Analytics processor", C["proc"])]
@@ -382,8 +387,8 @@ def fig_problem():
     s.text(345, 235, "?", size=26, weight="bold", fill=C["red"])
     s.text(255, 265, "how do two CMs talk?", size=11.5, italic=True, fill=C["red"])
     for y in (140, 250, 360):
-        s.arrow(730, 240, 920, y, C["data"], 2.2, head=9)
-    s.text(790, 170, "data copies", size=11.5, italic=True, fill=C["data"])
+        s.arrow(730, 240, 920, y, C["erasure"], 2.4, head=9)
+    s.text(790, 170, "data copies", size=11.5, italic=True, fill=C["erasure"])
     s.text(790, 330, "who deleted what?", size=11.5, italic=True, fill=C["red"])
     s.text(40, 410, "Many CMs, many fiduciaries, many processors: without a shared channel each pair integrates alone, and withdrawal cannot be proved end to end.", size=12.5, fill=C["mute"])
     s.save(P("fig-problem.svg"))

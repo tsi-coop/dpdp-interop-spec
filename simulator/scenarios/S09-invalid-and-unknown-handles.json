@@ -24,8 +24,8 @@
     {
       "id": "format",
       "title": "A malformed handle",
-      "narrate": "A handle must be alias@cm_domain in a restricted alphabet.",
-      "notice": "The Consent Manager refuses it before looking anything up.",
+      "narrate": "Someone sends a handle in the wrong format. A handle must look like alias@cm_domain and use a restricted alphabet.",
+      "notice": "The Consent Manager refuses it before it looks anything up.",
       "do": [
         {
           "act": "http",
@@ -46,8 +46,8 @@
     {
       "id": "enum",
       "title": "Does this person exist?",
-      "narrate": "An attacker asks for consent for one handle that exists and one that does not, and compares the answers.",
-      "notice": "The two answers are identical, so a Consent Manager cannot be used to find out who its users are.",
+      "narrate": "An attacker asks for consent for one handle that exists and one that does not. Then they compare the answers. Can they find out who uses the Consent Manager?",
+      "notice": "No. The two answers are identical, so the Consent Manager cannot be used to find out who its users are.",
       "do": [
         {
           "act": "http",

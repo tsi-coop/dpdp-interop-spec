@@ -24,8 +24,8 @@
     {
       "id": "rohan",
       "title": "Rohan grants check-in and refuses marketing",
-      "narrate": "The hotel asks for two purposes: check-in verification (required) and marketing (optional). Rohan grants the first and refuses the second.",
-      "notice": "Each purpose's code, description and data categories are copied verbatim from the hotel's request into the PCA. The Consent Manager sets only the `granted` flag.",
+      "narrate": "The hotel asks for two things: check-in verification (required) and marketing (optional). Rohan says yes to the first and no to the second. Does the record show exactly that?",
+      "notice": "Each purpose's code, description and data categories are copied word for word from the hotel's request into the consent record (the PCA). The Consent Manager sets only the `granted` flag.",
       "do": [
         {
           "act": "checkin",
@@ -85,8 +85,8 @@
     {
       "id": "asha",
       "title": "Asha grants both purposes",
-      "narrate": "The same request, a different principal, a different decision.",
-      "notice": "The terms are identical; only the grant differs. Neither principal's record can be read as consent to anything she did not grant.",
+      "narrate": "The same request goes to a different person. Asha says yes to both.",
+      "notice": "The terms are identical. Only the choice differs. Nobody's record can be read as consent to something they did not grant.",
       "do": [
         {
           "act": "checkin",

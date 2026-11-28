@@ -27,8 +27,8 @@
     {
       "id": "refuse",
       "title": "Three bad data messages",
-      "narrate": "Each is posted straight to the CRM processor.",
-      "notice": "The processor, not a Consent Manager, enforces the basis reference. The handle never appears on the data leg.",
+      "narrate": "Three bad data messages go straight to the CRM: one with no basis, one outside its contract, and one using the handle as the person. Does it take any of them?",
+      "notice": "The processor enforces the basis reference, not a Consent Manager. The handle never appears on the data leg.",
       "do": [
         {
           "act": "set",
@@ -94,8 +94,8 @@
     {
       "id": "real",
       "title": "A real consent carries data under its basis",
-      "narrate": "The hotel stores Rohan's contact data at the CRM and SMS processors, each message naming the artefact, an opaque subject token and a purpose.",
-      "notice": "Neither Consent Manager sees any of it.",
+      "narrate": "Now a real consent. The hotel stores Rohan's contact data at the CRM and SMS processors. Each message names the consent record, an opaque token and a purpose. Do the Consent Managers see any of it?",
+      "notice": "No. Neither Consent Manager sees any of it.",
       "do": [
         {
           "act": "checkin",

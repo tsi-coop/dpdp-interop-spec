@@ -25,8 +25,8 @@
     {
       "id": "ext",
       "title": "A pack nobody implements",
-      "narrate": "A request arrives with DPDP-Extension: no-such-pack/1.",
-      "notice": "A receiver never silently drops a message that needs a pack it lacks. A withdrawal must not be lost.",
+      "narrate": "A request arrives that needs an optional extension pack which nobody supports. Is it ignored?",
+      "notice": "No. A receiver never silently drops a message that needs a pack it lacks. A withdrawal must not be lost. It refuses the message and says why.",
       "do": [
         {
           "act": "http",

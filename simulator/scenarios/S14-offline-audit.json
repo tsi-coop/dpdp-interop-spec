@@ -27,8 +27,8 @@
     {
       "id": "bundle",
       "title": "Export and verify a record",
-      "narrate": "A consent, a withdrawal and an erasure, exported as an audit bundle with the key sets of every issuer.",
-      "notice": "The verifier trusts no server: only the keys inside the bundle.",
+      "narrate": "Take a consent, a withdrawal and an erasure and export them as one audit bundle. The bundle includes the public keys of every issuer. Can anyone check it without a server?",
+      "notice": "The verifier trusts no server. It uses only the keys inside the bundle.",
       "do": [
         {
           "act": "checkin",
@@ -82,8 +82,8 @@
     {
       "id": "tamper",
       "title": "Alter it",
-      "narrate": "Change one value in the PCA. Separately, remove an event from the chain.",
-      "notice": "Each alteration breaks a different rule and the verifier says which.",
+      "narrate": "Now change one value in the consent record. Separately, remove one event from the chain. Does the verifier notice?",
+      "notice": "Each change breaks a different rule, and the verifier says which one.",
       "do": [
         {
           "act": "verify",

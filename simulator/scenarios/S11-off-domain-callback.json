@@ -24,8 +24,8 @@
     {
       "id": "evil",
       "title": "A callback URL on someone else's domain",
-      "narrate": "A request asks Nidhi to deliver Rohan's decision to evil.example.net.",
-      "notice": "Nidhi resolves the fiduciary's Consent Manager through the registry and refuses any callback off its domain. Directives go only to that resolved Consent Manager.",
+      "narrate": "A request asks Nidhi to send Rohan's decision to evil.example.net. Does it go there?",
+      "notice": "Nidhi finds the fiduciary's Consent Manager through the registry. It refuses any address outside that Consent Manager's domain. Instructions go only to that Consent Manager.",
       "do": [
         {
           "act": "set",

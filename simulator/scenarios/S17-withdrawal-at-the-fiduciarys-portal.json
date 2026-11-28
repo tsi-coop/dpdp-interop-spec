@@ -29,8 +29,8 @@
     {
       "id": "withdraw",
       "title": "Asha withdraws at the hotel's portal",
-      "narrate": "The hotel stops processing without delay, without waiting for its Consent Manager, then sends a signed withdrawal request through its Consent Manager. Nidhi checks it, signs the WITHDRAWN event itself, and the normal directive and receipt follow.",
-      "notice": "The hotel signs a request, never a consent event. The receipt reports three times, in order: when it stopped, when Asha asked, when the directive arrived.",
+      "narrate": "Asha withdraws in the hotel's own portal, not in her Consent Manager. The hotel stops processing at once. It does not wait. Then it sends a signed request through its Consent Manager. Nidhi checks it and signs the 'withdrawn' entry itself. The normal instruction and receipt follow.",
+      "notice": "The hotel signs a request, never a consent event. The receipt shows three times, in order: when the hotel stopped, when Asha asked, and when the instruction arrived.",
       "do": [
         {
           "act": "checkin",
@@ -107,8 +107,8 @@
     {
       "id": "twice",
       "title": "The same withdrawal sent again",
-      "narrate": "The signed request is replayed to Kaveri, as if both ends withdrew at once.",
-      "notice": "There is still one event and one directive: the second request returns the existing event.",
+      "narrate": "The same signed request is sent again, as if both ends withdrew at once. Does it count twice?",
+      "notice": "No. There is still one event and one instruction. The second request returns the existing event.",
       "do": [
         {
           "act": "http",
@@ -139,8 +139,8 @@
     {
       "id": "widen",
       "title": "A request to withdraw a purpose that was never granted",
-      "narrate": "Another consent. The hotel's portal sends a request naming the marketing purpose, which Asha never granted.",
-      "notice": "A withdrawal can only narrow consent. Nidhi refuses, signs nothing, and Kaveri returns a signed failure statement.",
+      "narrate": "The hotel's portal sends a request to withdraw marketing, which Asha never granted. Is it accepted?",
+      "notice": "No. A withdrawal can only narrow a consent. Nidhi refuses and signs nothing. Kaveri returns a signed failure statement. That statement is the proof of the attempt and the refusal, and the record still verifies.",
       "do": [
         {
           "act": "checkin",

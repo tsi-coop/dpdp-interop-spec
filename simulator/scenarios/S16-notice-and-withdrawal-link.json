@@ -24,8 +24,8 @@
     {
       "id": "swap",
       "title": "A link swapped after hashing",
-      "narrate": "The notice says where Rohan can withdraw. Someone replaces the link with a phishing page but leaves the hash alone.",
-      "notice": "The hash covers the exact document. Nidhi recomputes it before showing anything to Rohan.",
+      "narrate": "The notice says where Rohan can withdraw. Someone swaps the link for a phishing page but leaves the hash alone. Does Rohan ever see it?",
+      "notice": "The hash covers the exact document. Nidhi works it out again before it shows anything to Rohan.",
       "do": [
         {
           "act": "set",
@@ -70,8 +70,8 @@
     {
       "id": "real",
       "title": "A real consent carries the link",
-      "narrate": "With an honest notice, the link reaches the principal and the artefact.",
-      "notice": "The principal's screen shows the link; the PCA keeps it for the record.",
+      "narrate": "With an honest notice, does the link reach Rohan and his record?",
+      "notice": "Yes. Rohan's screen shows the link, and the consent record keeps it.",
       "do": [
         {
           "act": "checkin",

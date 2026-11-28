@@ -27,8 +27,8 @@
     {
       "id": "leak",
       "title": "Personal data in a consent request",
-      "narrate": "A consent request is edited to carry an email address, first as an extra field and then inside a purpose description.",
-      "notice": "Consent Manager payloads are closed schemas, and a heuristic guard looks for email and phone patterns. It is a heuristic, not a guarantee.",
+      "narrate": "Someone edits a consent request to carry an email address. First as an extra field. Then hidden inside a purpose description. Does the Consent Manager let it through?",
+      "notice": "Consent Manager messages follow closed schemas. A guard also looks for email and phone patterns. The guard is a heuristic, not a guarantee.",
       "do": [
         {
           "act": "set",
@@ -74,7 +74,7 @@
     {
       "id": "hold",
       "title": "What the Consent Managers hold after a real consent",
-      "narrate": "Run a real consent and look at the party view for the two Consent Managers.",
+      "narrate": "Now run a real consent and look at what the two Consent Managers hold.",
       "notice": "They hold identity and consent records only. The hotel holds the personal data.",
       "do": [
         {

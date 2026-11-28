@@ -39,7 +39,7 @@ function go(stage){if(stage!=="walk")document.getElementById("coach")?.remove();
 function vPick(){
   const groups={};S.scenarios.forEach(s=>(groups[s.industry?"~"+s.industry:s.tier]??=[]).push(s));
   const keys=Object.keys(groups).sort((a,b)=>(a==="core"?-1:a[0]==="~"?1:0)-(b==="core"?-1:b[0]==="~"?1:0)||a.localeCompare(b));
-  const title=t=>t==="core"?"Core protocol":t[0]==="~"?"Industry (optional, later): "+t.slice(1):"Optional extension pack: "+t;
+  const title=t=>t==="core"?"Core protocol":t[0]==="~"?"Industry (later): "+t.slice(1):"Extension pack: "+t;
   $("#body").innerHTML=`<div class="card" style="margin-bottom:14px"><b>Pick a scenario.</b> You will get a short brief of who is involved, then walk through it one step at a time with real parties running on this machine. When the walk ends you can verify the records.
    ${S.run?`<div style="margin-top:6px" class="skip">A session is running (${esc(S.summary?.title||"")}). Starting another deletes its state.</div>`:""}</div>`+
    keys.map(k=>`<h3 style="margin:16px 0 6px;color:var(--mute);font-size:12px;text-transform:uppercase">${esc(title(k))}</h3><div class="cards">${groups[k].map(s=>`<div class="pcard" data-id="${s.id}"><b>${s.id}</b> ${esc(s.title)}<div class="g">${esc(s.goal)}</div><div>${s.tags.filter(t=>t!==s.industry).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}<span class="tag">${s.steps} step${s.steps===1?"":"s"}</span></div></div>`).join("")}</div>`).join("");

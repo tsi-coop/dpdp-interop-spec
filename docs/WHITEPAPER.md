@@ -20,7 +20,9 @@ This paper describes one way to make that work. It is a federated network. Conse
 
 The DPDP Rules 2025 provide for registered Consent Managers. They expect their platforms to be interoperable. We could not find a published description of how two Consent Managers would exchange consent. We also could not find one for how personal data, and a later erasure, would travel between a fiduciary and its processors. This paper and the specification behind it try to fill that gap.
 
-The specification has two layers. The **Core** is what every participant implements. Five optional **extension packs** sit on top. A participant advertises the packs it supports, and the tools report each pack separately. So a participant can start with the Core and add only what it needs. The network is defined by the open specification, and anyone may build to it. **TSI DX Node**, built by the authors, is the **reference implementation**. We welcome review of the specification and of other implementations.
+The specification has two layers. The **Core** is the part every participant needs to take part in the network. It covers asking for consent, issuing and relaying the signed artefact, withdrawal, and erasure through to the receipt. Five **extension packs** sit on top. Each pack covers one further duty: representation by a nominee or guardian, lawful basis other than consent, renewal and moving to another Consent Manager, rights and grievance, and sharing between fiduciaries.
+
+The split has three reasons. First, the Core is small enough to build, test and agree on quickly, and most participants need only that to start. Second, a duty that applies to some participants and not others should not burden the rest. A fiduciary with no child users has no use for a guardian flow. Third, each pack has its own version, so one can change without breaking the Core or the others. Which packs a participant needs depends on who it serves and what the Act requires of it. The specification does not decide that. A participant advertises the packs it supports, and the tools report each pack separately. A pack never changes the meaning of a Core message. The network is defined by the open specification, and anyone may build to it. **TSI DX Node**, built by the authors, is the **reference implementation**. We welcome review of the specification and of other implementations.
 
 **Who is this paper for?** Policy, legal and partner readers. It covers the problem, the idea, a walkthrough, governance and open questions. It stands on its own. Wire formats, the full service catalogue and the node's runtime capabilities are in the System Design document and the specification.
 
@@ -33,7 +35,7 @@ The design has four parts. Here is each in a sentence or two.
 3. **Consent and data on separate planes.** Consent Managers carry consent, never personal data. Fiduciaries and processors carry data. Each data message points to the consent that allows it, using an opaque reference. Erasure travels back with signed proof.
 4. **A way to find out whether it works.** A self-hosted Simulator & Verifier plays the parties so that anyone can watch the flows, and checks real systems against the same scenarios. It does not certify legal compliance.
 
-Everyone implements the **Core**. The extension packs are optional and come later. Here is what each role does in the Core, in plain steps.
+Everyone implements the **Core**. A participant adds the extension packs its duties call for. Here is what each role does in the Core, in plain steps.
 
 **A Consent Manager**
 
@@ -72,7 +74,7 @@ The rest of this paper explains the why and the how. The System Design document 
 | Erasure receipt | A signed statement by the fiduciary of what was purged, what was retained under legal hold and why, and whether processors confirmed. |
 | Relay attestation | A signed statement by CM-B of when it received and forwarded a message. |
 | Sync lane, async lane | The two ways a node delivers a message: a request with an immediate answer, or a signed package delivered reliably and in order. |
-| Extension pack | An optional part of the specification, with its own messages and version, that a participant advertises in its directory entry. The five packs cover representation by a nominee or guardian, lawful basis and direct consent, lifecycle (renewal, inactivity and moving to another Consent Manager), rights and grievance, and sharing between fiduciaries. A pack never changes the meaning of a Core message. |
+| Extension pack | A separate part of the specification, with its own messages and version, that a participant advertises in its directory entry. It is not needed to join the network. Whether a duty applies is for the Act and the participant's circumstances. The five packs cover representation by a nominee or guardian, lawful basis and direct consent, lifecycle (renewal, inactivity and moving to another Consent Manager), rights and grievance, and sharing between fiduciaries. A pack never changes the meaning of a Core message. |
 | Interoperability, compliance | Interoperability is two systems exchanging and acting on messages correctly. Compliance is meeting the Act and Rules. The tools make no claim about compliance. |
 
 ## 3. The problem
@@ -99,7 +101,7 @@ There is no central hub. Each participant runs its own node. Nodes find and trus
 
 *Figure 2. Role-locked nodes, a registry that is not in the message path, a content-blind consent plane and a data plane.*
 
-**The four-corner model.** The consent plane follows a model you may know from email. It is also used in e-invoicing networks such as Peppol. There are four corners. They are the principal, the principal's access point (CM-A), the fiduciary's access point (CM-B) and the fiduciary. Each end connects only to its own access point. The two access points talk to each other directly. Think of email. Your mail server hands a message to the recipient's mail server. Neither side needs to know how the other works. The data leg between a fiduciary and its processors is direct, node to node.
+**The four-corner model.** The consent plane follows a model you may know from email. There are four corners. They are the principal, the principal's access point (CM-A), the fiduciary's access point (CM-B) and the fiduciary. Each end connects only to its own access point. The two access points talk to each other directly. Think of email. Your mail server hands a message to the recipient's mail server. Neither side needs to know how the other works. The data leg between a fiduciary and its processors is direct, node to node.
 
 ![The four-corner model](diagrams/fig-fourcorner.svg)
 
@@ -192,7 +194,7 @@ Where service delivery needs real personal data, it moves between the fiduciary 
 
 ### 5.4 Rights, sharing and continuity
 
-The items below are extension packs. A participant advertises a pack if it supports it. The packs cover rights and grievance, sharing between fiduciaries, and moving to another Consent Manager.
+The items below are extension packs. A participant that has these duties advertises the pack that covers them. The packs cover rights and grievance, sharing between fiduciaries, and moving to another Consent Manager.
 
 * **Access.** Rohan can get his full record from his Consent Manager. It comes as a machine-readable bundle that verifies offline. The record covers consents given, denied and withdrawn. It covers the notices behind them, and the sharing of his data. A fiduciary can list the processors that hold data under an artefact.
 * **Correction.** A correction directive reaches each processor in the same way as an erasure directive. Each processor returns a signed acknowledgement.

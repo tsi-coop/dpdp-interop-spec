@@ -1,6 +1,6 @@
 ## 11. Extension Pack: `lawful-basis/1`
 
-*Status: optional extension pack. A party that supports it lists `lawful-basis/1` in its directory entry (DIR-008) or, for a processor, declares it in its data contract. Core does not depend on it (EXT-003).*
+*Status: extension pack. Not needed to join the network. Whether the duty it covers applies is for the Act and the participant. A party that supports it lists `lawful-basis/1` in its directory entry (DIR-008) or, for a processor, declares it in its data contract. Core does not depend on it (EXT-003).*
 
 Two cases fall outside the Core flow, in which a Consent Manager issues the consent: a use that does not rest on consent at all, and a principal who consents directly to the fiduciary and has no handle. Both are the fiduciary's record, and neither needs a Consent Manager.
 

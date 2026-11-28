@@ -1,6 +1,6 @@
 ## 10. Extension Pack: `representation/1`
 
-*Status: optional extension pack. A Consent Manager that supports it lists `representation/1` in its directory entry (DIR-008). Core does not depend on it (EXT-003).*
+*Status: extension pack. Not needed to join the network. Whether the duty it covers applies is for the Act and the participant. A Consent Manager that supports it lists `representation/1` in its directory entry (DIR-008). Core does not depend on it (EXT-003).*
 
 A principal may be **represented**: a parent or lawful guardian consents for a child or for a person with a lawful guardian (Rules 10 and 11), and a nominee may act under Rule 14(4) **[LEGAL-REVIEW]**. The record must show who acted without carrying anyone's identity in a Consent Manager payload.
 

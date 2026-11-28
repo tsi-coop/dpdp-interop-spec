@@ -1,6 +1,6 @@
 ## 12. Extension Pack: `lifecycle/1`
 
-*Status: optional extension pack. A Consent Manager that supports it lists `lifecycle/1` in its directory entry (DIR-008). Core does not depend on it (EXT-003).*
+*Status: extension pack. Not needed to join the network. Whether the duty it covers applies is for the Act and the participant. A Consent Manager that supports it lists `lifecycle/1` in its directory entry (DIR-008). Core does not depend on it (EXT-003).*
 
 Three things end or continue a consent beyond withdrawal and expiry: a **renewal**, the fiduciary's own erasure because a purpose is **served** or the principal is inactive, and the **move** of a principal's record to another Consent Manager.
 

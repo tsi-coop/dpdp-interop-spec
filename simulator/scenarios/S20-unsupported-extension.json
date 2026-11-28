@@ -25,7 +25,7 @@
     {
       "id": "ext",
       "title": "A pack nobody implements",
-      "narrate": "A request arrives that needs an optional extension pack which nobody supports. Is it ignored?",
+      "narrate": "A request arrives that needs an extension pack which nobody supports. Is it ignored?",
       "notice": "No. A receiver never silently drops a message that needs a pack it lacks. A withdrawal must not be lost. It refuses the message and says why.",
       "do": [
         {

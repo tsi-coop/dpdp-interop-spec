@@ -1,6 +1,6 @@
 ## 14. Extension Pack: `fiduciary-sharing/1`
 
-*Status: optional extension pack. A party that supports it lists `fiduciary-sharing/1` in its directory entry (DIR-008). Core does not depend on it (EXT-003).*
+*Status: extension pack. Not needed to join the network. Whether the duty it covers applies is for the Act and the participant. A party that supports it lists `fiduciary-sharing/1` in its directory entry (DIR-008). Core does not depend on it (EXT-003).*
 
 Part B item 1 of the First Schedule lets a principal give consent "directly to such Data Fiduciary or through another Data Fiduciary onboarded onto such platform, who maintains such personal data" **[LEGAL-REVIEW]**. The **source** fiduciary holds the data. The **transferee** fiduciary requests it. The Consent Manager carries the consent and records that sharing took place; it never carries the data (DL-001).
 

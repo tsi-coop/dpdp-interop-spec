@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rohan's consent across four DX Nodes</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#0f172a;--mute:#64748b;--line:#dbe2ea;--acc:#0369a1;--ok:#15803d;--warn:#b45309;--term:#0b1220}
+*{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);height:100vh;overflow:hidden}
+header{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid var(--line)}
+header b{font-size:16px}header span{color:var(--mute)}header .tm{margin-left:auto;background:#fee2e2;color:#991b1b;font-weight:600;padding:3px 10px;border-radius:99px;font-size:12px}
+main{display:grid;grid-template-columns:34% 1fr;gap:12px;padding:12px 18px 96px;height:calc(100vh - 50px)}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:0}
+.card h3{margin:0 0 6px;font-size:13px}
+#term{background:var(--term);color:#cbd5e1;font:12px/1.45 ui-monospace,monospace;flex:1;overflow:hidden;white-space:pre-wrap;padding:12px;border-radius:10px;display:flex;flex-direction:column;justify-content:flex-end}
+#term .p{color:#7dd3fc}#term .ok{color:#86efac}#term .e{color:#fca5a5}
+.parties{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:12px;min-height:0}
+.party{overflow:hidden;position:relative;transition:box-shadow .3s,border-color .3s}.party.hot{border-color:var(--acc);box-shadow:0 0 0 3px #bae6fd}
+.party .role{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}.party .nm{font-weight:700;font-size:15px}
+.party .never{color:var(--ok);font-size:12px;margin-top:4px}.party.off{opacity:.45}
+.kv{font:12px/1.4 ui-monospace,monospace;color:#1e293b}.kv .k{color:var(--mute)}.kv div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kv .pii{color:#b91c1c;font-weight:600}.kv .gone{color:var(--ok);font-weight:600}
+.lg{margin-top:6px;border-top:1px dashed var(--line);padding-top:5px;font-size:12px;color:#334155}.lg div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#phone{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);width:330px;background:#0f172a;color:#fff;border-radius:28px;padding:18px 16px;box-shadow:0 20px 60px #0007;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+#phone.on{opacity:1;transform:translate(-50%,-50%) scale(1)}#phone .h{font-size:12px;color:#94a3b8}#phone .t{font-weight:700;font-size:17px;margin:6px 0 10px}
+#phone .row{background:#1e293b;border-radius:10px;padding:9px 10px;margin:6px 0;font-size:13px}#phone .row small{display:block;color:#94a3b8}
+#phone .btn{margin-top:12px;background:#22c55e;color:#052e16;font-weight:700;text-align:center;padding:11px;border-radius:12px}#phone .btn.w{background:#f97316;color:#431407}
+.sw{float:right;font-size:12px}.sw.y{color:#86efac}.sw.n{color:#fca5a5}
+</style></head><body>
+<header><b>Rohan's consent across four DX Nodes</b><span>Consent Manager A · Consent Manager B · Data Fiduciary · Data Processor</span><div class="tm">TEST MODE · synthetic data · not a compliance demonstration</div></header>
+<main>
+ <div class="col"><div class="card"><h3>What the nodes do</h3><div style="color:var(--mute);font-size:13px">Each box on the right is an application that talks only to its own DX Node. The nodes carry signed messages between them. Nothing here is mocked: the commands below run against four live nodes.</div></div><div id="term"></div></div>
+ <div class="parties" id="parties"></div>
+</main>
+<div id="phone"><div class="h">Nidhi Consent Manager · Rohan</div><div class="t">Deccan Grand Hotels asks for your consent</div>
+ <div class="row">Check-in verification<span class="sw y">Required · Yes</span><small>ID reference, contact number</small></div>
+ <div class="row">Loyalty and marketing<span class="sw n">No</span><small>Email, contact number</small></div><div class="btn" id="pbtn">Accept</div></div>
+<script>
+const P=[["cma",8201,"Consent Manager A","Nidhi · the principal's own"],["cmb",8202,"Consent Manager B","Kaveri · the hotel's own"],["df",8203,"Data Fiduciary","Deccan Grand Hotels"],["dp",8204,"Data Processor","The hotel's CRM"]];
+const root=document.getElementById("parties");
+P.forEach(([k,,r,n])=>{root.insertAdjacentHTML("beforeend",`<div class="card party off" id="p_${k}"><div class="role">${r}</div><div class="nm">${n}</div><div class="kv" id="kv_${k}">not running yet</div><div class="never" id="nv_${k}"></div><div class="lg" id="lg_${k}"></div></div>`)});
+const short=s=>typeof s==="string"?(s.length>34?"…"+s.slice(-12):s):s;
+function kv(o,ind=0){let h="";for(const [k,v] of Object.entries(o||{})){const pad="&nbsp;".repeat(ind*2);
+  if(v&&typeof v==="object"&&!Array.isArray(v)){h+=`<div>${pad}<span class="k">${k}</span></div>`+kv(v,ind+1)}
+  else if(Array.isArray(v)){if(!v.length)h+=`<div>${pad}<span class="k">${k}:</span> none</div>`;else if(typeof v[0]==="object"){h+=`<div>${pad}<span class="k">${k}</span></div>`;v.slice(0,2).forEach(x=>h+=kv(x,ind+1))}else h+=`<div>${pad}<span class="k">${k}:</span> ${v.map(short).join(", ")}</div>`}
+  else{const pii=/^(name|email|phone|id_ref|guest_name)$/.test(k);const cls=pii&&v?"pii":(pii&&!v?"gone":"");const val=v===null?(pii?"erased":"none"):short(String(v));h+=`<div class="${cls}">${pad}<span class="k">${k}:</span> ${val}</div>`}}return h}
+const lens={};
+async function refresh(){for(const [k,port] of P){const el=document.getElementById("p_"+k);try{const r=await fetch(`http://127.0.0.1:${port}/state`);const d=await r.json();el.classList.remove("off");
+  document.getElementById("kv_"+k).innerHTML=kv(d.holds);document.getElementById("nv_"+k).textContent=d.never_holds?"Never holds: "+d.never_holds[0]:"";
+  const lg=(d.log||[]).slice(-2);document.getElementById("lg_"+k).innerHTML=lg.map(x=>`<div>${x.msg}</div>`).join("");
+  if((lens[k]??0)!==(d.log||[]).length){lens[k]=(d.log||[]).length;el.classList.add("hot");setTimeout(()=>el.classList.remove("hot"),1800)}}catch(e){el.classList.add("off");document.getElementById("kv_"+k).textContent="not running yet";document.getElementById("nv_"+k).textContent="";document.getElementById("lg_"+k).innerHTML="";lens[k]=0}}}
+setInterval(refresh,900);refresh();
+let since=0;const term=document.getElementById("term");
+async function pump(){try{const r=await (await fetch("/api/out?since="+since)).json();since=r.next;for(const l of r.lines){const d=document.createElement("div");d.textContent=l;if(l.startsWith("$"))d.className="p";else if(/^\s+ok /.test(l)||/PASS/.test(l))d.className="ok";else if(/ERROR|FAIL|✘/.test(l))d.className="e";term.appendChild(d)}
+  while(term.children.length>26)term.removeChild(term.firstChild)}catch(e){}}
+setInterval(pump,400);
+window.phone=(on,wait)=>{document.getElementById("phone").classList.toggle("on",on);document.getElementById("pbtn").classList.remove("w")};
+</script></body></html>

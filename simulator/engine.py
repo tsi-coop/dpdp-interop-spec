@@ -5,13 +5,13 @@ A scenario is a data file (simulator/scenarios/*.json): a cast, and steps. A ste
 macros such as `checkin`, `bundle`, `verify`) and `expect` checks. A check is a Python expression over the variables the actions saved,
 tagged with the requirement ids it demonstrates. Scenario files are trusted, local content (like test code): their expressions are evaluated.
 
-Every message is real: the actors sign, verify and refuse exactly as in demo/run_demo.py. The engine only drives them and records what happened.
+Every message is real: the actors sign, verify and refuse exactly as in simulator/run.py --all. The engine only drives them and records what happened.
 """
 import base64, copy, hashlib, json, os, re, sys, threading, time, traceback, uuid
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
-sys.path.insert(0, os.path.join(ROOT, "conformance")); sys.path.insert(0, os.path.join(ROOT, "demo"))
+sys.path.insert(0, os.path.join(ROOT, "conformance")); sys.path.insert(0, os.path.join(ROOT, "simulator", "parties"))
 import verify as V      # noqa: E402  (the offline verifier, reused as a library)
 import peer as PEER     # noqa: E402
 from world import P, DOM, http as _http   # noqa: E402

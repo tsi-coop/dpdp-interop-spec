@@ -1,6 +1,6 @@
 """Shared plumbing for the ILLUSTRATIVE reference implementation (not production code).
 
-Deliberate demo shortcuts (each is a deviation from the spec, listed in demo/README.md):
+Deliberate demo shortcuts (each is a deviation from the spec, listed in simulator/parties/README.md):
   * plain HTTP between services; the DPDP_HOSTS map "dials" https://<name> URLs to local ports
     while names, schemes and host rules are still validated as in the spec (no mTLS: SEC-001);
   * state is in memory; keys are random per run.
@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(ROOT, "conformance"))
 import verify as V  # noqa: E402  (offline verifier, reused as a library)
 from cryptography.hazmat.primitives import serialization  # noqa: E402

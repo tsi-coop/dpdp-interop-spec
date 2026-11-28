@@ -54,7 +54,7 @@ Drawn from the secondary sources in `spec/09-references.md` §9.3, now including
 
 ### Where this feeds the material
 
-- **Whitepaper (step 1):** one paragraph that opens with propagation and proof as the reason CM interoperability matters. Keep the wording simple and positive; log anything that reads as a missing feature in `prep/WHITEPAPER-GAPS.md`.
+- **Whitepaper (step 1):** one paragraph that opens with propagation and proof as the reason CM interoperability matters. Keep the wording simple and positive; log anything that reads as a missing feature in `prep/GAPS.md`.
 - **System design (step 2):** show the evidence trail (artefact, receipt, confirmation) as the thread through the diagrams.
 - **Simulator (step 3):** the narration can use "know it, control it, prove it" style plain questions: did the change reach everyone, and is there proof?
 - **Advanced Topics (step 5):** denial and sharing records, a principal-facing export, contractual access to records, change-of-control signal.

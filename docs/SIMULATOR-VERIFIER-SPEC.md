@@ -30,7 +30,7 @@ One engine, two front ends: **Explore mode** (interactive) and **Verify mode** (
 * Not a hosted public service in v0.1 (self-hosted, local). Hosting is a separate decision.
 * No real personal data. The tool ships synthetic data only and warns if a real-looking value is typed (see 7.3).
 * No TLS / mTLS in v0.1 (SEC-001 is shown as `NOT SIMULATED`).
-* Does not replace `demo/` or `conformance/`; reuses both.
+* Does not replace `simulator/parties/` or `conformance/`; reuses both.
 
 ## 3. Principles
 
@@ -58,7 +58,7 @@ One engine, two front ends: **Explore mode** (interactive) and **Verify mode** (
 | Term | Meaning |
 | :-- | :-- |
 | **World** | The set of running actors for a run: registry, CMs, fiduciary, processors, fault proxy |
-| **Actor** | One simulated party (reference implementation from `demo/ref/`) or an external one (SUT / plugin) |
+| **Actor** | One simulated party (reference implementation from `simulator/parties/ref/`) or an external one (SUT / plugin) |
 | **Scenario** | A named, data-defined script: world, inputs, steps, expected outcomes, requirement IDs |
 | **Run** | One execution of a scenario with chosen inputs; produces a **trace** and an **audit bundle** |
 | **Trace** | Ordered list of every message and internal event, with timestamps, parties, payloads, results |
@@ -79,17 +79,17 @@ One engine, two front ends: **Explore mode** (interactive) and **Verify mode** (
    ├─ Fault proxy       optional hop in front of any actor: delay / drop / dup / replay / skew
    ├─ Party-view builder, Verifier adapter (calls conformance/verify.py), Exporter
    ▼
- Actors (existing demo/ref/*.py, run as subprocesses): registry, cm (x N), fiduciary, processor (x N)
+ Actors (existing simulator/parties/ref/*.py, run as subprocesses): registry, cm (x N), fiduciary, processor (x N)
  + external actors (SUT/plugins) reached by URL
 ```
 
 ### 6.1 Reuse
-* Actors: `demo/ref/registry.py`, `cm.py`, `fiduciary.py`, `processor.py`, plus `common.py` (signing, PII guard, replay check, HTTP app).
+* Actors: `simulator/parties/ref/registry.py`, `cm.py`, `fiduciary.py`, `processor.py`, plus `common.py` (signing, PII guard, replay check, HTTP app).
 * Offline checks: `conformance/verify.py`. Schemas: `schemas/`. Examples: `examples/`.
 * The demo's existing control endpoints become the controller's levers: `/ops/checkin`, `/ops/checkin-raw`, `/ops/retry-erasure` (fiduciary); `/admin/respond`, `/admin/withdraw`, `/admin/pending`, `/admin/bundle` (CM); `/admin/down` (processor); `/admin/status` (registry).
 
 ### 6.2 Required changes to the reference actors (small)
-1. **Trace emission.** `App._do` already appends to `app.log`; extend it to also POST `{actor, direction, method, path, headers, body, status, response, t}` to `DPDP_TRACE_URL` if set. Do the same in the outbound `call()` so both ends of every hop are recorded. No-op when the variable is unset, so `demo/run_demo.py` is unchanged.
+1. **Trace emission.** `App._do` already appends to `app.log`; extend it to also POST `{actor, direction, method, path, headers, body, status, response, t}` to `DPDP_TRACE_URL` if set. Do the same in the outbound `call()` so both ends of every hop are recorded. No-op when the variable is unset, so `simulator/run.py --all` is unchanged.
 2. **Correlation.** Add `X-Trace-ID` (simulator-only header) propagated by actors so a hop can be linked to its cause. Not part of the protocol.
 3. **Injectable clock.** `now()` reads `DPDP_CLOCK_OFFSET` (seconds) so skew and expiry can be tested without waiting.
 4. **Processor behaviours** (section 8) selected by `--behaviour` or `/admin/behaviour`.
@@ -302,7 +302,7 @@ simulator/
   ui/index.html, app.js, style.css
   README.md
 ```
-`demo/ref/` stays the single set of reference actors; changes there are limited to 6.2 and keep `demo/run_demo.py` green.
+`simulator/parties/ref/` stays the single set of reference actors; changes there are limited to 6.2 and keep `simulator/run.py --all` green.
 
 ## 12. Honest limits (shown in the UI)
 
@@ -329,7 +329,7 @@ simulator/
 
 | Phase | Deliverable | Acceptance |
 | :-- | :-- | :-- |
-| **0** | Trace bus, clock offset, state endpoints in `demo/ref/`; `demo/run_demo.py` still green | Trace of S01 captured to a file |
+| **0** | Trace bus, clock offset, state endpoints in `simulator/parties/ref/`; `simulator/run.py --all` still green | Trace of S01 captured to a file |
 | **1** | Controller + UI: live diagram, inspector, step/play, S01 and S04, party view | A non-engineer can run S01 and explain who sees what |
 | **2** | Data editor and presets, scenario library S02, S03, S06 to S11, coverage panel, export/import | J1 to J3, J5, J7 work |
 | **3** | Processor behaviours, plugin by file and by URL, fault panel and proxy, S05, S13 | J4 and J6 work |
@@ -368,7 +368,7 @@ Replaces "pick a scenario, press play" with "build the ecosystem, wire it, run i
 
 | Node | Properties | Maps to |
 | :-- | :-- | :-- |
-| **Data Principal** | alias, handle (alias@cm_domain), home CM (by wire), choices per purpose (grant/deny), withdrawal timing | principal record in `demo/ref/cm.py` (`--principal`) |
+| **Data Principal** | alias, handle (alias@cm_domain), home CM (by wire), choices per purpose (grant/deny), withdrawal timing | principal record in `simulator/parties/ref/cm.py` (`--principal`) |
 | **Data Fiduciary** | name, fiduciary ID, domain, notice, **consent definition**: purposes (code, description, data categories, required), retention, statutory hold categories | `fiduciary.py` (needs refactor: consent definition is hard-coded today) |
 | **Consent Manager** | name, `cm_id`, domain, role (principal's CM / fiduciary's CM), registry status | `cm.py` |
 | **Data Processor** | ID, domain, mode (push / pull), behaviour (good, slow, flaky, down, no-ack, unsigned-ack, ...), or external URL | `processor.py` + behaviours (7.6) |

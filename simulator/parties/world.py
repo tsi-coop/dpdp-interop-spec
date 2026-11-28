@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The cast of the reference network, shared by the demo scenario (run_demo.py) and the Simulator (simulator/).
+"""The cast of the reference network, shared by the demo scenario and the Simulator.
 
 Three Consent Managers, two fiduciaries, two processors and a registry, each a separate process on its own port.
 `DPDP_HOSTS` "dials" https://<name> URLs to those local ports. Plain HTTP, test keys, synthetic data."""

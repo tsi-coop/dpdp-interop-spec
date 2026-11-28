@@ -7,7 +7,7 @@ Why this file exists: India's Account Aggregator ecosystem shipped first and add
 Run everything with:
 
 ```bash
-python3 -W ignore demo/run_demo.py        # 23 steps, every step asserted
+python3 -W ignore simulator/run.py --all        # 43 scenarios, every step asserted
 python3 -W ignore conformance/run.py      # offline verifier vectors
 ```
 
@@ -20,7 +20,7 @@ python3 -W ignore conformance/run.py      # offline verifier vectors
 | 3 | Consent fragmented across AAs | Immutable signed PCA + hash-chained events held by the principal's CM-A (STA-001, EVT-001, FLO-001) | demo step 19, `conformance/` | Demonstrated |
 | 4 | Unclear cross-party liability | Signed, timestamped artefacts; replay protection; CM-B relay attestation (SEC-002, SIG-004, RLY-001..003, RCP-001..003, FAN-002) | demo steps 5, 17, 20; `conformance/vectors/*/relay-*` | Demonstrated for the erasure-directive path; receipt return path and consent delivery not yet attested |
 | 5 | Erasure vs statutory retention | Erasure protocol: `purged_categories` vs `retained_under_legal_hold` + signed processor acks (§6, HLD-*, FAN-*) | demo steps 3, 4, 17 | Demonstrated |
-| 6 | Late retrofit vs day-one readiness | Wire protocol, OpenAPI, schemas, verifier and reference demo published together | CI, `conformance/`, `demo/` | Partly: v0.1 early draft |
+| 6 | Late retrofit vs day-one readiness | Wire protocol, OpenAPI, schemas, verifier and reference demo published together | CI, `conformance/`, `simulator/parties/` | Partly: v0.1 early draft |
 
 ## 1. Bilateral N×N integration
 
@@ -101,7 +101,7 @@ The demo asserts that timestamps are causally ordered, that the attestation is b
 
 **Spec answer.** Publish the contract, schemas, a verifier and a working reference *before* Consent Managers go live (the enforcement date reported for DPDP is 13 May 2027 **[legal review pending]**).
 
-**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 201 vectors, including those for the relay attestation on every hop), `demo/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
+**Evidence.** `openapi/`, `schemas/`, `examples/`, `conformance/` (verifier + 201 vectors, including those for the relay attestation on every hop), `simulator/parties/` (all parties: two kinds of CM, fiduciary and processors), all wired into CI (`.github/workflows/ci.yml`), which has not yet run on GitHub.
 
 **Limits.** This is **v0.1, an early draft** (the wire protocol string is still `1.0`, `/dpdp/v1`). No CM has implemented it. The demo has no TLS/mTLS (SEC-001) and is not production code. CI has not yet run on GitHub.
 

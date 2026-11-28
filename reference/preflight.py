@@ -1,0 +1,33 @@
+#!/usr/bin/env python3
+"""Check this machine can run the demo. Prints one line per check and exits non-zero if any required check fails."""
+import shutil, socket, subprocess, sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / "lib")); import config
+bad = []
+def row(ok, what, fix=""):
+    print(f"  {'ok  ' if ok else 'FAIL'} {what}" + (f"\n       -> {fix}" if not ok and fix else "")); 
+    if not ok: bad.append(what)
+def run(*c):
+    try: return subprocess.run(c, capture_output=True, text=True, timeout=30)
+    except Exception: return None
+
+print("Checking this machine for the DPDP four-node demo\n\nSettings in use (change them in demo.env, or with environment variables):")
+for k, v in config.SETTINGS: print(f"  {k:15} {v if v else 'NOT FOUND'}")
+print()
+row(sys.version_info >= (3, 9), f"Python {sys.version.split()[0]} (3.9 or newer)", "install Python 3.9+")
+try: import cryptography; row(True, f"python 'cryptography' package {cryptography.__version__}")
+except ImportError: row(False, "python 'cryptography' package", "pip install cryptography")
+try: import jsonschema; row(True, "python 'jsonschema' package")
+except ImportError: row(False, "python 'jsonschema' package (the spec's verifier uses it)", "pip install jsonschema")
+row(bool(shutil.which("docker")), "docker command", "install Docker Engine or Docker Desktop")
+r = run("docker", "compose", "version"); row(bool(r and r.returncode == 0), "docker compose v2 (" + ((r.stdout.strip() if r else "") or "not found") + ")", "install the Docker Compose v2 plugin")
+r = run("docker", "info"); row(bool(r and r.returncode == 0), "docker daemon reachable by this user", "start Docker, or add your user to the docker group")
+r = run("docker", "image", "inspect", config.DX_IMAGE); row(bool(r and r.returncode == 0), f"DX Node image {config.DX_IMAGE}",
+    "build it: cd <tsi-dx-node checkout> && mvn -q clean package -DskipTests && docker build -t " + config.DX_IMAGE + " .   (needs JDK 17 and Maven; commit 'branding' or later), or set DX_IMAGE")
+row(bool(config.SPEC_REPO), f"specification repo with conformance/verify.py ({config.SPEC_REPO or 'not found'})", "set DPDP_SPEC_REPO=/path/to/dpdp-interop-spec")
+row(bool(config.DX_NODE_REPO), f"DX Node repo with db/01_init.sql ({config.DX_NODE_REPO or 'not found'})", "set DX_NODE_REPO=/path/to/tsi-dx-node")
+for port in (8101, 8102, 8103, 8104, 8201, 8202, 8203, 8204):
+    s = socket.socket(); s.settimeout(0.5); busy = s.connect_ex(("127.0.0.1", port)) == 0; s.close()
+    row(not busy, f"port {port} is free", "something is listening there. Stop it, or run './run-demo.sh clean' if it is an earlier run of this demo")
+print()
+if bad: print(f"{len(bad)} check(s) failed. Fix them and run this again."); sys.exit(1)
+print("All checks passed.")

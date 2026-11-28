@@ -116,7 +116,7 @@ No code changes. Record each answer in your own repo (file, class, line, what yo
 
 ### 5.2 Message envelope
 
-Every profile message body (both lanes):
+Every profile message body (both lanes), **replies included**:
 
 ```json
 { "dpdp": "1.0", "service": "relay.consent.decision", "pack": "lifecycle/1",
@@ -134,6 +134,7 @@ Data leg message (fiduciary to processor):
   "payload": { "...business fields..." } }
 ```
 
+- **Replies carry the envelope.** A sync reply on a profile contract is a profile message: it has the same envelope, with the request's `correlation_id`, and its `artefacts[]` carry any artefact returned (for example a receipt or decision). A contract's `response_schema` describes the full envelope; the service-specific part is `body`. Validate the reply envelope first, then `body` against the service schema, as for a request. Data-leg messages use `dpdp_ref` and `payload` instead of the envelope, and a data contract's reply is not enveloped either.
 - `pack` is optional: it names the extension pack a message belongs to (for example `lifecycle/1`). A receiver that does not support it answers `ERR_EXTENSION_UNSUPPORTED` and never drops the message silently. Core messages omit it. An unknown field with no declared `pack` is refused.
 - Deadline and trace are **not** envelope fields. They travel in the node wire body (the node's own request body, covered by the body hash). List their field names in the C16 document.
 - Artefacts in `artefacts[]` are compact JWS with a `typ` per kind (`dpdp-pca+jwt`, `dpdp-event+jwt`, `dpdp-ack+jwt`, `dpdp-relay+jwt` and others). They travel in `artefacts[]`, never inside `body`.
@@ -154,7 +155,7 @@ A **profile** (versioned, machine readable, **we supply**) defines, per role, a 
 
 ### 5.4 Error codes
 
-The node's transport status carries the transport outcome; the body carries a protocol code. The closed set of standard codes: `ERR_CM_NOT_REGISTERED`, `ERR_INVALID_JWS_SIGNATURE`, `ERR_NOTICE_HASH_MISMATCH`, `ERR_ARTEFACT_EXPIRED`, `ERR_REPLAY_DETECTED`, `ERR_INVALID_HANDLE_FORMAT`, `ERR_EVENT_CHAIN_BROKEN`, `ERR_PROCESSOR_UNREACHABLE`, `ERR_PII_IN_PAYLOAD`, `ERR_BASIS_MISSING`, `ERR_EXTENSION_UNSUPPORTED`, `ERR_INVALID_REQUEST`. The node adds finer codes that map onto them: `ERR_UNKNOWN_CM` and `ERR_CM_SUSPENDED` to `ERR_CM_NOT_REGISTERED`; `ERR_PROCESSOR_UNCONFIRMED` to `ERR_PROCESSOR_UNREACHABLE`; `ERR_SHARE_NOT_CONSENTED` and `ERR_WITHDRAWAL_NOT_AUTHORISED` to `ERR_INVALID_REQUEST`; and the node-only `ERR_ROLE_NOT_PERMITTED`. `ERR_EXTENSION_UNSUPPORTED` is returned when an envelope names a `pack` the node does not support. **We supply** the final mapping table; build the codes now.
+The node's transport status carries the transport outcome; the body carries a protocol code. The closed set of standard codes: `ERR_CM_NOT_REGISTERED`, `ERR_INVALID_JWS_SIGNATURE`, `ERR_NOTICE_HASH_MISMATCH`, `ERR_ARTEFACT_EXPIRED`, `ERR_REPLAY_DETECTED`, `ERR_INVALID_HANDLE_FORMAT`, `ERR_EVENT_CHAIN_BROKEN`, `ERR_PROCESSOR_UNREACHABLE`, `ERR_PII_IN_PAYLOAD`, `ERR_BASIS_MISSING`, `ERR_EXTENSION_UNSUPPORTED`, `ERR_INVALID_REQUEST`. The node adds finer codes that map onto them: `ERR_UNKNOWN_CM` and `ERR_CM_SUSPENDED` to `ERR_CM_NOT_REGISTERED`; `ERR_PROCESSOR_UNCONFIRMED` to `ERR_PROCESSOR_UNREACHABLE`; `ERR_INVALID_RESPONSE` (a reply that fails envelope or schema validation; detected by the caller and normally local) to `ERR_INVALID_REQUEST`; `ERR_SHARE_NOT_CONSENTED` and `ERR_WITHDRAWAL_NOT_AUTHORISED` to `ERR_INVALID_REQUEST`; and the node-only `ERR_ROLE_NOT_PERMITTED`. `ERR_EXTENSION_UNSUPPORTED` is returned when an envelope names a `pack` the node does not support. This mapping is final; it is also part of the profile.
 
 ### 5.5 Rule reference (ids cited in the tests)
 

@@ -38,7 +38,7 @@ See the Status & Scope Note in the [README](README.md). We would much rather be 
   python3 tools/validate.py
   python3 tools/gen_traceability.py
   python3 -W ignore conformance/run.py
-  python3 -W ignore demo/run_demo.py
+  python3 -W ignore simulator/run.py --all
   ```
   CI runs the same checks (`.github/workflows/ci.yml`).
 

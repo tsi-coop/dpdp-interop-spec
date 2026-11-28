@@ -358,7 +358,7 @@
    "visual": "terminal",
    "data": {
     "lines": [
-     "$ python3 demo/run_demo.py",
+     "$ python3 -W ignore simulator/run.py --all",
      "✓ fiduciary is configured with exactly one CM: ['kavericm.example.in']",
      "✓ yet it obtained verified PCAs issued by two other CMs",
      "✓ the fiduciary's CM (Kaveri) holds no artefact, event or receipt",
@@ -371,7 +371,7 @@
     "caption": "Excerpt of real output. Entities are fictional. 3 Consent Managers + 1 enterprise + 2 processors"
    },
    "narration": "And don't take our word for it. The repository ships a runnable demo: three Consent Managers, one enterprise connected to only one, and two vendors. It runs consent and deletion, and an offline checker replays the audit trail. Tampering is caught.",
-   "evidence": "demo/run_demo.py (11 steps, all asserted); conformance/run.py (24 vectors)"
+   "evidence": "simulator/run.py --all (11 steps, all asserted); conformance/run.py (24 vectors)"
   },
   {
    "id": "lessons",

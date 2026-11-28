@@ -17,7 +17,7 @@ A pass says the protocol behaved as specified. It does not say data was actually
 |---|---|---|---|
 | Artefact and peer vectors | `conformance/vectors/`, `conformance/run.py` | Transport-independent checks of artefacts, bundles and peer rules | Runner is Python; the Java artefact layer must run the same files (C4) |
 | Offline verifier | `conformance/verify.py` | Checks an exported audit bundle | Needs DX Node's audit export in a form it can read (C12) |
-| Multi-party demo | `demo/run_demo.py` | 23 asserted steps, 98 checks, REST over HTTP | REST binding only; not node-to-node |
+| Multi-party demo | `simulator/run.py --all` | 43 asserted scenarios, REST over HTTP | REST binding only; not node-to-node |
 | Simulator scenarios | `simulator/scenarios/` (S01 to S40) | Core flows, negatives and industry variants, each check tagged with requirement ids | Runs the Python actors only; **cannot yet drive a third-party or real node** (listed as not built in `simulator/README.md`) |
 | DX Node scripts | `tsi-dx-node/examples/scripts/` | Setup, partners, contract, async, sync, negatives, consent channel | Bilateral trust, CEF v1; no registry, roles or JWS |
 | Traceability | `tools/traceability.json`, `spec/TRACEABILITY.md` | Requirement to test mapping | Several requirements cite no test (see GAPS B-section) |

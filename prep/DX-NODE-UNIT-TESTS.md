@@ -167,7 +167,7 @@ Test ids are `UT-<area>-<nn>`. **Gate** means required before conformance starts
 | UT-REL-09 | Trace id propagation | Same trace id on every hop in the audit record | Gate |
 | UT-REL-10 | Responder-hop authentication | Unauthenticated call to the responder URL refused; correct secret or mTLS accepted | Gate |
 | UT-REL-11 | Receiver-side idempotency (sync) | Same sender and key within the window returns the first result; handler runs once | |
-| UT-REL-12 | Handlers idempotent by business id | Double delivery of `request_id`, `erasure_request_id`, `artefact_id` has one effect | Gate |
+| UT-REL-12 | Handlers idempotent by business id | Double delivery of `request_id`, `erasure_request_id`, `artefact_id` has one effect | Not Gate for the node (approved 28 Nov 2026). The handlers belong to the application, not the node. The test moves to the reference application and demo |
 
 ### C11, C12, C13. Identity keys, audit and test mode, transport (`UT-KEY`, `UT-AUD`, `UT-TLS`)
 

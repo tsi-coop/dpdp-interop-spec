@@ -14,20 +14,46 @@
 
 ## 1. Executive summary
 
-This paper describes a federated network for Consent Manager interoperability. Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly. Each runs a role-locked node. A signed registry tells the nodes whom to trust. A self-hosted Simulator & Verifier lets anyone watch the flows and checks that real systems behave as agreed.
+Why does Consent Manager interoperability matter? Start with what happens after someone changes their mind. Say a Data Principal withdraws consent. The withdrawal only means something if it reaches every system that holds their data. Not just the one where they made the choice. The fiduciary then needs a way to show, later, that it did. A single Consent Manager on its own falls short here. A choice it records cannot travel to parties it is not connected to. And a flag in a database shows what was recorded, not what happened next. Interoperability fills the gap. Consent Managers pass the change along in a shared format. Signed records show who agreed to what, and when. They also show that each party acted on a withdrawal.
 
-The DPDP Rules 2025 provide for registered Consent Managers and expect their platforms to be interoperable. We could not find a published specification that describes how they exchange consent with one another, or how personal data and a later erasure travel between a fiduciary and its processors under that consent.
+This paper describes one way to make that work. It is a federated network. Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly. There is no hub in the middle. Each participant runs a node that can play only its own role. A signed registry tells the nodes whom to trust. A self-hosted Simulator & Verifier lets anyone watch the flows and check that real systems behave as agreed.
 
-The design has four parts.
+The DPDP Rules 2025 provide for registered Consent Managers. They expect their platforms to be interoperable. We could not find a published description of how two Consent Managers would exchange consent. We also could not find one for how personal data, and a later erasure, would travel between a fiduciary and its processors. This paper and the specification behind it try to fill that gap.
+
+The specification has two layers. The **Core** is what every participant implements. Five optional **extension packs** sit on top. A participant advertises the packs it supports, and the tools report each pack separately. So a participant can start with the Core and add only what it needs. The network is defined by the open specification, and anyone may build to it. **TSI DX Node**, built by the authors, is the **reference implementation**. We welcome review of the specification and of other implementations.
+
+**Who is this paper for?** Policy, legal and partner readers. It covers the problem, the idea, a walkthrough, governance and open questions. It stands on its own. Wire formats, the full service catalogue and the node's runtime capabilities are in the System Design document and the specification.
+
+### The Core in brief
+
+The design has four parts. Here is each in a sentence or two.
 
 1. **One network, three roles.** Every participant runs a node with exactly one role: Consent Manager, Data Fiduciary or Data Processor. The role is fixed at set-up and confirmed by the registry.
-2. **Channels from a registry, not handshakes.** A signed registry lists each node, its role, its keys and its status. Each node derives from it whom it may talk to. Adding a participant needs no work from anyone else.
-3. **Consent and data on separate planes.** Consent Managers carry consent, never personal data. Fiduciaries and processors carry data, each message tied to the consent that allows it by an opaque reference. Erasure travels back with signed proof.
+2. **Channels from a registry, not handshakes.** A signed registry lists each node, its role, its keys and its status. Each node works out from it whom it may talk to. Adding a participant needs no work from anyone else. The registry is run by an organisation nominated by the Data Protection Board. It reflects the Board's decisions to register, suspend or cancel a Consent Manager.
+3. **Consent and data on separate planes.** Consent Managers carry consent, never personal data. Fiduciaries and processors carry data. Each data message points to the consent that allows it, using an opaque reference. Erasure travels back with signed proof.
 4. **A way to find out whether it works.** A self-hosted Simulator & Verifier plays the parties so that anyone can watch the flows, and checks real systems against the same scenarios. It does not certify legal compliance.
 
-The specification has a **Core** that every participant implements and five optional **extension packs**, each advertised by the participants that support it and reported separately by the tools, so that a participant can start with the Core and add what it needs. The network is defined by an open specification that any party may implement. **TSI DX Node**, built by the authors, is the **reference implementation**. We invite review of the specification and of implementations from others.
+Everyone implements the **Core**. The extension packs are optional and come later. Here is what each role does in the Core, in plain steps.
 
-**How to read this paper.** This paper is for policy, legal and partner readers: the problem, the idea, the walkthrough, governance and open questions. The paper stands on its own. Readers who want wire formats, the full service catalogue and the node's runtime capabilities will find them in the companion System Design document and in the specification itself; nothing here depends on them.
+**A Consent Manager**
+
+1. **It registers once.** It gets a registry entry with its role, keys and status. Others trust the registry, not the Consent Manager's own word.
+2. **It records consent as a signed artefact.** When a principal says yes, it signs a Portable Consent Artefact and a "granted" event. A refusal, or a declined required purpose, produces no artefact.
+3. **It chains every change.** Withdrawal, update and expiry are each a signed event. Each is linked to the one before. Anyone can check the history offline.
+4. **It relays and attests.** As CM-B, it passes messages on. It signs a statement of when it received and forwarded each one. If it cannot deliver, it signs that too.
+5. **It stays content-blind and keeps the record.** It holds no personal data. It gives the principal a machine-readable export. It keeps the keys that signed its records.
+
+**A Data Fiduciary**
+
+1. **It shows a notice with a withdrawal link.** The notice goes with the consent request, and the Consent Manager checks its hash.
+2. **It keeps the consent reference.** It stores the artefact id and an opaque subject token against its customer record. From then on it uses the token, never the handle.
+3. **It ties every data message to the consent.** Each message to a processor carries the artefact it relies on, an opaque subject reference and the purpose.
+4. **It stops when consent ends.** This happens on withdrawal, at the Consent Manager or at its own portal, or on expiry.
+5. **It erases, fans out and proves it.** It erases what it may. It keeps what the law requires under a named hold. It tells each processor and collects their signed acknowledgements. Then it issues a signed receipt.
+
+A **Data Processor's** part is short. It serves a data contract. When an erasure instruction arrives, it stops, deletes and returns a signed acknowledgement.
+
+The rest of this paper explains the why and the how. The System Design document shows how the parts fit. The Simulator lets you watch it happen. Start with scenario S01, standard consent and withdrawal. The specification gives the exact rules and the checks, each numbered.
 
 ## 2. Key terms
 
@@ -202,7 +228,7 @@ The scenarios cover the standard consent and withdrawal, granular consent, a den
 
 ## 8. Adopting the network
 
-| You are | Start here |
+| You are | Begin with |
 |---|---|
 | **A processor** | Run a processor node. Publish a data contract. Use the Simulator & Verifier in simulator mode against your application. |
 | **A fiduciary or CMS vendor** | Run a fiduciary node connected to one Consent Manager. Verify the signed records with the offline verifier, then let the Simulator & Verifier play the Consent Managers and processors. |
@@ -214,7 +240,7 @@ The scenarios cover the standard consent and withdrawal, granular consent, a den
 
 * **Not a compliance tool.** Part A, item 9 of the First Schedule requires a Consent Manager's interoperable platform to be **independently certified** against standards the Board publishes. These tools cannot provide that. At most they help a participant prepare. The approved wording is: "Passed Simulator & Verifier version X against specification version Y."
 * **The specification is authoritative.** If a tool or a node and the specification disagree, the code is in error. A product built around a specification could become the standard by habit, so the node-to-node protocol is published with test vectors, scenarios are plain files, a second implementation exists, and conformance, not the code, decides compatibility.
-* **Vendor neutrality.** The specification, not any one node, defines compatibility. An open licence is necessary but not enough. The project adds a published protocol, a contribution policy with maintainers from more than one organisation, a naming rule separating the product from the profile, and a registry operator that is separate from the code owner or states plainly who signs.
+* **Vendor neutrality.** The specification, not any one node, defines compatibility. An open licence is necessary but not enough. The project adds a published protocol, a contribution policy with maintainers from more than one organisation, a naming rule separating the product from the profile, and a registry operator that is separate from the code owner. The design assumes an organisation nominated by the Data Protection Board runs the registry and signs the snapshot, so that the registry reflects the Board's registration, suspension and cancellation decisions and the authors of the code do not decide who is trusted **[LEGAL-REVIEW]**.
 * **Single-CM operation is the normal case.** The Rules describe one Consent Manager with fiduciaries on it. The network supports that simply. The two-CM path is an extension.
 * **Open legal questions.** Is the relay role a form of sub-contracting? Do commercial ties between a CM and a fiduciary create a conflict of interest? Is the data leg consistent with the Rules? May one organisation be both a CM and a fiduciary? What legal weight do signed receipts and relay statements carry? See Part B, items 6, 9 and 10. The tools test behaviour only. **[LEGAL-REVIEW]**
 * **Licences.** Specification: CC-BY-4.0. Schemas and code: Apache-2.0. DX Node is licensed separately in its own repository.
@@ -243,5 +269,5 @@ This is context and not evidence. It does not compare the two frameworks, and th
 * Statutory references were checked against the Gazette text of the DPDP Rules 2025. The interpretation still requires legal review.
 * Account Aggregator points are context, not evidence.
 * The tools test interoperable behaviour. They do not certify compliance with the Act or Rules, and a pass is not a certification under Part A, item 9 of the First Schedule.
-* The registry is a stand-in until the Board publishes a machine-readable one.
+* The registry is a stand-in until the Board publishes a machine-readable one. Its operator is assumed to be an organisation the Board nominates; the Rules leave that open.
 * Names and values in the figures are examples.

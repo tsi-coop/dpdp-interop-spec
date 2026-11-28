@@ -261,7 +261,7 @@ A pass says the protocol behaved as specified. It does not say data was actually
 |---|---|---|---|
 | Artefact and peer vectors | `conformance/vectors/`, `conformance/run.py` | Transport-independent checks of artefacts, bundles and peer rules | Runner is Python; the Java artefact layer must run the same files (C4) |
 | Offline verifier | `conformance/verify.py` | Checks an exported audit bundle | Needs DX Node's audit export in a form it can read (C12) |
-| Multi-party demo | `demo/run_demo.py` | 23 asserted steps, 98 checks, REST over HTTP | REST binding only; not node-to-node |
+| Multi-party demo | `simulator/run.py --all` | 43 asserted scenarios, REST over HTTP | REST binding only; not node-to-node |
 | Simulator scenarios | `simulator/scenarios/` (S01 to S40) | Core flows, negatives and industry variants, each check tagged with requirement ids | Runs the Python actors only; **cannot yet drive a third-party or real node** (listed as not built in `simulator/README.md`) |
 | DX Node scripts | `tsi-dx-node/examples/scripts/` | Setup, partners, contract, async, sync, negatives, consent channel | Bilateral trust, CEF v1; no registry, roles or JWS |
 | Traceability | `tools/traceability.json`, `spec/TRACEABILITY.md` | Requirement to test mapping | Several requirements cite no test (see GAPS B-section) |
@@ -575,7 +575,7 @@ Test ids are `UT-<area>-<nn>`. **Gate** means required before conformance starts
 | UT-REL-09 | Trace id propagation | Same trace id on every hop in the audit record | Gate |
 | UT-REL-10 | Responder-hop authentication | Unauthenticated call to the responder URL refused; correct secret or mTLS accepted | Gate |
 | UT-REL-11 | Receiver-side idempotency (sync) | Same sender and key within the window returns the first result; handler runs once | |
-| UT-REL-12 | Handlers idempotent by business id | Double delivery of `request_id`, `erasure_request_id`, `artefact_id` has one effect | Gate |
+| UT-REL-12 | Handlers idempotent by business id | Double delivery of `request_id`, `erasure_request_id`, `artefact_id` has one effect | Not Gate for the node (approved 28 Nov 2026). The handlers belong to the application, not the node. The test moves to the reference application and demo (GAPS A17) |
 
 #### C11, C12, C13. Identity keys, audit and test mode, transport (`UT-KEY`, `UT-AUD`, `UT-TLS`)
 

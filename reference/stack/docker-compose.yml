@@ -1,0 +1,69 @@
+# Four DX Nodes for the DPDP demo: Consent Manager A (Rohan's), Consent Manager B (the hotel's), the Data Fiduciary
+# (the hotel) and one Data Processor (its CRM). Each node has its own Postgres. Test mode, plain HTTP between nodes.
+# Everything a node trusts comes from ./state/registry (signed registry, trust root, profile), mounted read-only.
+x-node: &node
+  image: ${DX_IMAGE:-tsi-dx-node:v0.4-brand}
+  user: root
+  restart: unless-stopped
+  volumes:
+    - ../state/registry:/etc/dx/registry:ro
+  networks: [dpdp]
+x-env: &env
+  POSTGRES_DB: tsi_dx_node
+  POSTGRES_USER: tsi_admin
+  POSTGRES_PASSWD: secure_dev_password
+  POSTGRES_HOST: "jdbc:postgresql://${DB_HOST:-x}:5432"
+  TSI_DX_NODE_ENV: development
+  TSI_DX_NODE_MODE: test
+  TSI_DX_NODE_PEER_SCHEME: http
+  TSI_DX_NODE_REGISTRY_FILE: /etc/dx/registry/registry.jws
+  TSI_DX_NODE_REGISTRY_TRUST_ROOT: /etc/dx/registry/trust-root.json
+  TSI_DX_NODE_PROFILE_DIR: /etc/dx/registry/profile
+  TSI_DX_NODE_REGISTRY_POLL_SECONDS: "5"
+  TSI_EXPORT_PATH: /var/lib/tsi/exports/
+x-db: &db
+  image: postgres:15-alpine
+  restart: unless-stopped
+  environment: {POSTGRES_DB: tsi_dx_node, POSTGRES_USER: tsi_admin, POSTGRES_PASSWORD: secure_dev_password}
+  volumes:
+    - ${DX_NODE_DB_DIR:?set DX_NODE_REPO}:/docker-entrypoint-initdb.d:ro
+  healthcheck: {test: ["CMD-SHELL", "pg_isready -U tsi_admin -d tsi_dx_node"], interval: 5s, timeout: 5s, retries: 20}
+  networks: [dpdp]
+
+services:
+  cma-db: {<<: *db, volumes: ["${DX_NODE_DB_DIR:?set DX_NODE_REPO}:/docker-entrypoint-initdb.d:ro", "dpdp_cma_pg:/var/lib/postgresql/data"]}
+  cmb-db: {<<: *db, volumes: ["${DX_NODE_DB_DIR:?set DX_NODE_REPO}:/docker-entrypoint-initdb.d:ro", "dpdp_cmb_pg:/var/lib/postgresql/data"]}
+  df-db:  {<<: *db, volumes: ["${DX_NODE_DB_DIR:?set DX_NODE_REPO}:/docker-entrypoint-initdb.d:ro", "dpdp_df_pg:/var/lib/postgresql/data"]}
+  dp-db:  {<<: *db, volumes: ["${DX_NODE_DB_DIR:?set DX_NODE_REPO}:/docker-entrypoint-initdb.d:ro", "dpdp_dp_pg:/var/lib/postgresql/data"]}
+  cma:
+    <<: *node
+    hostname: cma
+    ports: ["8101:8080"]
+    environment: {<<: *env, POSTGRES_HOST: "jdbc:postgresql://cma-db:5432", TSI_DX_NODE_JWT_SECRET: cma_secret_32_chars_long_here_x, TSI_DX_NODE_BOOTSTRAP_TOKEN: dev-cma-setup-token, TSI_DX_NODE_BRAND_NAME: "Nidhi Node"}
+    depends_on: {cma-db: {condition: service_healthy}}
+  cmb:
+    <<: *node
+    hostname: cmb
+    ports: ["8102:8080"]
+    environment: {<<: *env, POSTGRES_HOST: "jdbc:postgresql://cmb-db:5432", TSI_DX_NODE_JWT_SECRET: cmb_secret_32_chars_long_here_x, TSI_DX_NODE_BOOTSTRAP_TOKEN: dev-cmb-setup-token, TSI_DX_NODE_BRAND_NAME: "Kaveri Node"}
+    depends_on: {cmb-db: {condition: service_healthy}}
+  df:
+    <<: *node
+    hostname: df
+    ports: ["8103:8080"]
+    environment: {<<: *env, POSTGRES_HOST: "jdbc:postgresql://df-db:5432", TSI_DX_NODE_JWT_SECRET: df_secret_32_chars_long_here_xxx, TSI_DX_NODE_BOOTSTRAP_TOKEN: dev-df-setup-token, TSI_DX_NODE_BRAND_NAME: "Deccan Node"}
+    depends_on: {df-db: {condition: service_healthy}}
+  dp:
+    <<: *node
+    hostname: dp
+    ports: ["8104:8080"]
+    environment: {<<: *env, POSTGRES_HOST: "jdbc:postgresql://dp-db:5432", TSI_DX_NODE_JWT_SECRET: dp_secret_32_chars_long_here_xxx, TSI_DX_NODE_BOOTSTRAP_TOKEN: dev-dp-setup-token, TSI_DX_NODE_BRAND_NAME: "CRM Node"}
+    depends_on: {dp-db: {condition: service_healthy}}
+
+networks:
+  dpdp: {name: dpdp-demo-net}
+volumes:
+  dpdp_cma_pg: {name: dpdp_demo_cma_pg}
+  dpdp_cmb_pg: {name: dpdp_demo_cmb_pg}
+  dpdp_df_pg: {name: dpdp_demo_df_pg}
+  dpdp_dp_pg: {name: dpdp_demo_dp_pg}

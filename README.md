@@ -4,9 +4,11 @@
 
 > **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India. Corrections and different views are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
-> **Implementation status.** A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the multi-party demo (three Consent Managers, two fiduciaries and two processors) runs over plaintext HTTP on localhost, without TLS or mTLS. The specification is a **Core** plus five optional **extension packs**; the verifier reports each separately.
+> **Implementation status.** A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the multi-party demo (three Consent Managers, two fiduciaries and two processors) runs over plaintext HTTP on localhost, without TLS or mTLS. The specification is a **Core** that every participant implements, plus five **optional extension packs** to add later; the verifier reports each separately.
 >
 > The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope. See [`AA-lessons.md`](AA-lessons.md) for what we took from the Account Aggregator rollout and what the demo proves.
+
+**New here?** Read the one-page [The Core in brief](docs/WHITEPAPER.md#the-core-in-brief) in the whitepaper: what a Consent Manager and a fiduciary each do in the Core.
 
 ---
 
@@ -45,8 +47,7 @@ dpdp-interop-spec/
 ├── openapi/                    # OpenAPI 3.1: Core operations, and the extension pack operations; bodies $ref the schemas
 ├── tools/                      # gen_examples.py (regenerate examples), extract_requirements.py, gen_traceability.py, validate.py (schemas + signatures + hash chain)
 ├── conformance/                # verify.py and packs.py (offline verifier), peer.py (peer-level rules), vectors/{valid,invalid,peer}, run.py (reports by tier)
-├── demo/                       # Illustrative reference implementation + scenario runner (docker compose or local)
-└── (impl/ not planned: the demo is the reference)
+└── reference/                  # Reference implementation on four real DX Node containers, with an evaluator guide
 ```
 
 ---
@@ -57,7 +58,7 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 | Implementation | Role | License | Link | Conformance |
 | :--- | :--- | :--- | :--- | :--- |
-| Illustrative reference (`demo/`) | All parties (principal's CM, fiduciary's CM, fiduciary, processors), in-memory | Apache 2.0 | [demo/](demo/) | Passes `conformance/`; no TLS/mTLS; not production code |
+| Reference implementation on four DX Node containers (`reference/`) | Principal's CM, fiduciary's CM, fiduciary, processor, each a separate node with its own application | Apache 2.0 | [reference/](reference/) | Offline verifier passes on its records; draft profile, test mode, not production code |
 
 *Building something aligned with `DPDP-REF-001`? Open a Pull Request to add it. New entries start as "Not yet assessed" until they are run against `conformance/`.*
 
@@ -65,7 +66,7 @@ The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source proj
 
 ## What Runs Today, and What Is Specified
 
-* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 32 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), the multi-party demo (`demo/`: 23 asserted scenarios), and the Simulator & Verifier (`simulator/`: 43 scenarios on the real reference parties, with a guided walk and a verification screen; see `simulator/README.md`).
+* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 32 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), the reference parties (`simulator/parties/`), the Simulator & Verifier (`simulator/`: 43 scenarios on those parties, with a guided walk and a verification screen; see `simulator/README.md`).
 * **Core and extension packs:** every conforming implementation supports the Core. The packs are optional, advertised in the directory entry and versioned separately: `representation/1` (nominee, guardian), `lawful-basis/1` (processing without consent, direct consent), `lifecycle/1` (renewal, inactivity, moving to another Consent Manager), `rights-grievance/1` (rights records, correction, the principal export) and `fiduciary-sharing/1` (one consent between two fiduciaries).
 * **Two ways to implement:** build natively to the transport-agnostic wire spec and prove it against `conformance/`, or use TSI DX Node, the reference enforcement runtime, which supplies signing, replay protection, role enforcement and audit chaining out of the box. Both are equally conforming.
 * **Specified, not yet built:** the DX Node DPDP profile, and running the Simulator & Verifier against real nodes, described in [`docs/SYSTEM-DESIGN.md`](docs/SYSTEM-DESIGN.md). They are design, not omissions.

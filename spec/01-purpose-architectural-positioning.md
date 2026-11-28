@@ -8,7 +8,7 @@ Yet high-level governance frameworks leave critical engineering questions unansw
 * How does a Consent Manager route consent grants and withdrawals **without ever reading the underlying personal data**?
 * What does a **Portable Consent Artefact** look like on the wire, and how is a withdrawal cryptographically verified when statutory tax or audit laws require retaining certain records?
 
-This document answers those questions with normative schemas, state machines, and API contracts. A standalone simulation and verification kit (`demo/`, `conformance/`) accompanies it; no conformance claim is made for any implementation.
+This document answers those questions with normative schemas, state machines, and API contracts. A standalone simulation and verification kit (`simulator/parties/`, `conformance/`) accompanies it; no conformance claim is made for any implementation.
 
 ### 1.2 Four Core Design Principles
 1. **[PRI-001]** **Single Control Plane for Data Principals:** Any individual MUST be able to view, update, and withdraw consent across all connected Data Fiduciaries using a single Consent Handle (`<alias>@<cm_domain>`).

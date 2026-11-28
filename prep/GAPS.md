@@ -105,10 +105,10 @@ The system design (section 8, and whitepaper section 6) says DX Node provides al
 | A11 | **Authentication on the hop to the application** (SD 8) | Not present (to confirm in source) | Build and document | |
 | A12 | **Audit export** in the Simulator's trace format, with a test-mode banner and synthetic-keys-only flag (SD 8, WP 7) | Audit and transfer logs exist; no export format | Build E10 | E10 |
 | A13 | **mTLS** at the connector and **encrypted identity keys at rest** (SD 8, SEC-001) | Both on DX Node's own planned list; keys are PEM in the database | Build E12 | E12 |
-| A14 | The **`DPDP-ARTEFACTS`** contract carries the spec's JWS unchanged; **CEF-EVENTS** stays for partners not on the spec, with a CEF-to-spec mapping (SD 8) | CEF `principal_id` is unmasked and the document is unsigned; `deadline_at` is required on erasure | Write the contract; E13 (`principal_id` to `subject_token`, bridge); decide `deadline_at` handling | E13 |
+| A14 | The **`DPDP-ARTEFACTS`** contract carries the spec's JWS unchanged; **CEF-EVENTS** is retired, no bridge or mapping (superseded by DX Node change C15, 27 Nov 2026) | CEF `principal_id` is unmasked and the document is unsigned; `deadline_at` is required on erasure | Write the contract; E13 (`principal_id` to `subject_token`, bridge); decide `deadline_at` handling | E13 |
 | A15 | The subject reference on the data leg is **opaque**, never the handle (WP 5.3 / SD 4.5) | CEF carries a plain business id | Enforce in the data-leg contract and test | D6 |
 | A16 | DX Node is released with a named **version** that contains A1 to A15 | v0.3.0 | Tag the release; update section 5 and 6 and the front notice | |
-| A17 | **Idempotency by business identifier** in handlers (SD 6.9) | Node does not track `event_id`; the application must | Profile rule plus tests | |
+| A17 | **Idempotency by business identifier** in handlers (SD 6.9) | Node does not track `event_id`; the application must | Profile rule plus tests. UT-REL-12 is no longer a node Gate test (approved 28 Nov 2026); build it in the reference application and demo | |
 | A18 | **Limits** that matter to multi-node operation (one process per database, per-process ordering and breaker state, no streaming, whole async package in memory) | Present | Decide whether to fix or to document in the node README. Not stated in the whitepaper. | R12 |
 
 **Check first against the source:** CEF behaviour, participant sync, signature scheme, how arrivals reach an application, whether signed records pass L1 and L2 unchanged, whether the node can hold Ed25519 and ES256 keys, whether the system-contract mechanism can take a profile, and what a failed async transfer looks like (the "phase 0" read-only checks the old section 8 described).
@@ -127,7 +127,7 @@ The system design (section 8, and whitepaper section 6) says DX Node provides al
 | B11 | **Pull mode** live check; **retry timing** (SV) | Pull-mode simulator scenarios exist; retry timing not asserted | Add scenarios and an assertion |
 | B12 | **Two fiduciaries on one principal** (SV, WP 10) | The sharing scenarios use a second fiduciary; two independent fiduciaries for one principal are not shown as such | Confirm against the scenarios; add one if missing |
 | B14 | **CI** runs the checks on GitHub (README) | `.github/workflows/ci.yml` runs every check including all 43 simulator scenarios; no run has been confirmed green | Run it; fix |
-| B16 | `demo/` and `openapi/` fate once the profile is agreed (old open question 9) | Undecided. The whitepaper says the demo supplies role-application logic | Decide; update section 6 |
+| B16 | `simulator/parties/` (the REST reference parties) and `openapi/` fate once the profile is agreed (old open question 9) | Undecided. The whitepaper says the reference supplies role-application logic; `reference/` now has a working application on real nodes | Decide; update section 6 |
 | B17 | **Traceability** coverage | 15 of 122 requirements cite no test, vector or demo step in `spec/TRACEABILITY.md`: PRI-001, DIR-001, DIR-002, DIR-005, BLD-002, BLD-003, SIG-005, SIG-006, HLD-001, RET-003, FAN-001, FAN-003, SEC-002, SEC-003, ENU-001. Several are exercised by simulator scenarios that `tools/traceability.json` does not cite | Cite them, or add vectors; regenerate the table |
 
 ## C. Simulator & Verifier
@@ -186,7 +186,7 @@ The release text does not list these. Fix each, then confirm no sentence in `doc
 | G1.8 | Section 6.6: contract ids are name-based UUIDs of `profile_version + service + owner node_id`; reconcile loop; relationship rules | Design only | Build (A3) and test |
 | G1.9 | Section 6.3: message envelope (`dpdp`, `service`, `message_id`, `correlation_id`, `artefacts`, `body`) and data message (`dpdp_ref`, `payload`) | No schema | Add to `schemas/` |
 | G1.10 | Section 4.6: "CM holds 0 personal-data content fields (identity and consent records only)" assertion in tests | Not written | Add to conformance |
-| G1.11 | Section 7: reference deployment (registry service, 3 CM nodes, 1 to 2 DF nodes, 2 DP nodes, Observer, one database per node) | `demo/` is one machine, REST, no nodes | Build |
+| G1.11 | Section 7: reference deployment (registry service, 3 CM nodes, 1 to 2 DF nodes, 2 DP nodes, Observer, one database per node) | `simulator/parties/` is one machine, REST, no nodes; `reference/` runs one CM-A, CM-B, DF and DP node (no Observer, one registry file, test mode) | Extend: 3 CM nodes, 1 to 2 DF nodes, 2 DP nodes, Observer, real registry service |
 | G1.12 | Section 9: negative scenarios (CM creates a data contract; fiduciary calls CM-A; processor calls a CM; role not in registry; suspended CM; expired snapshot; off-profile schema on a CM contract) | Not built | C4 (section C above) |
 | G1.13 | Section 6.13: test mode as a node setting: synthetic keys only, banner, refusal to start with a production-flagged registry | Not built | A12 |
 | G1.14 | Section 6.11: whether a fiduciary may hold the handle beyond what the CM channel delivered | Marked "confirm" in the old text | Confirm and state |
@@ -209,7 +209,7 @@ Run these against the DX Node source before building. A fatal mismatch means the
 
 ### G3. Questions the old design left open (now stated as decided or moved to reviewers)
 
-Decided in the text, so confirm each is right: token scope per principal and fiduciary (old Q1); processors declared in the registry (Q2); relay attestation on the receipt and delivery paths (Q5). Fiduciary CMS as a separate system behind the application (Q3) and registry onboarding evidence (Q7) are unresolved. Fate of REST `/dpdp/v1`, `openapi/` and `demo/ref` (Q8, B16) and the home for spec, profile, node and governance (Q9, D5) are unresolved. Still listed for reviewers in section 13: expiry semantics, nominee state, access scope, grievance codes, retry horizon, registry operator. Whether rights records come before or after the rest (old Q14) is an implementation-order choice, see H5.
+Decided in the text, so confirm each is right: token scope per principal and fiduciary (old Q1); processors declared in the registry (Q2); relay attestation on the receipt and delivery paths (Q5). Fiduciary CMS as a separate system behind the application (Q3) and registry onboarding evidence (Q7) are unresolved. Fate of REST `/dpdp/v1`, `openapi/` and `simulator/parties/ref` (Q8, B16) and the home for spec, profile, node and governance (Q9, D5) are unresolved. Still listed for reviewers in section 13: expiry semantics, nominee state, access scope, grievance codes, retry horizon, registry operator. Whether rights records come before or after the rest (old Q14) is an implementation-order choice, see H5.
 
 ### G4. Review gate (was section 18): conditions before any change is made
 
@@ -240,7 +240,7 @@ Figure `fig-phases.svg` still shows this order and is referenced by neither docu
 - [ ] **Permanent spec URL and GitHub org**, so the schema `$id` host can replace the placeholder `spec.dpdp-interop.example`. Decide when to push and tag (suggestion: push as a labelled draft, tag after review).
 - [ ] **Push to GitHub and get CI green** (the workflow has never run). Add `rfc3339-validator` and `rfc3987` so `format` checks are enforced.
 - [ ] **Run `openapi/` through a real OpenAPI validator** and add it to CI.
-- [ ] **Re-run the demo with docker compose** (updated for Tapti, not re-run), and re-run `demo/run_demo.py`, `conformance/run.py` and `tools/validate.py` before publishing.
+- [ ] **Re-run the four-node reference** (`reference/run-demo.sh`; run `reference/preflight.py` first), and re-run `simulator/run.py --all`, `conformance/run.py` and `tools/validate.py` before publishing.
 - [ ] **Third-party material.** Confirm the DPDP Rules and Act PDFs in `docs/sources/` (both Gazette texts) may be redistributed, or remove them.
 - [ ] **Licence follow-ups.** Decide on SPDX headers; confirm the scope of "documentation" under CC-BY-4.0 (`AA-lessons.md`, `CM-REGISTRATION-NOTES.md`, `README.md`, `CONTRIBUTING.md`, `docs/`); decide the licence of the videos and captions.
 - [ ] **Videos.** Rebuild the intro and mock-up videos (title, tagline, content-blind wording and notice changes are in the sources, not in the MP4s). Undecided: whether to keep, soften or drop the on-screen "the federated model is our proposal, not mandated by the Act or Rules" disclosure.
@@ -249,6 +249,10 @@ Figure `fig-phases.svg` still shows this order and is referenced by neither docu
 - [ ] **Published posts.** Decide which corrections to apply to the three published Substack posts (the correction notes were removed from the tree; see git history, `prep/POST-CORRECTIONS.md`), and add the repo link and date.
 
 ## I. Specification gaps from the earlier working log
+
+* [ ] **DL-003 wording (from DX Node Q&A, 27 Nov 2026).** State that a handle in `subject_ref` is refused with `ERR_INVALID_REQUEST` (it fails the `opaqueSubjectToken` pattern), and add a conformance vector for it. The node already behaves this way (positive scheme and token check; 146 tests pass).
+* [ ] **CSV data contracts.** The spec does not say how a CSV data leg carries the basis reference. The node does not check CSV contracts (behaves as in 0.3). Decide: define a header or sidecar in the spec, or leave data-leg format to the node. Not for the whitepaper.
+
 
 - [ ] **Pull mode (FAN-006 to FAN-008):** a demo processor and vectors for an ack matched to the wrong item, a replayed ack, and an unacknowledged item leaving the receipt INCOMPLETE (extends B11).
 - [ ] **Verifier:** full RFC 8785 (floats), ES256 vectors, denial-notice verification.
@@ -271,5 +275,5 @@ Figure `fig-phases.svg` still shows this order and is referenced by neither docu
 
 ## K. Whitepaper and system design text checks
 
-- [ ] Whitepaper: state the registry assumption (D4: an organisation nominated by the Data Protection Board runs it) as the answer to "who runs the registry" (DIR-006).
+- [x] Whitepaper: state the registry assumption (D4: an organisation nominated by the Data Protection Board runs it) as the answer to "who runs the registry" (DIR-006).
 - [ ] Re-derive the requirement-prefix table (BLD, ENU, FLO, STA, EVT meanings were inferred from section titles) from the spec text.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The Simulator's controller: manages the world (the parties), ingests the trace bus, runs scenarios and serves the UI's API.
 
-Local only: it binds to 127.0.0.1. It starts the same reference actors as demo/run_demo.py (demo/world.py), each posting every message it
+Local only: it binds to 127.0.0.1. It starts the same reference actors as simulator/run.py --all (simulator/parties/world.py), each posting every message it
 sends and receives to /api/trace/ingest. Nothing is faked: a scenario drives real parties and the UI shows what they actually did.
 """
 import atexit, glob, json, mimetypes, os, re, sys, tempfile, threading, time, urllib.parse
@@ -62,7 +62,7 @@ class World:
             for name, port in P.items():   # a leftover party from an earlier, killed simulator would answer instead of a fresh one and carry its old records
                 with socket.socket() as sk:
                     sk.settimeout(0.3)
-                    if sk.connect_ex(("127.0.0.1", port)) == 0: raise RuntimeError(f"port {port} ({name}) is already in use, probably by parties left over from an earlier simulator. Stop them (pkill -f demo/ref/) and start again.")
+                    if sk.connect_ex(("127.0.0.1", port)) == 0: raise RuntimeError(f"port {port} ({name}) is already in use, probably by parties left over from an earlier simulator. Stop them (pkill -f simulator/parties/ref/) and start again.")
             self.rundir = tempfile.mkdtemp(prefix="dpdp-sim-"); self.procs = []; self.jwks_cache = {}
             W.start(self.procs, self.rundir, self.trace_url, pull=self.pull, variant=self.variant); W.wait_ready(); self.up = True
     def stop(self):

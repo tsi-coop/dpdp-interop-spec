@@ -1,0 +1,6 @@
+state/
+demo.env
+__pycache__/
+node_modules/
+video/record.log
+*.webm

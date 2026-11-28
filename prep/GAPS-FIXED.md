@@ -2,7 +2,7 @@
 
 > **What this is.** The record of gaps that were closed, with the evidence. The open items are in [`GAPS.md`](GAPS.md). A gap is closed when its schema, requirement ids, valid and invalid conformance vectors and a demo or simulator run exist (the working rule in `GAPS.md`). Where a row closed with a part left over, the evidence is here and the leftover is a line in `GAPS.md`.
 >
-> Written 27 November 2026 from the register as it stood on 26 November 2026. **Reference keys.** **WP** = `docs/WHITEPAPER.md`, **SD** = `docs/SYSTEM-DESIGN.md`, **SV** = `docs/SIMULATOR-VERIFIER-SPEC.md`. Verified 27 November 2026: `conformance/run.py` (Core and all five packs pass), `tools/validate.py` and `demo/run_demo.py` pass; the simulator ran all 43 scenarios to PASS.
+> Written 27 November 2026 from the register as it stood on 26 November 2026. **Reference keys.** **WP** = `docs/WHITEPAPER.md`, **SD** = `docs/SYSTEM-DESIGN.md`, **SV** = `docs/SIMULATOR-VERIFIER-SPEC.md`. Verified 27 November 2026: `conformance/run.py` (Core and all five packs pass), `tools/validate.py` and `simulator/run.py --all` pass; the simulator ran all 43 scenarios to PASS.
 
 ## Protocol gaps
 
@@ -69,7 +69,7 @@ From [`docs/CORE-EXTENSION-SPLIT.md`](../docs/CORE-EXTENSION-SPLIT.md).
 | B4 | Request, acknowledge, callback pattern with no callback URLs in payloads (WP 5.1, SD 6.7) | Resolved 26 Nov 2026 by documenting both bindings: the REST binding keeps `callback_url`, checked against the intermediary CM's domain (FLO-003); the node binding returns the decision on the channel. SD 6.7 maps every node service to its REST operation and SD 6.3.1 states the choice |
 | B5 | Relay attestation covers the receipt return path and the consent-delivery path (DG9) | See DG9 |
 | B6 | Direct consent for a principal with no handle (DG7) | See DG7 |
-| B15 | The existing checks pass | Run on 27 Nov 2026: `conformance/run.py` (Core: 39 requirements exercised, all five packs pass), `tools/validate.py` (examples, signatures and hash chain) and `demo/run_demo.py` ("ALL STEPS PASSED") |
+| B15 | The existing checks pass | Run on 27 Nov 2026: `conformance/run.py` (Core: 39 requirements exercised, all five packs pass), `tools/validate.py` (examples, signatures and hash chain) and `simulator/run.py --all` ("ALL STEPS PASSED") |
 
 ## Simulator & Verifier
 
@@ -134,7 +134,7 @@ All five packs in `docs/CORE-EXTENSION-SPLIT.md` are specified (`spec/10` to `sp
 
 ## Act check (27 November 2026)
 
-The Act's text was read against every statutory point the repo takes from it. Confirmed: s.2(g), 2(i) to (k), 5(2), 6(7) to (9), 7, 8(6) to (8), 9, 13, 14, 16, 27 and the Schedule. Applied: the `PUBLIC_HEALTH` code for s.7(g) in spec 08, `conformance/peer.py`, `demo/ref/processor.py` and the system design; the Data Principal definition in spec 02; removal of the "not verified" notes. Conformance, validation and the demo pass after the change.
+The Act's text was read against every statutory point the repo takes from it. Confirmed: s.2(g), 2(i) to (k), 5(2), 6(7) to (9), 7, 8(6) to (8), 9, 13, 14, 16, 27 and the Schedule. Applied: the `PUBLIC_HEALTH` code for s.7(g) in spec 08, `conformance/peer.py`, `simulator/parties/ref/processor.py` and the system design; the Data Principal definition in spec 02; removal of the "not verified" notes. Conformance, validation and the demo pass after the change.
 
 ## Act findings closed (27 November 2026)
 

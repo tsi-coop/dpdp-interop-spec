@@ -1,6 +1,6 @@
 # Simulator & Verifier (local)
 
-Runs the real reference parties (three Consent Managers, two data fiduciaries, two processors and a registry) as separate local processes and draws every message between them. The fiduciary is whatever the scenario needs: a hotel by default, and a hospital, lender, school, online store or phone-banking line in the industry scenarios, which rename the parties and swap in that industry's purposes, notice and legal holds. The people, processors and Consent Managers are the same reference implementations throughout. Scenario files in `scenarios/` drive it; each step carries checks tagged with requirement ids, which feed the coverage panel.
+Runs the real reference parties (three Consent Managers, two data fiduciaries, two processors and a registry) as separate local processes and draws every message between them. The fiduciary is whatever the scenario needs: a hotel by default, and a hospital, lender, school, online store or phone-banking line in the industry scenarios, which rename the parties and swap in that industry's purposes, notice and legal holds. The people, processors and Consent Managers are the same reference implementations throughout. Scenario files in `scenarios/` drive it. Start with the Core scenarios (S01 to S23); the extension pack scenarios (S24 to S29) and the industry scenarios (S30 to S43) are optional and come later, and the picker lists them in that order.  each step carries checks tagged with requirement ids, which feed the coverage panel.
 
 > This tool demonstrates and tests interoperable behaviour against a test trust root, with synthetic data and test keys. It does not certify compliance with the DPDP Act or Rules.
 
@@ -11,7 +11,7 @@ python3 simulator/run.py S01 S17      # run some scenarios
 python3 simulator/run.py --all        # all of them (about 2.5 minutes)
 ```
 
-If the simulator is killed without a clean exit, its party processes can be left running on ports 9100 to 9107 and would answer the next run with old records; it now refuses to start and says so. Clear them with `pkill -f demo/ref/`.
+If the simulator is killed without a clean exit, its party processes can be left running on ports 9100 to 9107 and would answer the next run with old records; it now refuses to start and says so. Clear them with `pkill -f simulator/parties/ref/`.
 
 Needs Python 3 and the packages the demo already uses. Local only: it binds 127.0.0.1. Scenario files are trusted local content (checks are Python expressions).
 

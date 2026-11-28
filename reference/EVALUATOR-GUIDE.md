@@ -1,0 +1,244 @@
+# Evaluator guide: run and verify Rohan's consent across four DX Nodes
+
+This guide is for someone who wants to run the demo on their own machine and check the evidence themselves. You do not need to trust the video or our summary. You will start four real nodes, watch one consent travel through them, and then verify the signed records with the specification's own offline verifier, which contacts no node.
+
+Time: about 10 minutes to set up (longer if you build the node image), about 2 minutes to run.
+
+## 1. What you will see
+
+Four DX Node containers play the four roles in the DPDP interoperability model:
+
+| Console | Node id | Role | In the story |
+|---|---|---|---|
+| Nidhi Node | `nidhi-cm` | Consent Manager (CM) | Rohan's own Consent Manager (CM-A) |
+| Kaveri Node | `kaveri-cm` | Consent Manager (CM) | The hotel's Consent Manager (CM-B) |
+| Deccan Node | `deccan-hotel` | Data Fiduciary (DF) | The hotel |
+| CRM Node | `hotel-crm` | Data Processor (DP) | The hotel's CRM |
+
+The run does this, in order:
+
+1. Starts the four nodes from nothing. Each gets one role, fixed at set-up.
+2. Writes one signed registry. The nodes trust each other from it alone, with no handshakes.
+3. The processor writes a data contract (email hashed, phone masked) and the hotel accepts it.
+4. Rohan checks in. The hotel asks Kaveri, Kaveri finds Nidhi through the registry, and Rohan says yes to check-in verification and no to marketing.
+5. Nidhi signs a consent record. It returns through Kaveri, which adds its own signed relay statement. The hotel verifies it and sends the guest's data to the CRM under that consent.
+6. Rohan withdraws. The hotel stops, purges the guest's personal data, keeps the invoice under a named legal hold and tells the CRM. The CRM deletes and signs an acknowledgement. The hotel signs a receipt that returns to Nidhi through Kaveri.
+7. The signed records are verified offline, then a tamper test shows the verifier rejecting an edited consent.
+
+## 2. What this does and does not show
+
+It shows that four independent nodes, started from nothing, can carry a consent, a withdrawal and a signed erasure receipt, and that the records they produce verify against the specification without asking any node.
+
+It does not show that data was physically erased, that any party met a legal duty, or that the design is certified. It is a test setup: test mode, plain HTTP between nodes, synthetic data, throwaway keys. Passing is not a certification under the DPDP Rules.
+
+## 3. What you need
+
+| Need | Notes |
+|---|---|
+| Linux or macOS | Written and tested on Linux. macOS with Docker Desktop should work; not tested. |
+| Docker with Compose v2 | `docker compose version` must work, and your user must be able to run `docker`. |
+| Python 3.9 or newer | With `pip install cryptography jsonschema`. |
+| About 1 GB of free memory | Measured: roughly 200 MB per node and 40 MB per database. |
+| Ports 8101 to 8104 and 8201 to 8204 free | Consoles and application views. The preflight checks them. |
+| The `dpdp-interop-spec` repository | The demo uses its `conformance/verify.py` and JSON Schemas. |
+| The `tsi-dx-node` repository, commit `branding` or later | Its `db/` folder creates each node's database, and you build the node image from it. |
+| JDK 17 and Maven | Only to build the node image (step below). |
+
+Internet access is needed the first time, to pull `postgres:15-alpine` and any Maven dependencies.
+
+### Build the DX Node image
+
+The demo uses white-label console names (Nidhi Node and so on), which need the `branding` commit or later.
+
+```bash
+cd /path/to/tsi-dx-node
+git log --oneline | grep -i branding        # confirm you have it
+mvn -q clean package -DskipTests
+docker build -t tsi-dx-node:v0.4-brand .
+```
+
+If you build under another tag, set `DX_IMAGE` (next section).
+
+### Tell the demo where things are
+
+The demo finds the spec checkout automatically (this folder sits inside it). It finds the `tsi-dx-node` repository if it sits next to the spec checkout, in `~/opensource` or in `~`. Otherwise set the paths in a settings file:
+
+```bash
+cp demo.env.example demo.env
+# edit demo.env
+```
+
+```
+DPDP_SPEC_REPO=~/src/dpdp-interop-spec
+DX_NODE_REPO=~/src/tsi-dx-node
+DX_IMAGE=tsi-dx-node:v0.4-brand
+```
+
+Environment variables of the same names override the file. `python3 preflight.py` prints the settings it ended up using, so you can check them before anything starts.
+
+## 4. Quick start
+
+```bash
+python3 preflight.py        # checks the machine and prints the settings in use
+./run-demo.sh               # provisions four nodes, runs the journey, verifies, runs the tamper test
+```
+
+`./run-demo.sh` runs the preflight itself and stops if something is missing. It takes about 2 minutes. It ends with:
+
+```
+RESULT: PASS                         <- the real records verify
+...
+FAIL [SIG-002] PCA: signature invalid
+FAIL [RLY-002] relay[3] (CONSENT_DELIVERY) binds to the delivered PCA
+RESULT: FAIL RLY-002,SIG-002         <- the edited copy is rejected, as it should be
+```
+
+The first `RESULT: PASS` shows 59 passing checks in our run. Both results are expected. A pass on the real records and a fail on the edited copy together are the point.
+
+To remove everything afterwards: `./run-demo.sh clean`.
+
+## 5. Run it stage by stage
+
+If you would rather watch each step, run the stages yourself. Each can run alone and prints what it did.
+
+```bash
+python3 provision.py up         # four nodes, each with its own database
+python3 provision.py setup      # one role per node, fixed
+python3 provision.py identity   # each node's transport key and certificate
+python3 provision.py registry   # signed registry + trust root + DPDP profile; waits until nodes trust each other
+python3 provision.py data       # the processor's data contract, accepted by the hotel
+python3 provision.py apps       # one application and API key per node
+apps/start.sh                   # starts the four applications
+
+python3 flow.py checkin         # Rohan gives his handle at the hotel desk
+python3 flow.py decide          # Rohan accepts check-in verification, declines marketing
+python3 flow.py withdraw        # Rohan withdraws; erasure and receipt follow
+python3 flow.py verify          # offline verification of the signed records
+python3 flow.py tamper          # edit one flag in the consent and verify again
+```
+
+Stop between `decide` and `withdraw` to look at the party views and consoles while the hotel still holds the data.
+
+## 6. Look around
+
+Console password for all four: `Passw0rd!x`.
+
+| Console | URL | Administrator |
+|---|---|---|
+| Nidhi Node | http://localhost:8101 | `admin@nidhicm.example.in` |
+| Kaveri Node | http://localhost:8102 | `admin@kavericm.example.in` |
+| Deccan Node | http://localhost:8103 | `admin@deccan.example.in` |
+| CRM Node | http://localhost:8104 | `admin@crm.deccan.example.in` |
+
+Worth opening:
+
+- **Partner Nodes** (any console): the partners come only from the signed registry, read-only. Try the other consoles to see the same four nodes.
+- **Data Contracts** (Deccan or Kaveri): the profile channels the node made by itself, with no invitations. On CRM Node, `hotel-guest-data` is the contract the processor wrote.
+- **Transfer Logs** (Deccan): each message is an audited transfer. After the journey you will see the consent delivery and the data transfer.
+- **Audit Trail**: every call with a trace id.
+- **Dashboard**: the node's role and the red test-mode banner.
+
+Each application also serves a party view of what that party holds:
+
+```bash
+curl -s localhost:8201/state | python3 -m json.tool   # Nidhi: identity token and consent records. No personal data.
+curl -s localhost:8202/state | python3 -m json.tool   # Kaveri: relay counts only.
+curl -s localhost:8203/state | python3 -m json.tool   # Deccan: the guest's data, then "erased" after withdrawal; invoice kept.
+curl -s localhost:8204/state | python3 -m json.tool   # CRM: hashed email, masked phone, then empty after deletion.
+```
+
+## 7. Verify it yourself
+
+### 7.1 Run the verifier on the evidence
+
+`flow.py verify` writes the evidence to `state/bundle.json`. You can run the specification's verifier on it directly:
+
+```bash
+python3 /path/to/dpdp-interop-spec/conformance/verify.py state/bundle.json
+```
+
+It prints one line per check (signature, canonical form, event chain, relay statements, receipt, processor acknowledgement) and ends with `RESULT: PASS`. It uses the keys bundled in the file. No node is contacted. You can switch the demo off first and it still passes.
+
+The bundle joins records from different parties: Nidhi holds the consent, events, directive and receipt, and the hotel holds the relay statement for consent delivery.
+
+### 7.2 Read the records
+
+A signed record is a compact JWS. The middle part is its payload:
+
+```bash
+python3 -c "import json,base64;b=json.load(open('state/bundle.json'));p=b['pca_jws'].split('.')[1];print(json.dumps(json.loads(base64.urlsafe_b64decode(p+'='*(-len(p)%4))),indent=1))"
+```
+
+Check for yourself that the consent record has Rohan's opaque token and the hotel's id, and does not have his name, phone or email. Swap `pca_jws` for any entry in `events`, `receipts` or `relay_attestations` to read those.
+
+### 7.3 Break it
+
+`flow.py tamper` flips marketing from refused to granted in a copy (`state/bundle-tampered.json`), leaving the signature alone. The verifier rejects it (`SIG-002`, and `RLY-002` for the relay statement that points at the consent by its hash). Edit the copy any other way you like and run the verifier again.
+
+### 7.4 Check the claims in section 1
+
+| Claim | How to check |
+|---|---|
+| Neither Consent Manager holds personal data | `curl localhost:8201/state` and `8202/state`: only tokens, ids and counts. Search `state/logs/cma.log` and `cmb.log` for `Rohan Mehta` or `9876543210`: no match. |
+| The hotel purged on withdrawal | `curl localhost:8203/state`: `name`, `email`, `phone`, `id_ref` show `erased`, the invoice remains. |
+| The processor deleted its copy | `curl localhost:8204/state`: no records, and the subject token is under `tokens erased`. |
+| The processor never had the raw email or phone | Before `flow.py withdraw`, `curl localhost:8204/state`: the email is a hash and the phone is masked. The contract the processor wrote did it. |
+| Roles are fixed | Console Dashboard shows the role. The node refuses a role change; the database has a trigger (see the DX Node handback note). |
+| Trust comes from the registry only | Partner Nodes shows no way to add or remove a partner. |
+| The records need no node to verify | Stop everything (`apps/stop.sh` and `docker stop $(docker ps -q --filter name=dpdp-demo)`), then run 7.1 again. |
+
+## 8. What a pass means
+
+- `RESULT: PASS` means the signatures are valid, the records are canonical, the event chain is intact and in a legal order, each relay statement binds to the record it relays, and the receipt and acknowledgement are consistent with the directive.
+- It does not mean the parties acted correctly in the real world, that the legal hold codes are right (they are illustrative), or that any duty under the Act is met.
+- The hold codes, retention periods and notice text in the demo are examples. Statutory points are marked for legal review in the specification.
+
+## 9. Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| Preflight: `port 81xx is free` fails | Another process, or an earlier run. `./run-demo.sh clean`, or stop the other process. |
+| Preflight: image not found | Build it (section 3), or set `DX_IMAGE` to an image you have. |
+| `Cannot find: DPDP_SPEC_REPO` or `DX_NODE_REPO` | Set them in `demo.env` or the environment. |
+| Console still says "TSI DX Node" | The image predates the `branding` commit. Rebuild from a newer commit. |
+| A stage hangs at "Wait until each node trusts the others" | The registry file was not readable by the containers, or a node did not start. `docker logs dpdp-demo-df-1`. Then `./run-demo.sh clean` and try again. |
+| `flow.py decide` times out | An application is not running. `apps/start.sh`, then look at `state/logs/*.log`. |
+| A `flow.py` step fails or times out after you skipped one | The steps depend on each other. Run them in the order in section 5. |
+| Everything is stuck after an interrupted run | `./run-demo.sh clean` removes the containers, volumes and `state/`. |
+
+Application logs are in `state/logs/`. Each line shows which party did what, so you can follow one message across the four.
+
+## 10. What is simplified or open
+
+These do not change the result above, but you should know them.
+
+- **Async only.** Every service in the profile uses the async lane. A DX Node cannot yet answer a sync service on a profile contract, so the whitepaper's sync-lane flows are not exercised.
+- **Applications make the decisions.** The nodes carry and govern messages. Consent, withdrawal, erasure and receipts are decided and signed by the small applications in `apps/dpdp_app.py`, using keys the registry lists. A DX Node does not sign artefacts itself.
+- **A draft profile.** `lib/dpdp_profile.py` is a first, unpublished profile written for this demo.
+- **Test setup.** Test mode, plain HTTP between nodes, a test registry signer, throwaway keys, synthetic data.
+- **One happy path.** The demo runs one consent, one withdrawal and one receipt. It does not exercise failures, extension packs or a second Consent Manager per principal. The specification's simulator and conformance vectors cover those.
+- **Findings for the node team** are listed in the README (F1 to F6).
+
+## 11. Optional: record the video
+
+```bash
+cd video && npm i playwright           # once
+CHROME_PATH=/path/to/chrome node record.js   # after: python3 server.py &
+```
+
+Needs Google Chrome. The recording takes about 5 minutes and writes `dpdp-four-node-demo.webm`.
+
+## 12. Files
+
+| Path | What it is |
+|---|---|
+| `run-demo.sh`, `preflight.py` | One-command run and the machine check |
+| `provision.py` | The provisioning stages (reset, up, setup, identity, registry, data, apps) |
+| `flow.py` | Rohan's journey, offline verification and the tamper test |
+| `apps/dpdp_app.py` | One application per node (consent, relay, hotel, CRM logic) |
+| `lib/dpdp_profile.py` | The DPDP profile: services each role offers, with closed schemas |
+| `lib/registry.py` | Builds and signs the test registry |
+| `lib/config.py`, `demo.env.example` | Where the repositories and image are |
+| `stack/docker-compose.yml` | The four nodes and their databases |
+| `state/` | Everything a run creates: keys, registry, logs, `bundle.json` (deleted by `clean`) |
+| `video/` | The recording tooling |

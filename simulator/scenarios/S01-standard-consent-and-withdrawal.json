@@ -35,7 +35,7 @@
     {
       "id": "consent",
       "title": "Rohan checks in; his Consent Manager records his consent",
-      "narrate": "Rohan gives his handle at the hotel desk. The hotel asks its own Consent Manager (Kaveri), which finds Rohan's (Nidhi) through the registry. Rohan decides in his Consent Manager's app: yes to check-in verification, no to marketing. Nidhi signs a PCA and a GRANTED event and sends them back through Kaveri.",
+      "narrate": "Rohan gives his handle at the hotel desk. The hotel asks its own Consent Manager (Kaveri), which finds Rohan's (Nidhi) through the registry. Rohan decides in his Consent Manager's app: yes to check-in verification, no to marketing. Nidhi signs the consent record and a \"granted\" entry in its history and sends them back through Kaveri, so the hotel has proof of exactly what Rohan agreed to.",
       "notice": "The consent request carries the notice itself, and Nidhi checks its hash before showing it to Rohan. The hotel stores an artefact id and an opaque token for Rohan, never his handle.",
       "do": [
         {
@@ -160,7 +160,7 @@
     {
       "id": "withdraw",
       "title": "Rohan withdraws; the directive reaches the hotel and its processors",
-      "narrate": "Rohan withdraws in his Consent Manager's app. Nidhi signs a WITHDRAWN event and sends an erasure directive through Kaveri to the hotel. Kaveri signs a relay attestation of when it received and delivered it. The hotel stops processing, purges, tells each processor, and signs a receipt.",
+      "narrate": "Rohan withdraws in his Consent Manager's app. Nidhi signs a \"withdrawn\" entry and sends an erasure instruction through Kaveri to the hotel. Kaveri signs a stamp of when it received and delivered it. The hotel stops processing, erases what it may, tells each processor, and signs a receipt. Did the change reach everyone? Each processor's signed confirmation is the proof.",
       "notice": "The directive carries an artefact id and an opaque token only. The receipt separates what was purged from what is retained under legal hold (a GST invoice, and mandatory log retention).",
       "do": [
         {

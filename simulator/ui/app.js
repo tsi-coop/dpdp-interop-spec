@@ -38,7 +38,7 @@ function go(stage){if(stage!=="walk")document.getElementById("coach")?.remove();
 function vPick(){
   const groups={};S.scenarios.forEach(s=>(groups[s.industry?"~"+s.industry:s.tier]??=[]).push(s));
   const keys=Object.keys(groups).sort((a,b)=>(a==="core"?-1:a[0]==="~"?1:0)-(b==="core"?-1:b[0]==="~"?1:0)||a.localeCompare(b));
-  const title=t=>t==="core"?"Core protocol":t[0]==="~"?"Industry: "+t.slice(1):"Extension pack: "+t;
+  const title=t=>t==="core"?"Core protocol":t[0]==="~"?"Industry (optional, later): "+t.slice(1):"Optional extension pack: "+t;
   $("#body").innerHTML=`<div class="card" style="margin-bottom:14px"><b>Pick a scenario.</b> You will get a short brief of who is involved, then walk through it one step at a time with real parties running on this machine. When the walk ends you can verify the records.
    ${S.run?`<div style="margin-top:6px" class="skip">A session is running (${esc(S.summary?.title||"")}). Starting another deletes its state.</div>`:""}</div>`+
    keys.map(k=>`<h3 style="margin:16px 0 6px;color:var(--mute);font-size:12px;text-transform:uppercase">${esc(title(k))}</h3><div class="cards">${groups[k].map(s=>`<div class="pcard" data-id="${s.id}"><b>${s.id}</b> ${esc(s.title)}<div class="g">${esc(s.goal)}</div><div>${s.tags.filter(t=>t!==s.industry).map(t=>`<span class="tag">${esc(t)}</span>`).join("")}<span class="tag">${s.steps} step${s.steps===1?"":"s"}</span></div></div>`).join("")}</div>`).join("");
@@ -54,7 +54,7 @@ function vBrief(){
     row(ROLES.fid[0],fidName,ROLES.fid[1]),...(t.name?[row("Transferee fiduciary",t.name,"Receives data from the source with the principal's consent.")]:[]),
     ...((c.processors||[]).length?[row(ROLES.proc[0],(c.processors||[]).map(cmn).join(", "),ROLES.proc[1])]:[]),row(ROLES.reg[0],"Registry",ROLES.reg[1])];
   const tour=sc.steps.map((s,i)=>`<li><b>${esc(s.title)}</b><div style="color:var(--mute)">${esc(s.narrate)}</div></li>`).join("");
-  $("#body").innerHTML=`<div class="cols"><div class="card"><h3>${sc.id}</h3><div style="font-size:18px;font-weight:600">${esc(sc.title)}</div><p>${esc(sc.goal)}</p>
+  $("#body").innerHTML=`<div class="cols"><div class="card"><h3>${sc.id}</h3><div style="font-size:18px;font-weight:600">${esc(sc.title)}</div><p>${esc(sc.goal)}</p><p style="color:var(--mute)">Two questions to keep in mind as you step through: <b>did the change reach everyone, and is there proof?</b></p>
    <div>${(sc.tags||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join("")}${(sc.requirements||[]).map(r=>`<span class="tag">${r}</span>`).join("")}</div>
    <h3 style="margin-top:14px">The journey (${sc.steps.length} step${sc.steps.length===1?"":"s"})</h3><ol style="padding-left:18px">${tour}</ol>
    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="p" id="begin">Begin the walk</button><button class="s" id="back">Choose another</button></div><div id="bmsg" style="color:var(--mute);margin-top:6px">Real parties start on this machine (about 3 seconds). Starting deletes any earlier session.</div></div>
@@ -209,14 +209,14 @@ function renderNarr(){
   const n=S.steps.length,r=S.summary||{},done=!!r.result,p=S.pos,lat=latestIdx();
   let tag="",body="",nextLabel="Next ▶",nextOff=false,prevOff=!p||(p.i===0&&p.k===-1);
   if(S.want!=null||(!p&&r.status==="running")){tag="Running";body=`<div class="ct">Running the next step…</div><div class="cb">The parties on this machine are exchanging real messages.${S.awaiting?" The principal's decision is being applied for you.":""}</div>`;nextOff=true;nextLabel="Running…"}
-  else if(!p){tag="Ready";body=`<div class="ct">Ready to start: ${esc(S.scen.title)}</div><div class="cb">${n} steps. Each step shows what the person does, then every message between the systems, one at a time. Press <b>Next</b> to begin.</div>`;nextLabel="Start ▶";prevOff=true}
+  else if(!p){tag="Ready";body=`<div class="ct">Ready to start: ${esc(S.scen.title)}</div><div class="cb">${n} steps. Each step shows what the person does, then every message between the systems, one at a time. As you go, ask two things: did the change reach everyone, and is there proof? Press <b>Next</b> to begin.</div>`;nextLabel="Start ▶";prevOff=true}
   else{
     const st=S.steps[p.i],evs=stepEvs(p.i),m=evs.length,last=p.i===n-1&&done;
     if(p.k===-1){tag=`Step ${p.i+1} of ${n}`;const ua=userAction(evs);
       body=`<div class="ct">${esc(st.title)}</div><div class="cb">${esc(st.narrate)}</div><div class="ua"><b>Person's action:</b> ${ua||"None in this step. The systems talk to each other, no one taps anything."}${ua?` <span class="skip">(applied for you; see the phone tab →)</span>`:""}</div>`;nextLabel=m?"Show the messages ▶":"Next ▶"}
     else if(p.k<m){const e=evs[p.k];tag=`Step ${p.i+1} of ${n} · message ${p.k+1} of ${m}`;const ok=e.status>0&&e.status<400;
       body=`<div class="ct">${esc(nm(e.from))} → ${esc(nm(e.to))}</div><div class="cb">${esc(describe(e))}</div><div class="cb"><b class="${ok?"pass":"fail"}">${e.status?(ok?"Accepted ("+e.status+")":"Refused ("+e.status+")"):"No response"}</b>${e.resp&&e.resp.error?" · "+esc(e.resp.error):""}</div>`}
-    else{tag=`Step ${p.i+1} of ${n} · result`;body=`<div class="ct">What this step proved</div>${st.checks.length?st.checks.map(x=>`<div class="chk"><span class="${x.ok?"pass":"fail"}">${x.ok?"✓":"✗"}</span> ${esc(x.msg)} <code>${(x.req||[]).join(" ")}</code></div>`).join(""):`<div class="cb">No checks in this step.</div>`}${st.error?`<div class="fail">${esc(st.error)}</div>`:""}${st.notice?`<div class="notice">${esc(st.notice)}</div>`:""}`;
+    else{tag=`Step ${p.i+1} of ${n} · result`;body=`<div class="ct">What this step proved</div><div class="cb" style="color:var(--mute)">Did the change reach everyone, and is there proof? These checks are the evidence.</div>${st.checks.length?st.checks.map(x=>`<div class="chk"><span class="${x.ok?"pass":"fail"}">${x.ok?"✓":"✗"}</span> ${esc(x.msg)} <code>${(x.req||[]).join(" ")}</code></div>`).join(""):`<div class="cb">No checks in this step.</div>`}${st.error?`<div class="fail">${esc(st.error)}</div>`:""}${st.notice?`<div class="notice">${esc(st.notice)}</div>`:""}`;
       if(last){nextLabel="Verify the records →";body+=`<div class="cb"><b class="${r.result==="PASS"?"pass":"fail"}">${r.result}</b> · ${r.passed} checks passed, ${r.failed} failed. The walk is over.</div>`}
       else if(p.i===lat&&r.status!=="waiting"){nextLabel="Running…";nextOff=true}
       else nextLabel=`Next step ▶`}
@@ -272,7 +272,7 @@ async function renderVerify(){
   const multi=d.artefacts.length>1;let tag=`Verification · ${S.vb+1} of ${n}`,title="",body="",left="",last=b.k==="done";
   if(b.k==="intro"){
     title="What we are about to check";
-    body=`<div class="cb">Every consent leaves behind <b>signed records</b>: the consent itself, each event, erasure receipts and relay stamps. The offline verifier takes these records, with the public keys bundled inside, and checks them <b>without asking any party</b>. If someone later denies what happened, this is the evidence.</div><div class="cb">Each step shows the actual checks the verifier ran and what they mean.</div>${S.partial?`<div class="ua"><b class="skip">The scenario is not finished:</b> this checks what exists so far.</div>`:""}`;
+    body=`<div class="cb">Every consent leaves behind <b>signed records</b>: the consent itself, each event, erasure receipts and relay stamps. The offline verifier takes these records, with the public keys bundled inside, and checks them <b>without asking any party</b>. If someone later asks <b>did the change reach everyone, and is there proof?</b>, these records are the answer.</div><div class="cb">Each step shows the actual checks the verifier ran and what they mean.</div>${S.partial?`<div class="ua"><b class="skip">The scenario is not finished:</b> this checks what exists so far.</div>`:""}`;
     left=`<h3>Records the verifier is checking</h3>${d.artefacts.length?`<table>${d.artefacts.map((a,i)=>a.error?`<tr><td colspan="2" class="fail">${esc(a.error)}</td></tr>`:`<tr><td><b>Record ${i+1}: ${esc(a.fiduciary)}</b><br><small>consent ${esc(a.artefact_id.slice(0,26))}…</small></td><td><small>Signed consent, then events: ${a.events.join(" › ")}; plus any receipts, relay stamps and public keys. ${a.rows} checks in all.</small></td></tr>`).join("")}</table>`:`<div style="color:var(--mute)">No consent artefact exists in this session. In an attack or refusal scenario that is the correct outcome: nothing was signed or stored, and the evidence is the refusals in the walk. The privacy check below still applies.</div>`}`;
   }else if(b.k==="stage"){
     const x=b.x,h=HOW[x.name]||[x.name,""];title=h[0];
@@ -291,7 +291,7 @@ async function renderVerify(){
     return;
   }else{
     title=d.ok?"Everything verified":"Something failed verification";
-    body=`<div class="cb"><b class="${d.ok?"pass":"fail"}">${d.ok?"Every stage reached verified, and the tampered copy was rejected.":"At least one stage failed. Go back through the steps to see which."}</b></div><div class="cb" style="color:var(--mute);font-size:12px">Verification shows each record is well-formed, correctly signed and consistent with the others. It does not prove the parties acted correctly, or that a legal duty is met.</div>
+    body=`<div class="cb"><b class="${d.ok?"pass":"fail"}">${d.ok?"Every stage reached verified, and the tampered copy was rejected.":"At least one stage failed. Go back through the steps to see which."}</b></div><div class="cb" style="color:var(--mute);font-size:12px">Each stage above answers part of those two questions: whether the change travelled, and whether signed evidence exists. Verification shows each record is well-formed, correctly signed and consistent with the others. It does not prove the parties acted correctly, or that a legal duty is met.</div>
      <div class="cb">The same world is still running. Explore it freely: act as the principal, send your own messages, inject faults, or check a bundle.</div><div class="cbtn2"><button class="p" id="ex">Explore this world ▶</button></div>`;
     left=`<h3>All stages</h3>${d.stages.map(x=>`<div class="vstage ${x.reached?(x.ok?"ok":"bad"):"na"}"><span class="vmark">${x.reached?(x.ok?"✓":"✗"):"–"}</span><div><b>${esc(x.name)}</b><div style="color:var(--mute);font-size:12px">${x.reached?`${x.rows} check${x.rows===1?"":"s"}`:"not reached in this session"}</div></div></div>`).join("")}`;
   }

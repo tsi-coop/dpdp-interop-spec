@@ -23,7 +23,7 @@ The design has no central hub. The specification is open, and anyone can build a
 Whether the relay role counts as sub-contracting. Whether commercial ties between a Consent Manager and a fiduciary create a conflict of interest. Whether the data leg fits the Rules. Whether one organisation may be both. What legal weight signed receipts carry. The specification marks each as an open question.
 
 **Does every use of data need consent?**
-Not always. Some uses rest on a legal duty or another lawful ground, such as the legitimate uses in section 7 of the Act and the grounds in section 17(1). The data message then carries a lawful-basis code instead of a consent record. These messages go only between the fiduciary and its processor. No Consent Manager sees them. This uses the lawful-basis pack.
+Not always. Some uses rest on a legal duty or another lawful ground, such as the legitimate uses in section 7 of the Act and the grounds in section 17(1). The data message then carries a lawful-basis code instead of a consent record. These messages go only between the fiduciary and its processor. A Consent Manager does not see them. This uses the lawful-basis pack.
 
 **Did the Account Aggregator framework face the same problem?**
 It showed that consent-based sharing works at national scale. In October 2026 the Reserve Bank of India announced interoperability among NBFC Account Aggregators. That is the same question this protocol addresses for Consent Managers.
@@ -84,7 +84,7 @@ A registry entry gives your node its role, keys and status. Today the registry i
 The fiduciary can take consent directly. It signs the consent record itself, in the same format. The data leg and the erasure path work the same. This uses the lawful-basis pack. \[[LBS-001 to LBS-005](../../spec/11-extension-lawful-basis.md)\]
 
 **How does a Consent Manager move its principals to another?**
-It sets its registry status to retiring, then retired, and names a successor. For each live consent it signs a final `TRANSFERRED` event and sends the bundles in chunks. The successor checks the hash and verifies every bundle offline before it imports anything. It then signs an attestation. Nothing earlier is re-signed. Peers follow a retired entry to its successor. They do not follow a suspended entry's successor. Version 0.1 does not follow a revoked entry's successor either, which is the cautious reading. \[[CON-005](../../spec/03-cross-cm-interoperability-architecture.md), [LCY-007 to LCY-010](../../spec/12-extension-lifecycle.md)\]
+It sets its registry status to retiring, then retired, and names a successor. For each live consent it signs a final `TRANSFERRED` event and sends the bundles in chunks. The successor checks the hash and verifies every bundle offline before it imports anything. It then signs an attestation. Earlier records are not re-signed. Peers follow a retired entry to its successor. They do not follow a suspended entry's successor. Version 0.1 does not follow a revoked entry's successor either, which is the cautious reading. \[[CON-005](../../spec/03-cross-cm-interoperability-architecture.md), [LCY-007 to LCY-010](../../spec/12-extension-lifecycle.md)\]
 
 ## DPOs and support teams
 
@@ -110,7 +110,7 @@ A renewal is a new consent record that replaces the old one. It has the same pur
 You can. You raise it yourself and sign a receipt with the trigger `PURPOSE_SERVED`. For inactivity, the Third Schedule sets three years from the person's last approach for each of its classes. The consent state at the Consent Manager does not change. The 48-hour warning to the person under Rule 8(2) is outside the protocol.
 
 **What if the person asks us to erase, but does not withdraw consent?**
-If the request ends a purpose, you treat it as a withdrawal of that purpose. If not, you erase what no purpose in force needs, and sign a receipt with the trigger `PRINCIPAL_ERASURE_REQUEST`. No consent event is signed, and the consent is unchanged. You report anything you keep for the law or for a purpose still in force.
+If the request ends a purpose, you treat it as a withdrawal of that purpose. If not, you erase what no purpose in force needs, and sign a receipt with the trigger `PRINCIPAL_ERASURE_REQUEST`. A consent event is not signed, and the consent is unchanged. You report anything you keep for the law or for a purpose still in force.
 
 **How do access, correction and grievance requests work?**
 You act on the request, because you hold the data. The Consent Manager records the request and its status, so the person sees one trail. The record holds codes and times only, with no free text. The protocol sets no deadlines. The signed times can show that you met the 90-day period.

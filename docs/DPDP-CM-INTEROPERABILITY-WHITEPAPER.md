@@ -69,7 +69,7 @@ Five things make this hard.
 
 1. **Several Consent Managers will exist.** Rohan uses one. The hotel connects to another. The Rules require interoperable platforms. But there is no agreed standard for how two different Consent Managers exchange consent **[LEGAL-REVIEW]**.
 2. **Integration effort multiplies.** Without a shared protocol, each fiduciary may have to integrate with every Consent Manager. Each pair must also onboard by hand. Take 50 fiduciaries and 6 Consent Managers. That is 50 × 6 = 300 separate onboardings. Every new Consent Manager adds 50 more. This is costly. It also locks people in to a vendor.
-3. **Withdrawal is hard to prove.** After a withdrawal, the hotel must stop processing and delete data. The exception is what the law requires it to keep, such as tax invoices. Its processors hold copies too. No standard way exists to prove that the whole chain took place.
+3. **Withdrawal is hard to prove.** After a withdrawal, the hotel must stop processing and delete data. The exception is what the law requires it to keep, such as tax invoices. Its processors hold copies too. A standard way to prove that the whole chain took place does not yet exist.
 4. **Data and consent drift apart.** Each later movement of data is not tied to the consent behind it. A withdrawal has no way to reach the systems that hold the data.
 5. **A shared data format is not enough.** Two systems can both send valid messages and still disagree on what to do. An example is a processor that is unreachable, or a Consent Manager that is suspended.
 
@@ -118,7 +118,7 @@ The rule is simple. Use sync when the caller needs an answer now, to decide some
 | What happens | Lane | Why |
 |---|---|---|
 | The hotel's request reaches Rohan's Consent Manager | Sync | Each side needs only an instant "received, pending" or "refused". |
-| Rohan approves or refuses | Async | It depends on a person. No system should hold a connection open for him, and the answer must not be lost. |
+| Rohan approves or refuses | Async | It depends on a person. A system should not hold a connection open for him, and the answer must not be lost. |
 | The withdrawal directive reaches the hotel | Sync | The hotel's "accepted" must come back in the same call, so that it can be attested. |
 | The hotel tells each processor to delete | Async | A processor may be offline. The message is retried, and the receipt says "incomplete" until it confirms. |
 
@@ -134,7 +134,7 @@ Both lanes are needed because the consent decision is the slow step. Every other
 
 1. **The request.** The hotel shows its consent notice. The notice lists the data, the purposes, the retention and the language. It also gives the link where Rohan can withdraw. Where the participants support rights handling, it adds the links to exercise his rights and to complain to the Board. Rohan gives his handle. The hotel asks its Consent Manager (CM-B) and sends the notice with the request. CM-B checks the registry and forwards the request to Rohan's Consent Manager (CM-A). CM-A checks the notice against its hash. It then shows Rohan the withdrawal link.
 2. **The record.** Rohan agrees. CM-A issues a signed PCA. It states the purposes, the data categories and the retention. It also signs an event. Anyone can verify both. The PCA does not change.
-3. **Delivery.** The record travels back through CM-B. CM-B adds a signed statement of when it relayed the record. The hotel checks the signature itself. It stores an artefact identifier and an opaque token for Rohan. No name, phone number or email is passed.
+3. **Delivery.** The record travels back through CM-B. CM-B adds a signed statement of when it relayed the record. The hotel checks the signature itself. It stores an artefact identifier and an opaque token for Rohan. A name, phone number or email is not passed.
 4. **Changes over time.** A grant, an update, a withdrawal and an expiry are each a separate signed event. Each event is chained to the one before. A renewal issues a new PCA that supersedes the old one. Expiry ends processing under that consent. If Rohan refuses, the hotel gets a signed denial and no artefact.
 5. **Acting for someone else.** A parent, guardian or nominee may act for a principal. Then the consent or event records who acted, as an opaque reference. It also records the guardian verification that the fiduciary carried out.
 
@@ -158,7 +158,7 @@ Both lanes are needed because the consent decision is the slow step. Every other
 
 ### The data leg
 
-Where service delivery needs real personal data, it moves between the fiduciary and its processors. No Consent Manager is involved, because the role lock keeps them off the data leg.
+Where service delivery needs real personal data, it moves between the fiduciary and its processors. A Consent Manager is not involved, because the role lock keeps it off the data leg.
 
 * The **receiving node writes the data contract**. The contract says which fields it accepts. It says which personal fields are masked, hashed or tokenised. It says which purposes it serves. Both nodes enforce it.
 * Every data message carries a **consent reference**. A message without one is refused. So is a message for a purpose outside the contract.
@@ -189,7 +189,7 @@ The items below are extension packs. Each is a separate part of the specificatio
 | **Anyone can verify offline** | A bundle holds the consent, events, receipts and the signers' public keys. The offline verifier checks it with no server. The demo shows it catching a tampered chain. |
 | **Withdrawal reaches the data** | The directive reaches the fiduciary and each processor. Each processor returns a signed acknowledgement. The receipt says "incomplete" until all have confirmed, and does not say "completed in full" early. |
 | **A Consent Manager does not carry personal data** | The role lock is checked at four points: contract creation, invitation, send and receive. Every CM contract has a personal-data guard. A negative test shows a CM node refused when it tries to create a data contract. |
-| **No handshakes** | A node's allowed callers come from its registry entry and the role rules. A suspended entry loses its channels at the next request. |
+| **Channels without handshakes** | A node's allowed callers come from its registry entry and the role rules. A suspended entry loses its channels at the next request. |
 | **Data moves only under a consent reference** | Every data message carries an artefact id, a subject token and a purpose. The receiving node refuses a message with none, and a purpose outside its contract. |
 
 The network provides **evidence**. That is all. It does not prove that data was physically erased. It does not set statutory deadlines or commercial SLAs. It does not decide whether a consent is valid or whether processing is lawful. It does not make any party compliant with the Act or Rules. Those decisions stay with the participants' own applications.

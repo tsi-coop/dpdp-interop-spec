@@ -14,7 +14,7 @@ See it drawn: [Visualising DPDP Consent Manager Interoperability](https://techad
 
 ## Our proposal
 
-A network where independent parties talk directly to each other. No central hub sits in the middle.
+A network where independent parties talk directly to each other, without a central hub in the middle.
 
 * Each participant runs a **node** with one fixed role: Consent Manager, fiduciary or processor.
 * A signed **registry** says who is who, so a new participant needs one registration and no pairwise set-up.

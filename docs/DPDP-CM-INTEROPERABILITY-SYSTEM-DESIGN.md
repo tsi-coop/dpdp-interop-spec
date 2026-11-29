@@ -81,8 +81,8 @@ Everything else is a variation on that flow.
 
 ### Special cases
 
-* **No handle.** Not every person has a handle at a Consent Manager. Then the fiduciary obtains consent through its own system and signs a consent record the way a Consent Manager signs one. The data leg works the same. The handle stays on the Consent Manager channel, because it identifies a person across fiduciaries and would let processors correlate them. The data leg uses an opaque id instead (lawful-basis pack).
-* **No consent needed.** Some uses rest on a legal duty or another lawful ground. The data message then carries a lawful-basis code in place of a consent record. No Consent Manager is involved, and erasure follows the fiduciary's retention rules (lawful-basis pack).
+* **Without a handle.** Not every person has a handle at a Consent Manager. Then the fiduciary obtains consent through its own system and signs a consent record the way a Consent Manager signs one. The data leg works the same. The handle stays on the Consent Manager channel, because it identifies a person across fiduciaries and would let processors correlate them. The data leg uses an opaque id instead (lawful-basis pack).
+* **Without consent.** Some uses rest on a legal duty or another lawful ground. The data message then carries a lawful-basis code in place of a consent record. A Consent Manager is not involved, and erasure follows the fiduciary's retention rules (lawful-basis pack).
 * **Acting for someone else.** A parent or guardian consents for a child or a person with a lawful guardian. A nominee may act under Rule 14(4). The record carries an opaque `acted_by` and, for a guardian, a hash of the verification evidence. The evidence stays with the fiduciary (representation pack).
 * **Sharing between fiduciaries.** One consent names a source and a transferee. Data moves between them under a contract the transferee writes. The source sends its Consent Manager a signed, metadata-only notice. A withdrawal reaches both (fiduciary-sharing pack). This supports First Schedule Part B item 1.
 
@@ -92,7 +92,7 @@ Everything else is a variation on that flow.
 * **Expiry and renewal.** The fiduciary stops when consent expires, whether or not it has been told. A renewal is a new consent record that supersedes the old one, with no erasure (lifecycle pack).
 * **Erasure outcomes.** A receipt says what triggered it: a withdrawal, an expiry, a purpose served, or the person's own request. The law requires some data and logs to be kept for at least a year (Rules 6(1)(e) and 8(3)). So an erasure usually ends `PARTIAL_WITH_LEGAL_HOLD`, and that is a correct outcome, not a failure.
 * **Rights and grievances.** The **fiduciary executes** a right over data. The **Consent Manager records, relays and evidences** it, and gives the person one place to see every request. Data does not cross a Consent Manager. A correction rides the data leg. Each request is a signed record with chained statuses and no free text, because free text can carry personal data. The protocol sets no deadlines, but the signed times can evidence the 90-day clock (rights-grievance pack).
-* **A Consent Manager leaves.** A person's record is a bundle that verifies offline, with a snapshot of the issuers' keys. A retiring Consent Manager names a successor and signs a final `TRANSFERRED` event for each live consent. The successor imports the bundles and continues the chain. No earlier record is re-signed. If the Board suspends or cancels a Consent Manager (Rule 4(5)), peers refuse it at once. Whether peers follow a successor the Board names is open, and version 0.1 does not.
+* **A Consent Manager leaves.** A person's record is a bundle that verifies offline, with a snapshot of the issuers' keys. A retiring Consent Manager names a successor and signs a final `TRANSFERRED` event for each live consent. The successor imports the bundles and continues the chain. Earlier records are not re-signed. If the Board suspends or cancels a Consent Manager (Rule 4(5)), peers refuse it at once. Whether peers follow a successor the Board names is open, and version 0.1 does not.
 
 Out of scope throughout: executing a right (finding or correcting the data), identifying a person at the fiduciary, deciding whether a nominee is valid, and statutory deadlines.
 
@@ -194,7 +194,7 @@ If Rohan withdraws in the hotel's own portal instead, the hotel **stops first an
 
 *Figure 7. The data leg: per record on the sync lane, bulk on the async lane.*
 
-While consent is in force, the hotel sends records to its CRM provider. Each message names the artefact it rests on, Rohan's opaque token, and the purpose. The CRM provider's contract says what fields it takes and how each is handled. A message with no basis, or a purpose outside the contract, is refused. No Consent Manager sees any of it.
+While consent is in force, the hotel sends records to its CRM provider. Each message names the artefact it rests on, Rohan's opaque token, and the purpose. The CRM provider's contract says what fields it takes and how each is handled. A message with no basis, or a purpose outside the contract, is refused. A Consent Manager does not see any of it.
 
 For a use that does not rest on consent, such as a legal duty, the message carries a **lawful-basis code** in place of an artefact. A principal with no handle at all gets a fiduciary-signed consent record. The data leg works the same either way. The fiduciary stays accountable for its processors. The signed acknowledgements and receipts are evidence of what happened, not a transfer of liability.
 

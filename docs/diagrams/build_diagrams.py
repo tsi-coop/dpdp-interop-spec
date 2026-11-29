@@ -47,6 +47,36 @@ def seq_erasure():
        ('msg', "Nidhi CM", "Rohan", "11. confirms: purged vs retained", C["erasure"])],
       w=1120, sub="If a processor is down the receipt says INCOMPLETE, an escalation is raised, and a later chained receipt closes it. Never a false \"completed\".")
 
+def seq_consent_simple():
+    sequence(P("seq-consent-simple.svg"), "Consent: the request, the decision, the signed record",
+      [ROHAN, NIDHI, KAVERI, DECCAN],
+      [('msg', "Deccan Grand Hotels", "Rohan", "1. hotel shows its notice", C["consent"], None, "what data, why, for how long"),
+       ('msg', "Rohan", "Deccan Grand Hotels", "2. gives his handle", C["consent"], None, "rohan@nidhicm"),
+       ('msg', "Deccan Grand Hotels", "Kaveri CM", "3. asks for his consent", C["consent"]),
+       ('msg', "Kaveri CM", "Nidhi CM", "4. passes the request on", C["consent"]),
+       ('msg', "Rohan", "Nidhi CM", "5. reviews and approves", C["consent"], None, None, True),
+       ('self', "Nidhi CM", "6. signs the consent record", C["consent"]),
+       ('msg', "Nidhi CM", "Kaveri CM", "7. sends the signed record back", C["consent"]),
+       ('msg', "Kaveri CM", "Deccan Grand Hotels", "8. delivers it, with its own signed note", C["consent"]),
+       ('self', "Deccan Grand Hotels", "9. checks it and stores a reference, never the handle", C["consent"])],
+      w=1000, sub="Every record is signed. The hotel never learns Rohan's handle.", legend=False)
+
+def seq_erasure_simple():
+    sequence(P("seq-erasure-simple.svg"), "Withdrawal and erasure: from Rohan to every processor",
+      [ROHAN, NIDHI, KAVERI, DECCAN, PROCS],
+      [('div', "later: Rohan withdraws his consent"),
+       ('msg', "Rohan", "Nidhi CM", "1. withdraws consent", C["erasure"]),
+       ('self', "Nidhi CM", "2. signs the withdrawal", C["erasure"]),
+       ('msg', "Nidhi CM", "Kaveri CM", "3. orders erasure", C["erasure"]),
+       ('msg', "Kaveri CM", "Deccan Grand Hotels", "4. passes the order on", C["erasure"]),
+       ('self', "Deccan Grand Hotels", "5. stops processing, erases, keeps only what the law requires", C["erasure"]),
+       ('msg', "Deccan Grand Hotels", "CRM · SMS", "6. tells each processor to erase", C["erasure"]),
+       ('msg', "CRM · SMS", "Deccan Grand Hotels", "7. each confirms, signed", C["erasure"], None, "what was deleted, what is held by law"),
+       ('self', "Deccan Grand Hotels", "8. signs a receipt", C["erasure"], "purged vs held by law"),
+       ('msg', "Deccan Grand Hotels", "Nidhi CM", "9. receipt goes back through Kaveri", C["erasure"]),
+       ('msg', "Nidhi CM", "Rohan", "10. shows what was erased and what is kept", C["erasure"])],
+      w=1120, sub="If a processor has not confirmed, the receipt says incomplete. It never says complete too early.", legend=False)
+
 def seq_data():
     sequence(P("seq-data.svg"), "The data leg: fiduciary to processor, per record and in bulk",
       [("Fiduciary app", "Deccan CMS", C["deccan"], "#fff"),
@@ -427,6 +457,6 @@ def fig_fourcorner():
     s.save(P("fig-fourcorner.svg"))
 
 if __name__ == "__main__":
-    for f in (seq_consent, seq_erasure, seq_data, fig_architecture, fig_node, fig_channels, fig_rolelock, fig_holds, fig_lanes, fig_phases, fig_testworld, fig_problem, fig_fourcorner):
+    for f in (seq_consent, seq_erasure, seq_consent_simple, seq_erasure_simple, seq_data, fig_architecture, fig_node, fig_channels, fig_rolelock, fig_holds, fig_lanes, fig_phases, fig_testworld, fig_problem, fig_fourcorner):
         f()
     print("done")

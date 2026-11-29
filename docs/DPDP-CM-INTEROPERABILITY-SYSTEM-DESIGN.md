@@ -16,7 +16,7 @@
 
 The DPDP Rules expect Consent Managers to operate interoperable platforms. They leave the technical protocol open, and there is no agreed standard for how two Consent Managers exchange consent. This design proposes one way.
 
-The network is made of nodes. Each node is a Consent Manager, a data fiduciary or a data processor, and keeps that one role for life. A signed registry says who is who. Nodes find each other from the registry, so a new participant needs one registration and no pairwise set-up. Consent Managers carry consent and evidence, never personal data. Data moves only between a fiduciary and its processors, under a consent the fiduciary can prove. Every record is signed and can be checked offline.
+The network is made of nodes. Each node is a Consent Manager, a data fiduciary or a data processor, and keeps that one role for life. A signed registry says who is who. Nodes find each other from the registry, so a new participant needs one registration and no pairwise set-up. Consent Managers carry consent and evidence, not personal data. Data moves only between a fiduciary and its processors, under a consent the fiduciary can prove. Every record is signed and can be checked offline.
 
 The specification has a **Core** that every implementation supports. Five optional packs add rights and grievances, guardians and nominees, renewal and moving between Consent Managers, sharing between fiduciaries, and uses that do not rest on consent. On the wire a pack is named and versioned as `name/major`, for example `lifecycle/1`. The contract is plain REST with JSON Schemas for every message. TSI DX Node carries the same messages on role-locked nodes with two delivery lanes. Any implementation that passes the test vectors takes part.
 
@@ -30,9 +30,9 @@ Eleven choices shape everything that follows.
 
 * **The data leg is in scope.** The spec defines how a fiduciary and its processors exchange data under consent, not only how consent moves.
 * **The spec is the standard, not a node.** The wire contract is transport-agnostic. Any implementation that passes the vectors conforms, native or on TSI DX Node. DX Node is the reference runtime and is kept vendor neutral.
-* **One role per node, locked.** A node is a CM, a fiduciary or a processor, and never changes.
+* **One role per node, locked.** A node is a CM, a fiduciary or a processor, and keeps that role.
 * **The data leg uses an opaque id, not the handle.** Not every principal has a handle. The handle stays on the CM channel.
-* **Federated, no hub.** Nothing sits in the message path. The registry is a signed snapshot that says who is who.
+* **Federated, no hub.** The message path has no central party. The registry is a signed snapshot that says who is who.
 * **Self-hosted, no compliance claim.** The best a participant can say is "passed conformance version X".
 * **Register once, no invitations.** Channels are derived from the registry and the role rules. N×M pairwise onboardings become N+M registrations.
 * **Two lanes.** Sync when the caller needs an answer now. Async when delivery must be reliable, ordered and evidenced.
@@ -56,11 +56,11 @@ It is not a certification or compliance product, because the Board's certificati
 
 Every node has exactly one role.
 
-* **Consent Manager (CM).** A registered Consent Manager. For its own principals it acts as **CM-A**: it holds their identity, handles and consent records, issues the consent artefacts and events, and orchestrates withdrawal and erasure. For the fiduciaries that connect to it, it acts as **CM-B**, a relay between Consent Managers. It never holds, reads or carries personal data content (First Schedule Part B item 2), and it never carries a data contract.
-* **Data Fiduciary (DF).** The fiduciary and its consent management system. It shows notices, asks its own Consent Manager for consent, stores the artefacts, decides and processes, sends data to its processors, fans out erasure and issues receipts. It never calls a Consent Manager other than its own, and never acts as one.
-* **Data Processor (DP).** It receives data and directives from the fiduciaries that use it, deletes on instruction and returns signed acknowledgements. It never calls a Consent Manager.
+* **Consent Manager (CM).** A registered Consent Manager. For its own principals it acts as **CM-A**: it holds their identity, handles and consent records, issues the consent artefacts and events, and orchestrates withdrawal and erasure. For the fiduciaries that connect to it, it acts as **CM-B**, a relay between Consent Managers. It does not hold, read or carry personal data content (First Schedule Part B item 2), or a data contract.
+* **Data Fiduciary (DF).** The fiduciary and its consent management system. It shows notices, asks its own Consent Manager for consent, stores the artefacts, decides and processes, sends data to its processors, fans out erasure and issues receipts. It calls only its own Consent Manager, and does not act as one.
+* **Data Processor (DP).** It receives data and directives from the fiduciaries that use it, deletes on instruction and returns signed acknowledgements. It does not call a Consent Manager.
 
-Three more parties are not node roles. The **registry operator** maintains the signed snapshot, onboards and signs entries and publishes status changes. It is a stand-in for the Board's list, and it never sits in the message path. The **principal** gives, changes and withdraws consent through a Consent Manager, or directly to a fiduciary. The **observer**, the Simulator and Verifier, reads evidence and plays missing parties in test mode, with synthetic data only.
+Three more parties are not node roles. The **registry operator** maintains the signed snapshot, onboards and signs entries and publishes status changes. It is a stand-in for the Board's list, and it is not in the message path. The **principal** gives, changes and withdraws consent through a Consent Manager, or directly to a fiduciary. The **observer**, the Simulator and Verifier, reads evidence and plays missing parties in test mode, with synthetic data only.
 
 We read the Rules as keeping the Consent Manager and fiduciary roles apart. An organisation that is both runs two nodes.
 
@@ -68,8 +68,8 @@ We read the Rules as keeping the Consent Manager and fiduciary roles apart. An o
 
 * **Consent artefact (PCA).** The signed, unchangeable record of a consent.
 * **Event.** A signed, dated change to a consent: granted, updated, withdrawn, expired. Each is chained to the one before.
-* **Handle.** The address a principal is known by at their Consent Manager, such as `rohan@nidhi`. It never leaves the Consent Manager channel.
-* **Subject token.** The opaque id that stands for a principal, minted per principal and fiduciary. The data leg uses it, never the handle.
+* **Handle.** The address a principal is known by at their Consent Manager, such as `rohan@nidhi`. It stays on the Consent Manager channel.
+* **Subject token.** The opaque id that stands for a principal, minted per principal and fiduciary. The data leg uses it instead of the handle.
 * **Erasure directive, acknowledgement, receipt.** The order to erase, each processor's signed confirmation, and the fiduciary's chained, signed account of what was and was not erased.
 * **Relay attestation.** CM-B's signed statement of when it received and forwarded a message.
 
@@ -81,7 +81,7 @@ Everything else is a variation on that flow.
 
 ### Special cases
 
-* **No handle.** Not every person has a handle at a Consent Manager. Then the fiduciary obtains consent through its own system and signs a consent record the way a Consent Manager signs one. The data leg works the same. The handle never leaves the Consent Manager channel, because it identifies a person across fiduciaries and would let processors correlate them. The data leg uses an opaque id instead (lawful-basis pack).
+* **No handle.** Not every person has a handle at a Consent Manager. Then the fiduciary obtains consent through its own system and signs a consent record the way a Consent Manager signs one. The data leg works the same. The handle stays on the Consent Manager channel, because it identifies a person across fiduciaries and would let processors correlate them. The data leg uses an opaque id instead (lawful-basis pack).
 * **No consent needed.** Some uses rest on a legal duty or another lawful ground. The data message then carries a lawful-basis code in place of a consent record. No Consent Manager is involved, and erasure follows the fiduciary's retention rules (lawful-basis pack).
 * **Acting for someone else.** A parent or guardian consents for a child or a person with a lawful guardian. A nominee may act under Rule 14(4). The record carries an opaque `acted_by` and, for a guardian, a hash of the verification evidence. The evidence stays with the fiduciary (representation pack).
 * **Sharing between fiduciaries.** One consent names a source and a transferee. Data moves between them under a contract the transferee writes. The source sends its Consent Manager a signed, metadata-only notice. A withdrawal reaches both (fiduciary-sharing pack). This supports First Schedule Part B item 1.
@@ -91,20 +91,20 @@ Everything else is a variation on that flow.
 * **Withdrawal at the fiduciary's portal.** Only the person's Consent Manager signs consent events. But a withdrawal made in the fiduciary's own portal must be honoured without delay. So the fiduciary **stops first and asks second**. It sends a signed request, the Consent Manager signs the withdrawal, and the usual directive and receipt follow. The request proves that a fiduciary holding the person's token asked. It does not prove that the person did. As we read the Rules, verifying the person is the fiduciary's duty.
 * **Expiry and renewal.** The fiduciary stops when consent expires, whether or not it has been told. A renewal is a new consent record that supersedes the old one, with no erasure (lifecycle pack).
 * **Erasure outcomes.** A receipt says what triggered it: a withdrawal, an expiry, a purpose served, or the person's own request. The law requires some data and logs to be kept for at least a year (Rules 6(1)(e) and 8(3)). So an erasure usually ends `PARTIAL_WITH_LEGAL_HOLD`, and that is a correct outcome, not a failure.
-* **Rights and grievances.** The **fiduciary executes** a right over data. The **Consent Manager records, relays and evidences** it, and gives the person one place to see every request. Data never crosses a Consent Manager. A correction rides the data leg. Each request is a signed record with chained statuses and no free text, because free text can carry personal data. The protocol sets no deadlines, but the signed times can evidence the 90-day clock (rights-grievance pack).
-* **A Consent Manager leaves.** A person's record is a bundle that verifies offline, with a snapshot of the issuers' keys. A retiring Consent Manager names a successor and signs a final `TRANSFERRED` event for each live consent. The successor imports the bundles and continues the chain. Nothing is re-signed. If the Board suspends or cancels a Consent Manager (Rule 4(5)), peers refuse it at once. Whether peers follow a successor the Board names is open, and version 0.1 does not.
+* **Rights and grievances.** The **fiduciary executes** a right over data. The **Consent Manager records, relays and evidences** it, and gives the person one place to see every request. Data does not cross a Consent Manager. A correction rides the data leg. Each request is a signed record with chained statuses and no free text, because free text can carry personal data. The protocol sets no deadlines, but the signed times can evidence the 90-day clock (rights-grievance pack).
+* **A Consent Manager leaves.** A person's record is a bundle that verifies offline, with a snapshot of the issuers' keys. A retiring Consent Manager names a successor and signs a final `TRANSFERRED` event for each live consent. The successor imports the bundles and continues the chain. No earlier record is re-signed. If the Board suspends or cancels a Consent Manager (Rule 4(5)), peers refuse it at once. Whether peers follow a successor the Board names is open, and version 0.1 does not.
 
 Out of scope throughout: executing a right (finding or correcting the data), identifying a person at the fiduciary, deciding whether a nominee is valid, and statutory deadlines.
 
 ### Guarantees
 
-* **Content-blind.** A Consent Manager holds identity, handles and consent records, as we read the Rules, acting as a fiduciary for those records. It never holds personal data content. Role lock and a no-PII guard enforce it, and a test asserts it.
+* **Content-blind.** A Consent Manager holds identity, handles and consent records, as we read the Rules, acting as a fiduciary for those records. It does not hold personal data content. Role lock and a no-PII guard enforce it, and a test asserts it.
 * **Evidence stands alone.** Every record is signed, timestamped and verifiable offline. Retention is seven years, as we read the Rules.
-* **Honest.** A receipt never says "complete" while a processor is unconfirmed or a hold exists. A down peer becomes a visible, retried, escalated state, never silent loss.
+* **Honest.** A receipt says "complete" only when every processor has confirmed and no hold exists. A down peer becomes a visible, retried, escalated state, not silent loss.
 * **Replay-safe.** Signed messages, a freshness window, nonces or sequences, and idempotent handlers.
 * **Open to newcomers.** Adding a participant needs no change at any other.
 * **Observable.** Every message and decision is recorded at both ends and can be exported as a trace.
-* **Safe to try.** Test mode uses synthetic data and test keys only and cannot be pointed at real people.
+* **Safe to try.** Test mode uses synthetic data and test keys only and refuses to start against a production registry.
 
 ## 6. How it works
 
@@ -122,23 +122,19 @@ Every party runs a **node**. The node handles identity, signed messages, deliver
 
 *Figure 2. Inside a node: the node supplies trust, channels, governance and delivery; the role application keeps every decision.*
 
-The split matters. The node never judges consent. It checks that a message is well formed, from a trusted sender, and allowed on this channel. Whether consent is valid, and whether data may be used, stays with the application.
+The split matters. The node does not judge consent. It checks that a message is well formed, from a trusted sender, and allowed on this channel. Whether consent is valid, and whether data may be used, stays with the application.
 
 ### The registry and trust
 
 Before Rohan does anything, Nidhi, Kaveri, the hotel and the CRM provider each join. A **registry operator** verifies the entity and its role, and adds an entry: a role, the node's keys and a status. The registry is published as a signed **snapshot**. Every node fetches it, checks the signature, and caches it. The snapshot is short-lived, well under a day, and a node keeps the last good one if a refresh fails.
 
-The registry is never in the message path. It only says who is who. A node checks a peer's status **at the moment of each call**. So when the Board suspends a Consent Manager, peers refuse it as soon as they refresh. No one is trusted on an old answer.
+The registry is not in the message path. It only says who is who. A node checks a peer's status **at the moment of each call**. So when the Board suspends a Consent Manager, peers refuse it as soon as they refresh. Trust does not rest on an old answer.
 
 Each party holds two kinds of key. A **transport key** is the node's identity and signs peer messages. **Artefact keys** sign the consent records themselves, and the party's application holds them. The first proves who sent a message. The second proves who issued a record. Both are listed in the registry entry.
 
 ### Channels
 
-![Figure 3. From pairwise handshakes (every fiduciary × every Consent Manager) to registering once: the registry plus role rules derive the channels.](diagrams/fig-channels.svg)
-
-*Figure 3. From pairwise handshakes (every fiduciary × every Consent Manager) to registering once: the registry plus role rules derive the channels.*
-
-The hotel never negotiates with Nidhi. Nobody does. A versioned **profile** says, for each role, which services it offers and which roles may call them. Each node reads the profile and the registry. It creates its own service channels, and it opens a channel to every registered peer that may call it or that it may call. When the registry changes, the channels change with it.
+The hotel does not set up a connection with Nidhi, and no participant sets up connections pair by pair. A versioned **profile** says, for each role, which services it offers and which roles may call them. Each node reads the profile and the registry. It creates its own service channels, and it opens a channel to every registered peer that may call it or that it may call. When the registry changes, the channels change with it.
 
 This is why adding a participant costs one registration. With N fiduciaries and M Consent Managers, N×M pairwise onboardings become N+M registrations. A new Consent Manager is reachable at once, and no fiduciary changes anything.
 
@@ -146,13 +142,13 @@ Data contracts are the one exception. The node that **receives** data writes the
 
 ### Role lock
 
-![Figure 4. Role lock: who may reach whom.](diagrams/fig-rolelock.svg)
+![Figure 3. Role lock: who may reach whom.](diagrams/fig-rolelock.svg)
 
-*Figure 4. Role lock: who may reach whom.*
+*Figure 3. Role lock: who may reach whom.*
 
-Each node has **one role**, chosen at set-up and never changed. The registry records it, and a peer trusts the registry's word, never the sender's claim. Both ends of every call enforce it.
+Each node has **one role**, chosen at set-up and fixed. The registry records it, and a peer trusts the registry's word, not the sender's claim. Both ends of every call enforce it.
 
-* A **Consent Manager** hosts only the consent services. It cannot create or accept a data contract.
+* A **Consent Manager** hosts only the consent services. It does not create or accept a data contract.
 * A **fiduciary** calls its own Consent Manager, its processors, and no other fiduciary, except under a live sharing consent.
 * A **processor** calls no Consent Manager at all.
 
@@ -160,9 +156,9 @@ A guard on every Consent Manager channel also rejects payloads that look like pe
 
 ### Sync and async
 
-![Figure 5. The two lanes and what each carries.](diagrams/fig-lanes.svg)
+![Figure 4. The two lanes and what each carries.](diagrams/fig-lanes.svg)
 
-*Figure 5. The two lanes and what each carries.*
+*Figure 4. The two lanes and what each carries.*
 
 Every message travels on one of two lanes. Use **sync** when the caller needs an answer now, to decide or to prove something. Use **async** when the message must arrive eventually, in order and with evidence, and the caller should not wait.
 
@@ -170,21 +166,21 @@ The hotel's consent request is sync. The hotel needs an instant "received, pendi
 
 ### Consent exchange
 
-![Figure 6. Consent: request, decision and delivery.](diagrams/seq-consent.svg)
+![Figure 5. Consent: request, decision and delivery.](diagrams/seq-consent.svg)
 
-*Figure 6. Consent: request, decision and delivery.*
+*Figure 5. Consent: request, decision and delivery.*
 
 The hotel shows its notice and asks Kaveri, its own Consent Manager, for Rohan's consent. It names Rohan by his **handle**, such as `rohan@nidhi`. Kaveri checks the hotel's status and that the message holds no personal data. It finds Nidhi through the registry and passes the request on. Nidhi answers "pending", and Kaveri answers the hotel "pending".
 
-Nidhi asks Rohan. That part is outside the protocol. When he approves, Nidhi signs a **consent artefact** (the PCA) and a first event, and sends them back through Kaveri. Kaveri verifies, signs its relay attestation and delivers to the hotel. The hotel verifies it offline and stores two things: the artefact id, and an **opaque token** for Rohan. It never learns the handle.
+Nidhi asks Rohan. That part is outside the protocol. When he approves, Nidhi signs a **consent artefact** (the PCA) and a first event, and sends them back through Kaveri. Kaveri verifies, signs its relay attestation and delivers to the hotel. The hotel verifies it offline and stores two things: the artefact id, and an **opaque token** for Rohan. It does not learn the handle.
 
 If Rohan refuses, the hotel gets a signed denial instead.
 
 ### Withdrawal and erasure
 
-![Figure 7. Withdrawal and erasure, including relay attestations and the receipt return path.](diagrams/seq-erasure.svg)
+![Figure 6. Withdrawal and erasure, including relay attestations and the receipt return path.](diagrams/seq-erasure.svg)
 
-*Figure 7. Withdrawal and erasure, including relay attestations and the receipt return path.*
+*Figure 6. Withdrawal and erasure, including relay attestations and the receipt return path.*
 
 Rohan withdraws at Nidhi. Nidhi signs a `WITHDRAWN` event and sends an **erasure directive** to Kaveri, which relays it to the hotel. The hotel stops processing and answers. Kaveri signs the attestation and returns it to Nidhi.
 
@@ -194,9 +190,9 @@ If Rohan withdraws in the hotel's own portal instead, the hotel **stops first an
 
 ### Data exchange
 
-![Figure 8. The data leg: per record on the sync lane, bulk on the async lane.](diagrams/seq-data.svg)
+![Figure 7. The data leg: per record on the sync lane, bulk on the async lane.](diagrams/seq-data.svg)
 
-*Figure 8. The data leg: per record on the sync lane, bulk on the async lane.*
+*Figure 7. The data leg: per record on the sync lane, bulk on the async lane.*
 
 While consent is in force, the hotel sends records to its CRM provider. Each message names the artefact it rests on, Rohan's opaque token, and the purpose. The CRM provider's contract says what fields it takes and how each is handled. A message with no basis, or a purpose outside the contract, is refused. No Consent Manager sees any of it.
 
@@ -204,21 +200,21 @@ For a use that does not rest on consent, such as a legal duty, the message carri
 
 ### Fault tolerance
 
-A down peer must become a visible event, never a silent loss.
+A down peer must become a visible event, not a silent loss.
 
 * **Sync calls** have a timeout, a circuit breaker and a shared time budget. A relay acknowledges quickly and forwards on its own clock.
 * **Async messages** retry with backoff, arrive in order and are de-duplicated. "Delivered" means the receiving node stored the message, not that its application acted. The acknowledgement or receipt carries that proof.
 * **Every handler is idempotent** on a business id, so a double delivery is harmless.
 * **A relay that cannot deliver** signs a `DISPATCH_FAILED` statement and returns it to the sender, who treats the item as escalated. The statement proves what the relay tried. It does not prove the recipient was down.
-* **A receipt is honest.** It never says "complete" while a processor is unconfirmed or a hold exists.
+* **A receipt is honest.** It says "complete" only when every processor has confirmed and no hold exists.
 
 ### Storage
 
-![Figure 9. What each node holds, and never holds.](diagrams/fig-holds.svg)
+![Figure 8. What each node holds, and what it does not.](diagrams/fig-holds.svg)
 
-*Figure 9. What each node holds, and never holds.*
+*Figure 8. What each node holds, and what it does not.*
 
-A Consent Manager holds identities, handles, consent records and evidence, and no personal data content. A fiduciary holds its own customer data, copies of the artefacts and the receipts. A processor holds the data it was sent and its own acknowledgements, and never an artefact or a handle.
+A Consent Manager holds identities, handles, consent records and evidence, and no personal data content. A fiduciary holds its own customer data, copies of the artefacts and the receipts. A processor holds the data it was sent and its own acknowledgements, and not an artefact or a handle.
 
 ### Threats
 
@@ -229,14 +225,10 @@ The main threats and what answers them:
 * **A rogue Consent Manager carrying data.** Role lock and the no-PII guard.
 * **A suspended party still trusted.** Status checked at request time, and a short snapshot life.
 * **A compromised signing key.** The key stays listed as compromised. An artefact it signed counts only if a relay attestation under another key places it before the compromise.
-* **Correlating a person across parties.** One token per principal and fiduciary, and the handle never leaves the Consent Manager channel.
+* **Correlating a person across parties.** One token per principal and fiduciary, and the handle stays on the Consent Manager channel.
 * **A Consent Manager showing different histories to different parties.** Not detected in v0.1. A hash chain proves order within one view. An optional `chain_head` is reserved for a later check.
 
 ## 7. Testing and conformance
-
-![Figure 10. One scenario file, two worlds (simulated and real), one trace comparison.](diagrams/fig-testworld.svg)
-
-*Figure 10. One scenario file, two worlds (simulated and real), one trace comparison.*
 
 Three things back the design.
 
@@ -244,7 +236,7 @@ Three things back the design.
 
 **Scenarios.** The Simulator runs the whole network, with every party as a real process. Each scenario is a story with asserted outcomes. The same scenario can run on simulated parties or on real nodes, and the two traces are compared. The set includes the failures that matter: a Consent Manager that tries to create a data contract, a fiduciary that calls the wrong Consent Manager, a suspended peer, a withdrawal at both ends at once, a relay that cannot deliver.
 
-**Reports.** Each check ends PASS, FAIL, NOT-TESTABLE-EXTERNALLY or NOT-COVERED-YET. There is never an overall "compliant" score. A claim is made by tier: Core, and each pack the implementation supports. A pass says nothing about whether data was actually erased, and it is not a certification.
+**Reports.** Each check ends PASS, FAIL, NOT-TESTABLE-EXTERNALLY or NOT-COVERED-YET. There is no overall "compliant" score. A claim is made by tier: Core, and each pack the implementation supports. A pass says nothing about whether data was actually erased, and it is not a certification.
 
 Test mode is a node setting. It allows synthetic data and test keys only, shows a banner, and refuses to start against a production registry.
 
@@ -263,17 +255,63 @@ Everything is published as one package so that an implementer can build and test
 
 ## 9. Integrations
 
-Most parties already have a system: a Consent Manager platform, a consent management system at the fiduciary, a CRM at the processor. None has to be rebuilt. Each puts a small **adapter** between its node and that system. The adapter is the application the node fronts. It speaks the network's services to the node, and the system's own API to the system.
+Most parties already have a system: a Consent Manager platform, a consent management system at the fiduciary, a CRM at the processor. Each keeps its system and puts a small **adapter** between its node and that system. The adapter is the application the node fronts. It speaks the network's services to the node, and the system's own API to the system. This section lists what an integration has to do.
 
-* **Fiduciary.** The adapter turns a consent request into a notice and sends it to its Consent Manager. It verifies what comes back and records the consent in the existing system. Before data is used, it answers one question from the stored consent: may this token be used for this purpose? On a withdrawal it stops, starts the purge, tells the processors, collects their acknowledgements and signs the receipt.
-* **Consent Manager.** One platform plays two parts. It is CM-A for its own principals: it asks them, records the decision and signs. It is CM-B for the fiduciaries that connect to it: it only relays, attests each hop and never alters a record.
-* **Processor.** The adapter accepts data only under a live basis, files each record by token and consent id, erases on a directive and signs an acknowledgement that also says what the law makes it keep.
+### Every integration
 
-The adapter also holds what the node does not: the signing key, the signed records, and the mapping between a network record and the system's own record. We would start with a standalone adapter and leave the existing system unchanged. Protocol changes then touch the adapter only, and the existing system keeps its own key management. The services each role offers are listed in the specification's OpenAPI descriptions. The four-node demo shows the pattern with one small reference application per role.
+* **Talk to your own node only.** Call out through the node's Client API. Receive sync calls on a responder URL. Receive async arrivals by polling or by a hook.
+* **Verify every inbound message.** Check the sender's role against the registry, validate the schema, and drop a duplicate. Act once per business id, such as `request_id` or `erasure_request_id`.
+* **Send through an outbox.** Write outbound messages to a queue. A sender delivers them with the retry schedule from the profile.
+* **Hold the signing keys.** The node authenticates and routes, but it does not sign records. The adapter signs, publishes its key set, and keeps the private keys in a KMS or HSM.
+* **Have a registry entry.** It carries the role, the node's transport key, the artefact key set and the status. A Consent Manager adds its `cm_id` and handle domain. A fiduciary adds its Consent Manager and its processors.
+* **Fail closed.** If the registry is staler than its limit, refuse to route.
+
+### Consent Manager
+
+It receives `cm.consent.request` and `cm.erasure.receipt` from its fiduciaries. It exchanges the `relay.*` services with other Consent Managers. To build this:
+
+1. **Principal channel.** Issue and resolve handles without revealing whether one exists. Show the notice. Take grant, decline, update and withdraw.
+2. **Consent core.** Record the decision. Build and sign the consent record, then each event, and chain them. Run expiry and renewal.
+3. **Signing service.** The only holder of keys. Canonicalise, sign, publish the key set, rotate, and handle a compromise.
+4. **Erasure and rights orchestrator.** Build the directive, track the relay statement and the receipt, show the person an open chain, and track rights records.
+5. **Relay.** Resolve the other Consent Manager through the registry. Refuse a suspended one. Pass records on unchanged. Sign a statement for each hop. Sign `DISPATCH_FAILED` when delivery fails.
+6. **Audit store.** Keep the signed records and chains. Produce a bundle or an export on request.
+
+A relay-only Consent Manager needs only the relay, the audit store, the registry client, and the checking half of the signing service.
+
+### Data Fiduciary
+
+The reference profile has the fiduciary call `cm.consent.request`, `cm.erasure.receipt` and `proc.erasure.directive`. It receives `fid.consent.delivery`, `fid.erasure.directive` and `fid.processor.ack`. To build this:
+
+1. **Notice builder.** Assemble the notice from the live policy, hash it, and send it with the request.
+2. **Consent store.** Verify the signed record offline, then map the artefact id and opaque token to your customer record.
+3. **Check before use.** Expose one question to your applications: may this token be used for this purpose? Return the consent reference, or a refusal.
+4. **Withdrawal handler.** Verify the directive, stop at once, purge, and fan out to processors through the outbox.
+5. **Receipt signer.** Verify each processor's acknowledgement. Sign a chained receipt that separates purged data from held data. Report complete only when everything is confirmed.
+6. **Portal path and expiry.** On a withdrawal at your own portal, stop first, then send the signed request. At the expiry time, stop whether or not you were told.
+
+### Data Processor
+
+It receives `proc.erasure.directive`. It sends `fid.processor.ack`. To build this:
+
+1. **Intake gate.** Check each data message for its contract, basis, purpose and subject reference. Refuse the rest.
+2. **Basis-keyed store.** File every record under its artefact id, token and purpose, in every place the data goes.
+3. **Erasure engine.** On a directive, freeze use at once, erase or isolate, and report what the law makes you keep. Make it safe to run twice.
+4. **Acknowledgement signer.** Sign the confirmation with the processor's own key and return it.
+
+### Order of work
+
+1. Run the Simulator and watch the scenarios for your role.
+2. Build the checking half first. Verify the signed records with the offline verifier.
+3. Connect to a node, or to the reference demo.
+4. Pass the conformance vectors, then the scenarios.
+5. Add an extension pack only when a duty calls for it.
+
+The services each role offers are in the specification's OpenAPI descriptions. The four-node demo shows the pattern with one small reference application per role.
 
 ## 10. Limits
 
-The node never judges consent. DX Node's consent channel only checks that a consent message is well formed. Whether a consent is valid, and whether data may be processed, is for the receiving application. Stopping processing on a directive is the processor application's duty.
+The node does not judge consent. DX Node's consent channel only checks that a consent message is well formed. Whether a consent is valid, and whether data may be processed, is for the receiving application. Stopping processing on a directive is the processor application's duty.
 
 Sector-specific Consent Managers are not addressed.
 
@@ -281,12 +319,12 @@ Some matters sit outside the protocol: breach intimation (Rule 7), transfer outs
 
 ## 11. Try it
 
-The network is role-locked nodes whose trust and channels come from a signed registry. CMs carry consent and never data. Fiduciaries and processors carry data under a consent reference that uses an opaque subject id, never the handle. Evidence is signed and verifies offline. The specification is a Core plus optional packs, and any implementation that passes the conformance vectors takes part. The points where it all joins are the profile, the registry, the role lock and the artefact layer.
+The network is role-locked nodes whose trust and channels come from a signed registry. CMs carry consent, not data. Fiduciaries and processors carry data under a consent reference that uses an opaque subject id, not the handle. Evidence is signed and verifies offline. The specification is a Core plus optional packs, and any implementation that passes the conformance vectors takes part. The points where it all joins are the profile, the registry, the role lock and the artefact layer.
 
 Reading is the slow way to judge a design like this. Run it:
 
 1. **Simulator (a few minutes, Python only).** `python3 simulator/serve.py`, then open http://127.0.0.1:8700. Pick a scenario and follow the guided path: brief, walk, verify, explore. Start with the standard consent and withdrawal flow (S01), then break something in Explore and watch the system refuse it or report the failure honestly.
-2. **Four real nodes (two minutes, needs the DX Node image).** In `reference/`, run `python3 preflight.py` and then `./run-demo.sh`. It provisions a Consent Manager pair, a fiduciary and a processor from nothing, runs one principal's consent and withdrawal, and ends with the offline verifier and a tamper test. `reference/EVALUATOR-GUIDE.md` has the setup.
+2. **Four real nodes (two minutes, needs the DX Node image).** In `reference/`, run `python3 preflight.py` and then `./run-demo.sh`. It provisions a Consent Manager pair, a fiduciary and a processor from scratch, runs one principal's consent and withdrawal, and ends with the offline verifier and a tamper test. `reference/EVALUATOR-GUIDE.md` has the setup.
 3. **Check it yourself.** Take the signed records from either run and verify them offline with `conformance/verify.py`. Change a byte and see it fail.
 
 Then read the specification for the rules behind what you saw.

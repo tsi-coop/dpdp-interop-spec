@@ -8,7 +8,7 @@ Repository: <https://github.com/tsi-coop/dpdp-interop-spec>
 
 ## The problem
 
-The DPDP Rules require Consent Managers to interoperate. They leave the technical protocol open. There is no agreed standard for how two Consent Managers exchange consent. Also, there is none for how a withdrawal reaches every system that holds a person's data, with proof that it did. Left unsolved, every business must integrate with every Consent Manager, one by one. And no one can reliably prove deletion from end to end.
+The DPDP Rules require Consent Managers to interoperate. They leave the technical protocol open. There is no agreed standard for how two Consent Managers exchange consent. Also, there is none for how a withdrawal reaches every system that holds a person's data, with proof that it did. Left unsolved, every business must integrate with every Consent Manager, one by one. And there is no reliable way to prove deletion from end to end.
 
 See it drawn: [Visualising DPDP Consent Manager Interoperability](https://techadvisory.substack.com/p/visualizing-dpdp-consent-manager).
 
@@ -18,7 +18,7 @@ A network where independent parties talk directly to each other. No central hub 
 
 * Each participant runs a **node** with one fixed role: Consent Manager, fiduciary or processor.
 * A signed **registry** says who is who, so a new participant needs one registration and no pairwise set-up.
-* Consent Managers carry signed consent and evidence, **never personal data**.
+* Consent Managers carry signed consent and evidence, **not personal data**.
 * Data moves only between a fiduciary and its processors, each message tied to the consent that allows it.
 * Every record is signed, and anyone can check it offline.
 

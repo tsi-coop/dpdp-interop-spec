@@ -14,7 +14,7 @@
 
 ## 1. Summary
 
-The DPDP Rules expect Consent Managers to operate interoperable platforms. As far as we have found, they do not say how two different Consent Managers exchange consent. This design proposes one way.
+The DPDP Rules expect Consent Managers to operate interoperable platforms. They leave the technical protocol open, and there is no agreed standard for how two Consent Managers exchange consent. This design proposes one way.
 
 The network is made of nodes. Each node is a Consent Manager, a data fiduciary or a data processor, and keeps that one role for life. A signed registry says who is who. Nodes find each other from the registry, so a new participant needs one registration and no pairwise set-up. Consent Managers carry consent and evidence, never personal data. Data moves only between a fiduciary and its processors, under a consent the fiduciary can prove. Every record is signed and can be checked offline.
 

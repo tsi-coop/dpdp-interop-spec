@@ -8,7 +8,7 @@ Repository: <https://github.com/tsi-coop/dpdp-interop-spec>
 
 ## The problem
 
-The DPDP Rules require Consent Managers to interoperate. But we found no published definition of how two Consent Managers exchange consent. We found none for how a withdrawal reaches every system that holds a person's data. Left unsolved, every business must integrate with every Consent Manager, one by one. And there is no reliable way to prove deletion from end to end.
+The DPDP Rules require Consent Managers to interoperate. They leave the technical protocol open. There is no agreed standard for how two Consent Managers exchange consent. Also, there is none for how a withdrawal reaches every system that holds a person's data, with proof that it did. Left unsolved, every business must integrate with every Consent Manager, one by one. And no one can reliably prove deletion from end to end.
 
 See it drawn: [Visualising DPDP Consent Manager Interoperability](https://techadvisory.substack.com/p/visualizing-dpdp-consent-manager).
 

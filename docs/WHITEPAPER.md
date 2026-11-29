@@ -20,7 +20,7 @@ Why does Consent Manager interoperability matter? Think about what happens when 
 
 This paper describes one way to make that work. It is a federated network. Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly. There is no hub in the middle. Each participant runs a node that can play only its own role. A signed registry tells the nodes whom to trust. A self-hosted Simulator & Verifier lets anyone watch the flows and check that real systems behave as agreed.
 
-The DPDP Rules 2025 provide for registered Consent Managers. They expect their platforms to be interoperable. We could not find a published description of how two Consent Managers would exchange consent. We also could not find one for how personal data, and a later erasure, would travel between a fiduciary and its processors. This paper and the specification behind it try to fill that gap.
+The DPDP Rules 2025 provide for registered Consent Managers. They expect their platforms to be interoperable. They leave the technical protocol open. There is no agreed standard for how two Consent Managers exchange consent. Also, there is none for how personal data, and a later erasure, would travel between a fiduciary and its processors **[LEGAL-REVIEW]**. This paper and the specification behind it try to fill that gap.
 
 The specification has two layers. The **Core** is what every participant needs: asking for consent, issuing and relaying the signed artefact, withdrawal, and erasure through to the receipt. Five **extension packs** sit on top. Each covers one further duty: representation by a nominee or guardian, lawful basis other than consent, renewal and moving to another Consent Manager, rights and grievance, and sharing between fiduciaries. The split keeps the Core small, so it is quick to build and test. A duty that applies to only some participants, such as a guardian flow for child users, does not burden the rest.
 
@@ -67,7 +67,7 @@ Consider an example. A Data Principal, Rohan, stays at a hotel. The hotel asks f
 
 Five things make this hard.
 
-1. **Several Consent Managers will exist.** Rohan uses one. The hotel connects to another. The Rules require interoperable platforms. But we found no published description of how two different Consent Managers exchange consent **[LEGAL-REVIEW]**.
+1. **Several Consent Managers will exist.** Rohan uses one. The hotel connects to another. The Rules require interoperable platforms. But there is no agreed standard for how two different Consent Managers exchange consent **[LEGAL-REVIEW]**.
 2. **Integration effort multiplies.** Without a shared protocol, each fiduciary may have to integrate with every Consent Manager. Each pair must also onboard by hand. Take 50 fiduciaries and 6 Consent Managers. That is 50 × 6 = 300 separate onboardings. Every new Consent Manager adds 50 more. This is costly. It also locks people in to a vendor.
 3. **Withdrawal is hard to prove.** After a withdrawal, the hotel must stop processing and delete data. The exception is what the law requires it to keep, such as tax invoices. Its processors hold copies too. No standard way exists to prove that the whole chain took place.
 4. **Data and consent drift apart.** Nothing ties each later movement of data to the consent behind it. Nothing makes a withdrawal reach the systems that hold the data.

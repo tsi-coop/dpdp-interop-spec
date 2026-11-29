@@ -5,7 +5,7 @@
 ## Policy and legal
 
 **What gap does this fill?**
-The DPDP Rules expect Consent Managers to be interoperable. We found no published definition of how two Consent Managers exchange consent, or of how a withdrawal reaches every system that holds a person's data. This specification proposes one.
+The DPDP Rules expect Consent Managers to be interoperable. They leave the technical protocol open. There is no agreed standard for how two Consent Managers exchange consent. Also, there is none for how a withdrawal reaches every system that holds a person's data. This specification proposes one.
 
 **Is this a standard or a compliance tool?**
 Neither. It is an open draft. The tools check that systems behave as the specification says. They do not check compliance with the Act. The First Schedule (Part A, item 9) requires a Consent Manager's platform to be certified against standards the Board publishes. These tools cannot give that. If the Board publishes its own standard, we will align with it or withdraw ours.

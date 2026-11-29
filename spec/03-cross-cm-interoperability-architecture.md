@@ -22,7 +22,7 @@ Cross-platform consent exchange follows a **federated** model: independent Conse
 
 *This subsection is explanatory and creates no requirements.*
 
-**The question.** The Rules require a Consent Manager to operate an interoperable platform (First Schedule, Part A, item 9) but, as far as this draft has been able to establish, do not describe how a Data Principal's CM and a Data Fiduciary's CM exchange consent when they are different entities. Where several Consent Managers are registered, that case will arise.
+**The question.** The Rules require a Consent Manager to operate an interoperable platform (First Schedule, Part A, item 9) but, as far as this draft has been able to establish, do not describe how a Data Principal's CM and a Data Fiduciary's CM exchange consent when they are different entities. There is no agreed standard for this. Where several Consent Managers are registered, that case will arise.
 
 **The proposal.** This draft proposes one way to handle it, a federated model (independent Consent Managers that interoperate directly, relying on a shared registry of registered Consent Managers, so it is federated and not fully decentralised), so that a Data Fiduciary integrates with a single Consent Manager and a Data Principal may use any registered Consent Manager. It is offered for discussion, not as a standard. When official interoperability standards or frameworks are released (for example, those the Board may publish under First Schedule, Part A, item 9), this draft will be withdrawn in favour of them.
 

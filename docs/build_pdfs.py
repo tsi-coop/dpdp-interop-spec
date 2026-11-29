@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Build docs/WHITEPAPER.pdf and docs/SYSTEM-DESIGN.pdf from the markdown.
+"""Build docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.pdf and docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.pdf from the markdown.
 
 Needs: python3, `pip install markdown-it-py`, and Google Chrome or Chromium on PATH.
-Run:   python3 docs/build_pdfs.py [WHITEPAPER SYSTEM-DESIGN SIMULATOR-VERIFIER-SPEC]
+Run:   python3 docs/build_pdfs.py [DPDP-CM-INTEROPERABILITY-WHITEPAPER DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN SIMULATOR-VERIFIER-SPEC]
 Every figure has the same width (--fig-w). Add a document name to TWO_COL for a two-column layout (full-width figures).
 Figures are the SVGs in docs/diagrams/ (regenerate them first with docs/diagrams/build_diagrams.py).
 """
@@ -13,8 +13,8 @@ from markdown_it import MarkdownIt
 HERE = os.path.dirname(os.path.abspath(__file__))
 TWO_COL = set()  # add a name here to set that document in two columns
 SERIES = "DPDP Consent Managers: A Proposed Interoperability Protocol"
-DOCS = {"WHITEPAPER": "Whitepaper", "SYSTEM-DESIGN": "System design", "SIMULATOR-VERIFIER-SPEC": "Simulator & Verifier specification"}
-CSS = """@page{size:A4;margin:18mm 16mm}body{font:10pt/1.45 Helvetica,Arial,'DejaVu Sans',sans-serif;color:#1a1a1a}
+DOCS = {"DPDP-CM-INTEROPERABILITY-WHITEPAPER": "Whitepaper", "DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN": "System design", "SIMULATOR-VERIFIER-SPEC": "Simulator & Verifier specification"}
+CSS = """@page{size:A4;margin:18mm 16mm;@top-right{content:'Draft for discussion';font:8pt Helvetica,Arial,sans-serif;color:#6b7280}}body{font:10pt/1.45 Helvetica,Arial,'DejaVu Sans',sans-serif;color:#1a1a1a}
 h1{font-size:21pt;margin:0 0 6pt}h2{font-size:15pt;margin-top:20pt;border-bottom:1px solid #ccc;padding-bottom:3pt;page-break-after:avoid}h3{font-size:12pt;page-break-after:avoid}
 img{display:block;margin:8pt auto;height:auto;width:var(--fig-w);max-width:100%;page-break-inside:avoid}table{border-collapse:collapse;width:100%;font-size:9pt;margin:8pt 0}
 td,th{border:1px solid #ccc;padding:3pt 5pt;vertical-align:top;text-align:left}th{background:#f1f3f5}tr{page-break-inside:avoid}
@@ -63,5 +63,5 @@ def build(name):
         os.unlink(tmp)
 
 if __name__ == "__main__":
-    for n in (sys.argv[1:] or ["WHITEPAPER", "SYSTEM-DESIGN"]):
+    for n in (sys.argv[1:] or ["DPDP-CM-INTEROPERABILITY-WHITEPAPER", "DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN"]):
         build(n)

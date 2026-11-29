@@ -6,11 +6,11 @@
 
 *Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.*
 
-[Download the PDF](SYSTEM-DESIGN.pdf)
+[Download the PDF](DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.pdf)
 
 > This document describes the system as released: the functional design (what the network does and guarantees) and the technical design (how a conforming node is built on a signed registry). The design is vendor-neutral: any implementation that passes the conformance vectors takes part, and TSI DX Node is the reference implementation.
 >
-> **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review. Any legal reading stated here is the authors' own. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
+> **Draft v0.1 for discussion.** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review. Any legal reading stated here is the authors' own. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
 
 ## 1. Summary
 

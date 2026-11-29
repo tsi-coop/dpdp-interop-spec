@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Generates the figures used by SYSTEM-DESIGN.md and WHITEPAPER.md.
+"""Generates the figures used by DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.md and DPDP-CM-INTEROPERABILITY-WHITEPAPER.md.
 Run:  python3 docs/diagrams/build_diagrams.py   (writes *.svg next to this file)"""
 import os, math, sys
 sys.path.insert(0, os.path.dirname(__file__))

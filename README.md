@@ -26,8 +26,8 @@ The specification is a **Core** that every participant implements, plus five opt
 
 **Read:**
 
-* Whitepaper ([read](docs/WHITEPAPER.md), [PDF](docs/WHITEPAPER.pdf)): the problem and the idea, for policy, legal and partner readers.
-* System design ([read](docs/SYSTEM-DESIGN.md), [PDF](docs/SYSTEM-DESIGN.pdf)): how it works, for technical leads.
+* Whitepaper ([read](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.pdf)): the problem and the idea, for policy, legal and partner readers.
+* System design ([read](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.pdf)): how it works, for technical leads.
 * [Specification](spec/00-front.md): the rules. Every MUST has a permanent ID, such as `SIG-003`, mapped to schemas and tests in [`TRACEABILITY.md`](spec/TRACEABILITY.md).
 * [FAQ](docs/advanced/faq.md): short answers, including the edge cases, for policy, engineering, implementation and DPO teams.
 

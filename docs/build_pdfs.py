@@ -12,7 +12,7 @@ from markdown_it import MarkdownIt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 TWO_COL = set()  # add a name here to set that document in two columns
-SERIES = "Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification"
+SERIES = "DPDP Consent Managers: A Proposed Interoperability Protocol"
 DOCS = {"WHITEPAPER": "Whitepaper", "SYSTEM-DESIGN": "System design", "SIMULATOR-VERIFIER-SPEC": "Simulator & Verifier specification"}
 CSS = """@page{size:A4;margin:18mm 16mm}body{font:10pt/1.45 Helvetica,Arial,'DejaVu Sans',sans-serif;color:#1a1a1a}
 h1{font-size:21pt;margin:0 0 6pt}h2{font-size:15pt;margin-top:20pt;border-bottom:1px solid #ccc;padding-bottom:3pt;page-break-after:avoid}h3{font-size:12pt;page-break-after:avoid}
@@ -46,7 +46,8 @@ def figures_after_text(body):
 
 def build(name):
     src = os.path.join(HERE, name + ".md")
-    body = MarkdownIt("commonmark", {"html": False}).enable("table").render(open(src, encoding="utf-8").read())
+    text = "\n".join(l for l in open(src, encoding="utf-8").read().split("\n") if "Download the PDF" not in l)  # the link is for the markdown page, not the PDF
+    body = MarkdownIt("commonmark", {"html": False}).enable("table").render(text)
     if name in TWO_COL:
         body = figures_after_text(body)
     html = f"<!doctype html><html><head><meta charset='utf-8'><title>{SERIES} ({DOCS[name]})</title><style>{CSS}</style></head><body class='{"two" if name in TWO_COL else "one"}'>{body}</body></html>"

@@ -1,4 +1,4 @@
-**Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification**
+**DPDP Consent Managers: A Proposed Interoperability Protocol**
 
 # Simulator & Verifier
 
@@ -148,7 +148,7 @@ IDs `SIM-*`, MUST/SHOULD for the simulator's own behaviour (not protocol require
 | S09 | Invalid handle / unknown handle | `ERR_INVALID_HANDLE_FORMAT`; anti-enumeration | SEC-003 |
 | S10 | Unregistered or suspended CM | `ERR_CM_NOT_REGISTERED`, no stale cache | DIR-004, DIR-005 |
 | S11 | Off-domain callback | Rejected | DIR-007, FLO-003 |
-| S12 | Many CMs, one integration | Fiduciary with one CM obtains PCAs from two others | AA lesson 1 |
+| S12 | Many CMs, one integration | Fiduciary with one CM obtains PCAs from two others | DIR |
 | S13 | Delay attribution | Relay attestation and timeline pin the delay on the failing hop | RLY-001..003 |
 | S14 | Offline audit | Export bundle; verifier replays chain; tamper detected | conformance |
 | S15 | Pull-mode processor | (needs new demo step, see 13) | FAN-006..008 |

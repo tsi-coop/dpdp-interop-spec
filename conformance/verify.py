@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""Standalone offline verifier for "Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification" (DPDP-REF-001).
+"""Standalone offline verifier for "DPDP Consent Managers: A Proposed Interoperability Protocol" (DPDP-REF-001).
 
 Checks a bundle OFFLINE, trusting no server: only the JWKS you supply (obtained out of
 band from the CM directory) is a trust anchor.

@@ -1,4 +1,4 @@
-# Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification (v0.1, Early Draft)
+# DPDP Consent Managers: A Proposed Interoperability Protocol (v0.1, Early Draft)
 
 *Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.*
 

@@ -1,102 +1,97 @@
-# Consent Manager Interoperability for DPDP: A Proposed Federated Protocol Specification (`dpdp-interop-spec`)
+# DPDP Consent Managers: A Proposed Interoperability Protocol (`dpdp-interop-spec`)
 
 Repository: <https://github.com/tsi-coop/dpdp-interop-spec>
 
-> **Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.**
-
-> **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India. Corrections and different views are welcome: see [`CONTRIBUTING.md`](CONTRIBUTING.md).
-
-> **Implementation status.** A conformance verifier with test vectors exists (`conformance/`), but no implementation is claimed to conform: the multi-party demo (three Consent Managers, two fiduciaries and two processors) runs over plaintext HTTP on localhost, without TLS or mTLS. The specification is a **Core** that every participant implements, plus five **optional extension packs** to add later; the verifier reports each separately.
->
-> The protocol provides cryptographic ordering and timestamp evidence. Statutory deadlines and commercial SLAs are out of scope.
-
-**New here?** Read the one-page [The Core in brief](docs/WHITEPAPER.md#the-core-in-brief) in the whitepaper: what a Consent Manager and a fiduciary each do in the Core.
+> An open protocol and reference implementation for Consent Managers, Data Fiduciaries and Data Processors under India's DPDP Act and Rules. A draft, not yet legally reviewed.
 
 ---
 
-## Why This Exists
+## The problem
 
-The DPDP Rules, 2025 provide for registered Consent Managers and expect them to be interoperable and data-blind **[legal review pending]**. To our knowledge there is no published wire-level API specification for how Consent Managers and Data Fiduciaries interoperate. Enterprises and prospective Consent Managers are working toward an enforcement date reported as **13 May 2027** **[legal review pending]**.
+The DPDP Rules require Consent Managers to interoperate. But we found no published definition of how two Consent Managers exchange consent. We found none for how a withdrawal reaches every system that holds a person's data. Left unsolved, every business must integrate with every Consent Manager, one by one. And there is no reliable way to prove deletion from end to end.
 
-Without a shared wire protocol, every hospital, bank, and hotel integrating with multiple Consent Managers faces bespoke N×N integrations and vendor lock-in.
+See it drawn: [Visualising DPDP Consent Manager Interoperability](https://techadvisory.substack.com/p/visualizing-dpdp-consent-manager).
 
-`dpdp-interop-spec` proposes an open, federated blueprint (independent Consent Managers, no central hub in the message path, a shared registry as trust anchor) for how two Consent Managers discover each other, exchange signed Portable Consent Artefacts without access to personal data content, and propagate verifiable erasure receipts across downstream Data Processors.
+## Our proposal
 
-* **Status:** Community draft (v0.1 Early Draft, informational, non-notified; the wire protocol version string remains `1.0` (`/dpdp/v1`))
+A network where independent parties talk directly to each other. No central hub sits in the middle.
 
----
+* Each participant runs a **node** with one fixed role: Consent Manager, fiduciary or processor.
+* A signed **registry** says who is who, so a new participant needs one registration and no pairwise set-up.
+* Consent Managers carry signed consent and evidence, **never personal data**.
+* Data moves only between a fiduciary and its processors, each message tied to the consent that allows it.
+* Every record is signed, and anyone can check it offline.
 
-## Core Design Principles
+The specification is a **Core** that every participant implements, plus five optional **extension packs**.
 
-1. **Single control plane for Data Principals:** manage consent across connected Data Fiduciaries with one routable Consent Handle (`<alias>@<cm_domain>`, e.g. `rohan@nidhicm.example.in`, where the domain is a DNS name discovered via `/.well-known/dpdp-cm`).
-2. **Content-blind control plane ("data-blind"):** a Consent Manager never sees the personal data content held by fiduciaries. It does hold principal identity, handle mappings and consent records, and is itself a fiduciary for those records **[LEGAL-REVIEW]**. Protocol messages carry only opaque IDs, purpose codes and hashes.
-3. **Cryptographic verifiability:** each PCA is an immutable signed JWS. Grants, updates, withdrawals and erasure completions are separate signed, hash-chained events, retained for the period the Rules require (seven years assumed, pending legal review).
-4. **Statutory legal hold isolation:** erasure separates deletable data from records retained under statutory mandates (e.g. GST invoices), and receipts state which was which.
+**Read:**
 
----
+* Whitepaper ([read](docs/WHITEPAPER.md), [PDF](docs/WHITEPAPER.pdf)): the problem and the idea, for policy, legal and partner readers.
+* System design ([read](docs/SYSTEM-DESIGN.md), [PDF](docs/SYSTEM-DESIGN.pdf)): how it works, for technical leads.
+* [Specification](spec/00-front.md): the rules. Every MUST has a permanent ID, such as `SIG-003`, mapped to schemas and tests in [`TRACEABILITY.md`](spec/TRACEABILITY.md).
+* [FAQ](docs/advanced/faq.md): short answers, including the edge cases, for policy, engineering, implementation and DPO teams.
 
-## Repository Layout
+## Verify it
 
-Run `python3 conformance/run.py` for the verifier test vectors, `python3 conformance/verify.py <bundle.json>` to verify your own artefacts offline, and `python3 tools/validate.py` to check examples against schemas (needs `jsonschema` and `cryptography`). Example signatures use a public demo key and are for testing only.
+Check signed records offline, with no server:
+
+```bash
+python3 conformance/run.py                      # test vectors, reported by Core and by pack
+python3 conformance/verify.py <bundle.json>     # verify your own artefacts
+python3 tools/validate.py                       # check examples against the schemas (needs jsonschema, cryptography)
+```
+
+Example signatures use a public demo key and are for testing only.
+
+## Run it
+
+The demos run on localhost over plain HTTP, and no implementation is claimed to conform yet.
+
+**Simulator** (Python only). It plays every party and draws each message. Start with scenario S01, standard consent and withdrawal.
+
+```bash
+python3 simulator/serve.py        # then open http://127.0.0.1:8700
+python3 simulator/run.py --all    # headless, all 43 scenarios (about 2.5 minutes)
+```
+
+**Four real nodes** (needs the DX Node image). It provisions two Consent Managers, a fiduciary and a processor, runs one principal's consent and withdrawal, and ends with the offline verifier and a tamper test. Start with [`reference/EVALUATOR-GUIDE.md`](reference/EVALUATOR-GUIDE.md).
+
+```bash
+cd reference && python3 preflight.py && ./run-demo.sh      # about 2 minutes
+```
+
+## What is here
 
 ```text
 dpdp-interop-spec/
-├── docs/                       # Whitepaper, system design, threat model, Core and extension split, Simulator & Verifier spec, figures; build_pdfs.py
-├── spec/                       # Core (00-front … 09-references) and extension packs (10 … 14), requirements.json (with each requirement's tier), TRACEABILITY.md
-├── schemas/                    # JSON Schemas (draft 2020-12): the signed records, message bodies, data-ref, rights record, notice, audit bundle, principal export, key set
-├── examples/                   # Signed demo vectors (valid) + examples/invalid (must be rejected)
-├── openapi/                    # OpenAPI 3.1: Core operations, and the extension pack operations; bodies $ref the schemas
-├── tools/                      # gen_examples.py (regenerate examples), extract_requirements.py, gen_traceability.py, validate.py (schemas + signatures + hash chain)
-├── conformance/                # verify.py and packs.py (offline verifier), peer.py (peer-level rules), vectors/{valid,invalid,peer}, run.py (reports by tier)
-└── reference/                  # Reference implementation on four real DX Node containers, with an evaluator guide
+├── docs/          # whitepaper, system design, Simulator & Verifier spec, figures
+├── spec/          # the specification: Core (00 to 09), extension packs (10 to 14), requirements register
+├── schemas/       # JSON Schemas for signed records and message bodies
+├── examples/      # valid signed examples, and invalid ones that must be rejected
+├── openapi/       # OpenAPI 3.1: Core operations and pack operations
+├── conformance/   # offline verifier and test vectors
+├── simulator/     # Simulator & Verifier, with the reference parties
+├── tools/         # generators and validators
+└── reference/     # four-node reference demo on DX Node, with an evaluator guide
 ```
 
----
+Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** in the documents are not yet verified.
 
-## Known Implementations
+Building something to this specification? Tell us (see Contributing, below) and we will list it. New entries start as "Not yet assessed" until they are run against `conformance/`.
 
-The spec is open to any Consent Manager, Data Fiduciary CMS, or open-source project.
+## License & Contributions
 
-| Implementation | Role | License | Link | Conformance |
-| :--- | :--- | :--- | :--- | :--- |
-| Reference implementation on four DX Node containers (`reference/`) | Principal's CM, fiduciary's CM, fiduciary, processor, each a separate node with its own application | Apache 2.0 | [reference/](reference/) | Offline verifier passes on its records; draft profile, test mode, not production code |
+This project is fully open-source, under two licences split by what a file is for. You are free to fork, modify and build on it.
 
-*Building something aligned with `DPDP-REF-001`? Open a Pull Request to add it. New entries start as "Not yet assessed" until they are run against `conformance/`.*
+* **Text and figures** (`spec/`, `docs/`, this README) are [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). Full text: [`LICENSE-SPEC`](LICENSE-SPEC).
+* **Anything a machine reads or runs** (`schemas/`, `openapi/`, `examples/`, `conformance/`, `simulator/`, `tools/`, `reference/`) is [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0). Full text: [`LICENSE`](LICENSE).
+* `docs/sources/` holds copies of the Act and the Rules. They are Government of India publications and are covered by neither licence.
+* TSI DX Node, which `reference/` runs, is licensed separately in its own repository. Neither licence grants any right to the names "TSI", "TSI Coop" or "TSI DX Node".
 
----
+### Contributing Back to the Main Project
 
-## What Runs Today, and What Is Specified
+If you have a correction, a schema or taxonomy change, a statutory citation from a qualified practitioner, or a new implementation you would like listed, we would love to review it. To keep the specification stable, direct commits to the `main` branch are restricted.
 
-* **Executable in v0.1:** the wire specification (`spec/`: 122 requirements, 85 in Core and 37 in the five extension packs), 33 JSON Schemas, the offline verifier and 197 test vectors (`conformance/`), the reference parties (`simulator/parties/`), the Simulator & Verifier (`simulator/`: 43 scenarios on those parties, with a guided walk and a verification screen; see `simulator/README.md`).
-* **Core and extension packs:** every conforming implementation supports the Core. The packs are optional, advertised in the directory entry and versioned separately: `representation/1` (nominee, guardian), `lawful-basis/1` (processing without consent, direct consent), `lifecycle/1` (renewal, inactivity, moving to another Consent Manager), `rights-grievance/1` (rights records, correction, the principal export) and `fiduciary-sharing/1` (one consent between two fiduciaries).
-* **Two ways to implement:** build natively to the transport-agnostic wire spec and prove it against `conformance/`, or use TSI DX Node, the reference enforcement runtime, which supplies signing, replay protection, role enforcement and audit chaining out of the box. Both are equally conforming.
-* **Specified, not yet built:** the DX Node DPDP profile, and running the Simulator & Verifier against real nodes, described in [`docs/SYSTEM-DESIGN.md`](docs/SYSTEM-DESIGN.md). They are design, not omissions.
+* **Email the repository owner:** send a brief summary of your change and a link to your branch to **admin@tsicoop.org**.
 
----
-
-## Reading the Draft
-
-Start with [`spec/00-front.md`](spec/00-front.md) (table of contents). Questions people ask, and the corner cases, are in [`docs/advanced/`](docs/advanced/). Every MUST has a permanent ID such as `SIG-003`; see [`spec/TRACEABILITY.md`](spec/TRACEABILITY.md) for how each maps to schemas and tests. Topics: topology, handle resolution, extensions and versioning, continuity, the data leg, PCA and event model, signing rules, withdrawal (at the Consent Manager and at the fiduciary), expiry, erasure and legal hold, relay evidence, security and the extension packs. Items tagged **[LEGAL-REVIEW]** or **[UNVERIFIED]** are not yet verified.
-
----
-
-## Contributing
-
-* **Questions and ambiguities:** open an Issue citing the relevant section of `DPDP-REF-001`.
-* **Schema and taxonomy changes:** open a Pull Request. Proposed statutory legal hold codes MUST cite the statutory provision.
-* **Legal review:** corrections to statutory citations from qualified practitioners are especially welcome.
-
----
-
-## Licensing
-
-Two licences, split by what a file is for.
-
-| Licence | Covers |
-|---|---|
-| [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/) | Text and figures that people read: `spec/`, `docs/` (including `docs/diagrams/*.svg`, but not `docs/sources/`, see below), `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`. |
-| [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Anything a machine reads or runs: `schemas/`, `openapi/`, `examples/`, `conformance/` (verifier and vectors), `simulator/`, `tools/`, `reference/`, `.github/`, and the diagram build scripts in `docs/diagrams/`. Code files carry an `SPDX-License-Identifier: Apache-2.0` line. |
-
-`docs/sources/` holds copies of the Act and the Rules. They are Government of India publications, not covered by either licence (see `docs/sources/README.md`). TSI DX Node, which `reference/` runs, is licensed separately in its own repository. Neither licence grants any right to the names "TSI" or "TSI DX Node".
-
-Full texts: [`LICENSE`](LICENSE) (Apache-2.0) and [`LICENSE-SPEC`](LICENSE-SPEC) (CC-BY-4.0).
+Every contribution is manually evaluated for alignment with the specification, clarity and long-term maintenance impact before integration. Send questions and ambiguities the same way, citing the section. See [`CONTRIBUTING.md`](CONTRIBUTING.md).

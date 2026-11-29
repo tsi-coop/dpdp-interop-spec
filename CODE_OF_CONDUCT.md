@@ -16,14 +16,14 @@ Adapted from the [Contributor Covenant](https://www.contributor-covenant.org/ver
 
 * Harassment, insults, or demeaning comments, in any form.
 * Personal attacks, and attacks on someone's employer, community or background.
-* Publishing other people's private information, including real personal data of any Data Principal. The examples, vectors and demos here use synthetic data only. Do not post real data in an issue.
+* Publishing other people's private information, including real personal data of any Data Principal. The examples, vectors and demos here use synthetic data only. Do not share real data in any message to the project.
 * Sexualised language or attention.
 * Sustained disruption of a discussion.
 * Conduct that would reasonably be seen as inappropriate in a professional setting.
 
 ## Scope
 
-This applies in the repository, its issues and pull requests, and any space where someone represents the project.
+This applies in the repository, in contribution emails, and in any space where someone represents the project.
 
 ## Reporting and enforcement
 

@@ -242,7 +242,7 @@
     },
     "SEC-005": {
       "schema": "",
-      "test": "demo step 'AA lesson 3' (CM-B holds no consent state) and the no-PII log check; retention of handle not yet asserted"
+      "test": "demo step: CM-B holds no consent state and the no-PII log check; retention of handle not yet asserted"
     },
     "SEC-006": {
       "schema": "",

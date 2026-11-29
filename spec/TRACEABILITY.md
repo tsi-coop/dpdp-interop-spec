@@ -88,7 +88,7 @@ Maps each requirement to the schema rule and the test, vector or demo step that 
 | SEC-002 | core | 07-security-privacy-audit-controls.md (§7.2) | openapi (X-Request-ID, X-Timestamp) | Simulator S08 (a replayed request id is refused within the window) |
 | SEC-003 | core | 07-security-privacy-audit-controls.md (§7.2) | – | Simulator S09 (identical answers for a real and an unknown handle) and S26 (renewing another principal's artefact looks like an unknown handle) |
 | SEC-004 | core | 07-security-privacy-audit-controls.md (§7.2) | jwks (dpdp_status, compromised_since) | conformance/vectors/valid/compromised-key-anchored-pca, compromised-key-unused; invalid/compromised-key-no-anchor, compromised-key-anchored-too-late; examples/invalid/jwks__*.json |
-| SEC-005 | core | 07-security-privacy-audit-controls.md (§7.2) | – | demo step 'AA lesson 3' (CM-B holds no consent state) and the no-PII log check; retention of handle not yet asserted |
+| SEC-005 | core | 07-security-privacy-audit-controls.md (§7.2) | – | demo step: CM-B holds no consent state and the no-PII log check; retention of handle not yet asserted |
 | SEC-006 | core | 07-security-privacy-audit-controls.md (§7.2) | – | conformance/vectors/peer/invalid/cert-* (six cases); demo does not use TLS |
 | ENU-001 | core | 08-standardised-enumerations-error-codes.md (§8) | – | Informative codes: used in receipts in Simulator S04 and S33; not a testable behaviour |
 | REP-001 | representation/1 | 10-extension-representation.md (§10) | common#/$defs/actedBy; acted-by | examples/acted-by*.json; examples/invalid/acted-by__*.json; vectors invalid/rep-acted-by-identity; valid/rep-guardian-grant |

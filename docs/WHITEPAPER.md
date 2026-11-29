@@ -2,7 +2,7 @@
 
 *Open, vendor-neutral wire protocol and reference architecture for Consent Manager and Data Fiduciary interoperability under India's Digital Personal Data Protection (DPDP) Act, 2023 and DPDP Rules, 2025.*
 
-> **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' engineering interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
+> **Status & Scope Note (v0.1, 25 November 2026).** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
 >
 > **What this release contains.**
 > 1. **The specification:** a protocol for Consent Manager interoperability, the data leg between fiduciary and processor, roles and the registry, with schemas, examples, an offline verifier, conformance vectors and a one-machine demo. All are published together.
@@ -14,7 +14,7 @@
 
 ## 1. Executive summary
 
-Why does Consent Manager interoperability matter? Start with what happens after someone changes their mind. Say a Data Principal withdraws consent. The withdrawal only means something if it reaches every system that holds their data. Not just the one where they made the choice. The fiduciary then needs a way to show, later, that it did. A single Consent Manager on its own falls short here. A choice it records cannot travel to parties it is not connected to. And a flag in a database shows what was recorded, not what happened next. Interoperability fills the gap. Consent Managers pass the change along in a shared format. Signed records show who agreed to what, and when. They also show that each party acted on a withdrawal.
+Why does Consent Manager interoperability matter? Think about what happens when a Data Principal withdraws consent. The withdrawal only means something if it reaches every system that holds their data. Not just the one where they made the choice. The fiduciary then needs a way to show, later, that it did. A single Consent Manager on its own falls short here. A choice it records cannot travel to parties it is not connected to. And a flag in a database shows what was recorded, not what happened next. Interoperability fills the gap. Consent Managers pass the change along in a shared format. Signed records show who agreed to what, and when. They also show that each party acted on a withdrawal.
 
 This paper describes one way to make that work. It is a federated network. Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly. There is no hub in the middle. Each participant runs a node that can play only its own role. A signed registry tells the nodes whom to trust. A self-hosted Simulator & Verifier lets anyone watch the flows and check that real systems behave as agreed.
 
@@ -22,7 +22,7 @@ The DPDP Rules 2025 provide for registered Consent Managers. They expect their p
 
 The specification has two layers. The **Core** is the part every participant needs to take part in the network. It covers asking for consent, issuing and relaying the signed artefact, withdrawal, and erasure through to the receipt. Five **extension packs** sit on top. Each pack covers one further duty: representation by a nominee or guardian, lawful basis other than consent, renewal and moving to another Consent Manager, rights and grievance, and sharing between fiduciaries.
 
-The split has three reasons. First, the Core is small enough to build, test and agree on quickly, and most participants need only that to start. Second, a duty that applies to some participants and not others should not burden the rest. A fiduciary with no child users has no use for a guardian flow. Third, each pack has its own version, so one can change without breaking the Core or the others. Which packs a participant needs depends on who it serves and what the Act requires of it. The specification does not decide that. A participant advertises the packs it supports, and the tools report each pack separately. A pack never changes the meaning of a Core message. The network is defined by the open specification, and anyone may build to it. **TSI DX Node**, built by the authors, is the **reference implementation**. We welcome review of the specification and of other implementations.
+The split keeps the Core small, so it is quick to build and test. A duty that applies to only some participants, such as a guardian flow for child users, does not burden the rest. The network is defined by the open specification, and anyone may build to it. **TSI DX Node**, built by the authors, is the **reference implementation**. We welcome review of the specification and of other implementations.
 
 **Who is this paper for?** Policy, legal and partner readers. It covers the problem, the idea, a walkthrough, governance and open questions. It stands on its own. Wire formats, the full service catalogue and the node's runtime capabilities are in the System Design document and the specification.
 
@@ -64,17 +64,17 @@ The rest of this paper explains the why and the how. The System Design document 
 | Data Principal, Data Fiduciary, Data Processor | As in the DPDP Act: the individual; the organisation that decides why and how data is processed; an organisation that processes it on the fiduciary's behalf. |
 | Consent Manager (CM) | A registered entity through which a Data Principal gives, manages and withdraws consent. **CM-A** is the principal's own; **CM-B** is the one the fiduciary connects to. CM-B relays messages only. |
 | Node, role, role lock | The software each participant runs; its single fixed role (CM, fiduciary or processor); and the rule that a node may do only what its role allows. A CM node can never carry personal data. |
-| Registry | A signed, short-lived list of nodes with role, keys and status. It stands in until the Board publishes a machine-readable one, and is never in the message path. |
+| Registry | A signed, short-lived list of every node on the network: Consent Managers, Data Fiduciaries and Data Processors, each with its role, keys and status. Consent Manager entries follow the Board's decisions to register, suspend or cancel. Fiduciary and processor entries are the network's own, added by the registry operator, an organisation the Board nominates. Nodes look it up to check whom to trust. Messages never pass through it. |
 | Federated | Independent parties interoperate directly, with no central hub in the message path. |
 | Content-blind (data-blind) | A CM never sees the content of personal data held by fiduciaries. It holds principal identity, handle mappings and consent records, as a fiduciary for those records **[LEGAL-REVIEW]**, and its messages carry codes and tokens only. |
-| PCA | Portable Consent Artefact: a signed, unchangeable record of a consent. |
-| Consent event | A signed record of a change (granted, updated, withdrawn, expired), each chained by hash to the previous one. |
+| PCA | Portable Consent Artefact: a signed, unchangeable record of a consent. Think of it as a consent sheet that states what the principal agreed to. Each change to the consent, such as granting or withdrawing it, is stamped on as a dated, signed consent event. Other organisations that handle it add their own stamps too, such as when they relayed or erased. The sheet and its stamps show who did what, and anyone can check them offline. |
+| Consent event | The dated, signed stamp on a PCA for a change (granted, updated, withdrawn, expired). Each is chained by hash to the previous one. |
 | Data leg | Personal data moving between a fiduciary and a processor under a consent. |
 | Consent reference, subject reference | The small header on every data message: the consent relied on, an opaque identifier for the principal (never the consent handle) and the purpose. |
 | Erasure receipt | A signed statement by the fiduciary of what was purged, what was retained under legal hold and why, and whether processors confirmed. |
 | Relay attestation | A signed statement by CM-B of when it received and forwarded a message. |
 | Sync lane, async lane | The two ways a node delivers a message: a request with an immediate answer, or a signed package delivered reliably and in order. |
-| Extension pack | A separate part of the specification, with its own messages and version, that a participant advertises in its directory entry. It is not needed to join the network. Whether a duty applies is for the Act and the participant's circumstances. The five packs cover representation by a nominee or guardian, lawful basis and direct consent, lifecycle (renewal, inactivity and moving to another Consent Manager), rights and grievance, and sharing between fiduciaries. A pack never changes the meaning of a Core message. |
+| Extension pack | A separate part of the specification, with its own messages and version, kept apart from the Core. A participant lists the packs it supports in its directory entry. The five packs cover representation by a nominee or guardian, lawful basis and direct consent, lifecycle (renewal, inactivity and moving to another Consent Manager), rights and grievance, and sharing between fiduciaries. A pack never changes the meaning of a Core message. |
 | Interoperability, compliance | Interoperability is two systems exchanging and acting on messages correctly. Compliance is meeting the Act and Rules. The tools make no claim about compliance. |
 
 ## 3. The problem
@@ -194,12 +194,12 @@ Where service delivery needs real personal data, it moves between the fiduciary 
 
 ### 5.4 Rights, sharing and continuity
 
-The items below are extension packs. A participant that has these duties advertises the pack that covers them. The packs cover rights and grievance, sharing between fiduciaries, and moving to another Consent Manager.
+The items below are extension packs. Each is a separate part of the specification, kept apart from the Core. They cover rights and grievance, sharing between fiduciaries, and moving to another Consent Manager.
 
 * **Access.** Rohan can get his full record from his Consent Manager. It comes as a machine-readable bundle that verifies offline. The record covers consents given, denied and withdrawn. It covers the notices behind them, and the sharing of his data. A fiduciary can list the processors that hold data under an artefact.
-* **Correction.** A correction directive reaches each processor in the same way as an erasure directive. Each processor returns a signed acknowledgement.
-* **Grievance.** A grievance is a metadata record. It holds the artefact, a category code, a reference and a status. Each hop adds a relay attestation. The status is chained and signed. So the response period can be evidenced. Free text stays in each party's own portal.
-* **Rights at the fiduciary.** Rohan may exercise his rights directly at the hotel. The hotel acts. It then informs his Consent Manager so that the record stays consistent.
+* **Rights at the fiduciary.** Rohan may use his rights directly at the hotel, such as a correction or a complaint. The hotel acts on the request. It then reports the request to his Consent Manager, with the consent it concerns. The Consent Manager keeps it with that consent, so his record stays complete.
+* **Correction.** The hotel sends the corrected details to each processor that holds his data, in the same way as an erasure directive. Each processor returns a signed acknowledgement. The corrected details never pass through the Consent Manager. It only receives a record that a correction took place.
+* **Grievance.** A grievance is a short record with no free text. It holds the consent, a category code, a reference and a status. Each Consent Manager on the route adds a signed note that it passed the record on. Each status change is signed and linked to the one before. So the time taken to respond can be shown. The details of the complaint stay in each party's own portal.
 * **Sharing between fiduciaries.** Rohan may route his consent so that one fiduciary sends his data to another. For example, his bank may send it to a fiduciary that asks for it. The same consent reference and data-contract rules apply on that leg. His Consent Manager records the sharing.
 * **If a Consent Manager exits.** The principal's record is a portable bundle. The retiring Consent Manager's keys stay published. The registry names a successor, and peers route to it. The successor verifies the bundles before it imports them. It returns a signed attestation and answers for the handle. So the principal can move to another Consent Manager without losing the evidence.
 
@@ -287,13 +287,9 @@ These are the questions we expect from Consent Managers, fiduciaries and reviewe
 | What happens if a Consent Manager exits or stops operating? | The principal's record is a portable bundle that verifies offline. Signed records stay verifiable while the issuer's keys remain published. |
 | What if a person uses several Consent Managers? | One home Consent Manager is the source of truth for each consent. A person with two has two independent records. A fiduciary sees each as a separate artefact. |
 
-## 11. One lesson from the Account Aggregator experience
+## 11. The Account Aggregator experience
 
-India's Account Aggregator (AA) framework was a pioneer. It showed that consent-based data sharing can work at national scale. Much of this design builds on ideas it made familiar. The AA ecosystem grew. Participants and the regulator then turned to making different aggregators work smoothly together. In October 2026 the Reserve Bank of India announced interoperability among NBFC Account Aggregators.
-
-The lesson we take is about timing. **Interoperability is cheaper to design in before participants go live than to add afterwards.** Discovery, onboarding, routing and testing are easiest to agree while few systems exist. Suppose every pair of participants must agree terms by hand. Then the effort grows with each new participant. That is why this network works out channels from a registry and not from one-by-one agreements. It also publishes the protocol with test vectors. And it offers a self-hosted tool, so that participants can check each other before launch.
-
-This is context, not evidence. It does not compare the two frameworks. This paper does not claim to avoid problems that others have worked hard to solve.
+India's Account Aggregator (AA) framework was a pioneer. It showed that consent-based data sharing can work at national scale. Much of this design builds on ideas it made familiar. The Account Aggregator ecosystem has reached the same question. In October 2026 the Reserve Bank of India announced interoperability among NBFC Account Aggregators. Our design addresses the same need for Consent Managers.
 
 ## 12. Basis and limits
 

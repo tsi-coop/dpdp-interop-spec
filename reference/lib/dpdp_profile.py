@@ -41,11 +41,11 @@ RECEIVED = obj({"request_id": S, "status": {"type": "string", "enum": ["RECEIVED
 ACCEPTED = obj({"erasure_request_id": S, "status": {"type": "string", "enum": ["ACCEPTED"]}})
 SYNC_TIMEOUT_MS = 10000
 
-def svc(sid, caller, rule, schema, reply=None):
+def svc(sid, caller, rule, schema, reply=None, key="request_id"):
     """An async service, or a sync one when `reply` (the body schema of the reply envelope) is given."""
     base = {"id": sid, "caller_roles": [caller], "relationship": rule, "lane": "async", "request_schema": envelope_schema(sid, schema)}
-    if reply is None: return {**base, "retry": RETRY, "ordering": "NONE", "idempotency_key": "message_id"}
-    return {**base, "lane": "sync", "response_schema": envelope_schema(sid, reply), "timeout_ms": SYNC_TIMEOUT_MS, "ordering": "NONE", "idempotency_key": "message_id"}
+    if reply is None: return {**base, "retry": RETRY, "ordering": "NONE", "idempotency_key": key}
+    return {**base, "lane": "sync", "response_schema": envelope_schema(sid, reply), "timeout_ms": SYNC_TIMEOUT_MS, "ordering": "NONE", "idempotency_key": key}
 
 DF_TO_OWN_CM = "caller.intermediary_cm_id == owner.cm_id"
 ANY_CM = "any registered CM"
@@ -56,19 +56,19 @@ DF_TO_DP = "owner in caller.declared_processors"
 PACKS = {
     "CM": [
         svc("cm.consent.request", "DF", DF_TO_OWN_CM, CONSENT_REQUEST, RECEIVED),  # sync: the fiduciary asks its own CM (CM-B)
-        svc("cm.erasure.receipt", "DF", DF_TO_OWN_CM, BY_ERASURE),            # the fiduciary's signed receipt, to CM-B
+        svc("cm.erasure.receipt", "DF", DF_TO_OWN_CM, BY_ERASURE, key="artefact_digest"),            # the fiduciary's signed receipt, to CM-B
         svc("relay.consent.request", "CM", ANY_CM, CONSENT_REQUEST, RECEIVED),     # sync: CM-B to CM-A
         svc("relay.consent.decision", "CM", ANY_CM, DECISION),                # CM-A to CM-B: PCA + event, or a denial
-        svc("relay.erasure.directive", "CM", ANY_CM, DIRECTIVE, ACCEPTED),          # sync: CM-A to CM-B; the reply carries CM-B's relay attestation
-        svc("relay.erasure.receipt", "CM", ANY_CM, BY_ERASURE),               # CM-B to CM-A: the receipt, with CM-B's statement
+        svc("relay.erasure.directive", "CM", ANY_CM, DIRECTIVE, ACCEPTED, key="erasure_request_id"),          # sync: CM-A to CM-B; the reply carries CM-B's relay attestation
+        svc("relay.erasure.receipt", "CM", ANY_CM, BY_ERASURE, key="artefact_digest"),               # CM-B to CM-A: the receipt, with CM-B's statement
     ],
     "DF": [
         svc("fid.consent.delivery", "CM", CM_TO_OWN_DF, DECISION),            # CM-B to the fiduciary: PCA + event + relay attestation
-        svc("fid.erasure.directive", "CM", CM_TO_OWN_DF, DIRECTIVE, ACCEPTED),   # sync: CM-B to the fiduciary
-        svc("fid.processor.ack", "DP", DP_TO_DF, BY_ERASURE),                 # the processor's signed acknowledgement
+        svc("fid.erasure.directive", "CM", CM_TO_OWN_DF, DIRECTIVE, ACCEPTED, key="erasure_request_id"),   # sync: CM-B to the fiduciary
+        svc("fid.processor.ack", "DP", DP_TO_DF, BY_ERASURE, key="artefact_digest"),                 # the processor's signed acknowledgement
     ],
     "DP": [
-        svc("proc.erasure.directive", "DF", DF_TO_DP, PROC_DIRECTIVE),
+        svc("proc.erasure.directive", "DF", DF_TO_DP, PROC_DIRECTIVE, key="erasure_request_id"),
     ],
 }
 

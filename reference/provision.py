@@ -29,6 +29,7 @@ SPEC = {
     "df":  dict(port=8103, node_id="deccan-hotel",  role="DF", token="dev-df-setup-token", email="admin@deccan.example.in"),
     "dp":  dict(port=8104, node_id="hotel-crm",     role="DP", token="dev-dp-setup-token", email="admin@crm.deccan.example.in"),
 }
+APP_PORT = {"cma": 8201, "cmb": 8202, "df": 8203, "dp": 8204}   # each application's party view; its sync responder is on port + 100
 NODES = {k: dx.Node(k, f"http://localhost:{v['port']}", v["node_id"], v["role"], v["token"], email=v["email"]) for k, v in SPEC.items()}
 def say(m): print(f"\n==> {m}", flush=True)
 def ok(m): print(f"    ok  {m}", flush=True)
@@ -111,6 +112,20 @@ def registry_stage():
         else: raise SystemExit(f"{k} never saw {others} as Active: {n.admin('partners', 'registry_status')}")
         ok(f"{k}: partners Active from the registry: {', '.join(sorted(act))}")
 
+def responders():
+    say("Each node tells its own applications where to send the sync services it hosts (the responder is local, never in the profile)")
+    out = {}
+    for k, n in NODES.items():
+        code, r = n.admin("contracts", "list_contracts"); mine = {}
+        for c in (r if code == 200 else []):
+            m = c.get("metadata") or {}
+            if c.get("is_receiver") and m.get("system") and m.get("lane") == "sync" and m.get("service") != "DPDP-ARTEFACTS": mine[m["service"]] = c["contract_id"]
+        for service, cid in sorted(mine.items()):
+            r = n.must("contracts", "set_profile_responder", contract_id=cid, sync_responder_url=f"http://host.docker.internal:{APP_PORT[k] + 100}/sync/{service}")
+            out.setdefault(k, {})[service] = {"contract_id": cid, "secret": r["sync_responder_secret"]}
+            ok(f"{k}: {service} answers at port {APP_PORT[k] + 100}")
+    (STATE / "responders.json").write_text(json.dumps(out, indent=1))
+
 def apps():
     say("Register one application per node and issue its API key")
     out = {}
@@ -146,5 +161,5 @@ def data():
 
 if __name__ == "__main__":
     stage = sys.argv[1] if len(sys.argv) > 1 else "all"
-    fn = {"reset": reset, "up": up, "setup": setup, "identity": identity, "registry": registry_stage, "data": data, "apps": apps}
+    fn = {"reset": reset, "up": up, "setup": setup, "identity": identity, "registry": registry_stage, "responders": responders, "data": data, "apps": apps}
     for s in ([x for x in fn if x != "reset"] if stage == "all" else [stage]): fn[s]()

@@ -41,22 +41,22 @@ It does not show that data was physically erased, that any party met a legal dut
 | Docker with Compose v2 | `docker compose version` must work, and your user must be able to run `docker`. |
 | Python 3.9 or newer | With `pip install cryptography jsonschema`. |
 | About 1 GB of free memory | Measured: roughly 200 MB per node and 40 MB per database. |
-| Ports 8101 to 8104 and 8201 to 8204 free | Consoles and application views. The preflight checks them. |
+| Ports 8101 to 8104, 8201 to 8204 and 8301 to 8304 free | Consoles, application views, and each application's sync responder (on the host; the node containers reach it as `host.docker.internal`). The preflight checks them. |
 | The `dpdp-interop-spec` repository | The demo uses its `conformance/verify.py` and JSON Schemas. |
-| The `tsi-dx-node` repository, commit `branding` or later | Its `db/` folder creates each node's database, and you build the node image from it. |
+| The `tsi-dx-node` repository, a build with `set_profile_responder` (0.4 branch, 30 Nov 2026 or later) | Its `db/` folder creates each node's database, and you build the node image from it. |
 | JDK 17 and Maven | Only to build the node image (step below). |
 
 Internet access is needed the first time, to pull `postgres:15-alpine` and any Maven dependencies.
 
 ### Build the DX Node image
 
-The demo uses white-label console names (Nidhi Node and so on), which need the `branding` commit or later.
+The demo uses white-label console names (Nidhi Node and so on) and runs the consent request and erasure directive on the sync lane. That needs a build with `set_profile_responder` (30 Nov 2026 or later).
 
 ```bash
 cd /path/to/tsi-dx-node
-git log --oneline | grep -i branding        # confirm you have it
+grep -c set_profile_responder src/org/tsicoop/dxnode/api/admin/DataContract.java     # must print 1 or more
 mvn -q clean package -DskipTests
-docker build -t tsi-dx-node:v0.4-brand .
+docker build -t tsi-dx-node:v0.4-sync .
 ```
 
 If you build under another tag, set `DX_IMAGE` (next section).
@@ -73,7 +73,7 @@ cp demo.env.example demo.env
 ```
 DPDP_SPEC_REPO=~/src/dpdp-interop-spec
 DX_NODE_REPO=~/src/tsi-dx-node
-DX_IMAGE=tsi-dx-node:v0.4-brand
+DX_IMAGE=tsi-dx-node:v0.4-sync
 ```
 
 Environment variables of the same names override the file. `python3 preflight.py` prints the settings it ended up using, so you can check them before anything starts.
@@ -204,7 +204,7 @@ Check for yourself that the consent record has Rohan's opaque token and the hote
 | Preflight: `port 81xx is free` fails | Another process, or an earlier run. `./run-demo.sh clean`, or stop the other process. |
 | Preflight: image not found | Build it (section 3), or set `DX_IMAGE` to an image you have. |
 | `Cannot find: DPDP_SPEC_REPO` or `DX_NODE_REPO` | Set them in `demo.env` or the environment. |
-| Console still says "TSI DX Node" | The image predates the `branding` commit. Rebuild from a newer commit. |
+| Console still says "TSI DX Node", or provisioning stops at `set_profile_responder` | The image is older than the build this demo needs. Rebuild from a newer commit. |
 | A stage hangs at "Wait until each node trusts the others" | The registry file was not readable by the containers, or a node did not start. `docker logs dpdp-demo-df-1`. Then `./run-demo.sh clean` and try again. |
 | `flow.py decide` times out | An application is not running. `apps/start.sh`, then look at `state/logs/*.log`. |
 | A `flow.py` step fails or times out after you skipped one | The steps depend on each other. Run them in the order in section 5. |
@@ -216,12 +216,12 @@ Application logs are in `state/logs/`. Each line shows which party did what, so 
 
 These do not change the result above, but you should know them.
 
-- **Async only.** Every service in the profile uses the async lane. A DX Node cannot yet answer a sync service on a profile contract, so the whitepaper's sync-lane flows are not exercised.
+- **Four services are sync.** The consent request and the erasure directive (the two the design makes sync) run on the sync lane, nested across nodes. Each application answers on its own responder port (8301 to 8304), and the node signs every call to it. The rest of the profile, and Rohan's decision, are async.
 - **Applications make the decisions.** The nodes carry and govern messages. Consent, withdrawal, erasure and receipts are decided and signed by the small applications in `apps/dpdp_app.py`, using keys the registry lists. A DX Node does not sign artefacts itself.
 - **A draft profile.** `lib/dpdp_profile.py` is a first, unpublished profile written for this demo.
 - **Test setup.** Test mode, plain HTTP between nodes, a test registry signer, throwaway keys, synthetic data.
 - **One happy path.** The demo runs one consent, one withdrawal and one receipt. It does not exercise failures, extension packs or a second Consent Manager per principal. The specification's simulator and conformance vectors cover those.
-- **Findings for the node team** are listed in the README (F1 to F6).
+- **Findings for the node team** are listed in the README (F1 to F9).
 
 ## 11. Files
 

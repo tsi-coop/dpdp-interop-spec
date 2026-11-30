@@ -46,10 +46,24 @@ class Client:
                             file_name=(name or f"{service}-{envelope['message_id'][:8]}") + ".json", file_data=data)
         if code >= 300: raise RuntimeError(f"send {service} to {owner_node_id}: {code} {r}")
         return r
+    def sync(self, service, owner_node_id, envelope, trace_id=None, deadline_ms=None):
+        """A sync call to a profile service: the node forwards it to the owner's responder and returns the reply envelope."""
+        kw = {k: v for k, v in (("trace_id", trace_id), ("deadline_ms", deadline_ms)) if v}
+        code, r = self.call("execute_sync_request", contract_id=contract_id(service, owner_node_id), request_payload=envelope, **kw)
+        if code >= 300 or not isinstance(r, dict) or "response_payload" not in r: raise RuntimeError(f"sync {service} to {owner_node_id}: {code} {r}")
+        return r["response_payload"]
     def collect(self, limit=50):
         code, r = self.call("collect", limit=limit)
         return r if code == 200 else {"arrivals": []}
     def ack(self, seqs): return self.call("acknowledge", arrival_seqs=seqs)
+
+def responder_verified(secret, contract, headers, body, max_skew_ms=300000):
+    """A responder's check on a call from its node (C10): v1= HMAC-SHA256 over 'v1', contract id, timestamp and the body's SHA-256, within the allowed skew."""
+    import hashlib, hmac
+    ts, sig = headers.get("X-DX-Timestamp") or "", headers.get("X-DX-Signature") or ""
+    if headers.get("X-DX-Contract-Id") != contract or not ts.isdigit() or abs(time.time() * 1000 - int(ts)) > max_skew_ms: return False
+    want = "v1=" + hmac.new(secret.encode(), f"v1\n{contract}\n{ts}\n{hashlib.sha256(body).hexdigest()}".encode(), hashlib.sha256).hexdigest()
+    return hmac.compare_digest(want, sig)
 
 def envelope(service, body, artefacts=None, correlation_id=None):
     return {"dpdp": "1.0", "service": service, "message_id": str(uuid.uuid4()), "correlation_id": correlation_id or str(uuid.uuid4()),

@@ -4,7 +4,7 @@
 
 [Download the PDF](DPDP-CM-INTEROPERABILITY-WHITEPAPER.pdf)
 
-> **Draft v0.1 for discussion.** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific statutory questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
+> **Draft v0.1 for discussion.** This document presents a technical solution design and open wire specification for federated DPDP interoperability. It reflects the authors' interpretation of the Digital Personal Data Protection Act, 2023 and the DPDP Rules, 2025, and has not yet undergone formal legal review; specific interpretive questions are marked **[LEGAL-REVIEW]** for feedback from legal and policy reviewers. This specification tests and defines interoperable system behaviour; it does not certify statutory compliance, and will be withdrawn or aligned in favour of official interoperability standards once published by the Data Protection Board of India.
 >
 > **What this release contains.**
 > 1. **The specification:** a protocol for Consent Manager interoperability, the data leg between fiduciary and processor, roles and the registry, with schemas, examples, an offline verifier, conformance vectors and a one-machine demo. All are published together.
@@ -197,6 +197,8 @@ The network provides **evidence**. That is all. It does not prove that data was 
 ## 6. TSI DX Node as the reference implementation
 
 The network is defined by the specification, and any party may build a node to it. A reference implementation shows that the specification works. It also gives other builders something to test against. **TSI DX Node** has this role. TSI Coop, the authors of this paper, builds it. We say so openly so that readers can weigh the specification accordingly.
+
+> **A note for node builders.** What is a node? It is a small piece of software that sits between an organisation's own system and the network. It does the shared, tedious work so that each organisation does not have to. It checks who a message is from. It checks that the sender is allowed to send it. It signs what goes out and verifies what comes in. It retries delivery and keeps a record of what happened. The organisation's own application still makes every decision about consent and data. DX Node is one such node. You can use it as it is, or build your own to the specification and prove it with the same tests.
 
 Plain HTTPS and JSON define a message format. They leave every participant to build its own signature checking, replay protection, role enforcement, personal-data guards and audit. DX Node is an open-source node that provides these behind a single endpoint. A participant can place it in front of an existing system. It is held to the same conformance tests as any other node.
 

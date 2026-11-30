@@ -20,7 +20,7 @@ The network is made of nodes. Each node is a Consent Manager, a data fiduciary o
 
 The specification has a **Core** that every implementation supports. Five optional packs add rights and grievances, guardians and nominees, renewal and moving between Consent Managers, sharing between fiduciaries, and uses that do not rest on consent. On the wire a pack is named and versioned as `name/major`, for example `lifecycle/1`. The contract is plain REST with JSON Schemas for every message. TSI DX Node carries the same messages on role-locked nodes with two delivery lanes. Any implementation that passes the test vectors takes part.
 
-Much of it runs today: 122 requirements, 33 schemas, an offline verifier with test vectors, a Simulator with 43 asserted scenarios, and a four-node demo on DX Node. The role and registry rules are described here and are not yet in the specification text.
+Much of it runs today: 122 requirements, 33 schemas, an offline verifier with test vectors, a Simulator with 43 asserted scenarios, and a four-node demo on DX Node.
 
 Read this once, in order. It tells the design through one person's consent and leaves the detail to the specification. It ends with how to run it. Names and values in the figures are examples.
 
@@ -41,6 +41,16 @@ Eleven choices shape everything that follows.
 * **Records outlive CMs.** A principal's record is a portable bundle that verifies offline. A CM can retire without re-signing anything.
 
 **Why a reference node at all?** Plain HTTPS and JSON leave every participant to build signature checks, replay protection, role enforcement, PII guards and audit chaining. DX Node supplies that layer behind one responder URL, so it can sit in front of a legacy system. TSI Coop builds DX Node and also authored this design. We say so, so the design can be weighed accordingly. The specification, not the node, defines compatibility.
+
+> **Note for node builders: how DX Node is put together.** A node is a role-locked runtime that sits between a participant's application and its peers. It has five parts.
+>
+> * **Registry client.** It verifies and caches the signed registry snapshot and re-checks a party's status on every request. The registry is the trust anchor, and it also supplies each party's endpoints and keys.
+> * **Profile loader.** A profile is the set of service contracts for a domain. Each service names the callers allowed, the lane (sync or async), and a request schema that describes the whole message envelope and closes its `body`. The node loads the DPDP profile, then derives each channel from the profile and the registry. Nobody configures partner links one by one.
+> * **Enforcement path.** The node enforces its role at four points. It checks signatures and replay on arrival. Each partner link has a circuit breaker. Hops use mutual TLS, and the hop to the application is authenticated. A test mode accepts synthetic keys only.
+> * **Two lanes.** On the sync lane the node calls the peer's responder URL and returns the answer within a timeout and a shared time budget. On the async lane it stores, retries, orders and de-duplicates, and the application collects arrivals by polling or by a hook.
+> * **Application boundary.** The node hands each validated message to the participant's application and takes replies back. The application holds the signing keys for its records and signs artefacts with the shared artefact library. The node never judges consent. It checks that a message is well formed and that the sender may send it. Keys are encrypted at rest, and the node exports an audit stream.
+>
+> Each node service maps to one REST operation in the contract, so a native build and a DX Node build exchange the same messages. A builder starts from the checklist in section 8, runs the vectors, and then runs the conformance suite against a live node. The `reference/` demo shows four nodes working together.
 
 What the design leaves out is listed near the end.
 

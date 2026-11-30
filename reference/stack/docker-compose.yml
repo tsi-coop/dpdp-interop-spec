@@ -3,11 +3,12 @@
 # (the hotel) and one Data Processor (its CRM). Each node has its own Postgres. Test mode, plain HTTP between nodes.
 # Everything a node trusts comes from ./state/registry (signed registry, trust root, profile), mounted read-only.
 x-node: &node
-  image: ${DX_IMAGE:-tsi-dx-node:v0.4-brand}
+  image: ${DX_IMAGE:-tsi-dx-node:v0.4-sync}
   user: root
   restart: unless-stopped
   volumes:
     - ../state/registry:/etc/dx/registry:ro
+  extra_hosts: ["host.docker.internal:host-gateway"]   # a sync service's responder is the application, on the host
   networks: [dpdp]
 x-env: &env
   POSTGRES_DB: tsi_dx_node

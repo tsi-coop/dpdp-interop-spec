@@ -26,7 +26,7 @@ r = run("docker", "image", "inspect", config.DX_IMAGE); row(bool(r and r.returnc
     "build it: cd <tsi-dx-node checkout> && mvn -q clean package -DskipTests && docker build -t " + config.DX_IMAGE + " .   (needs JDK 17 and Maven; commit 'branding' or later), or set DX_IMAGE")
 row(bool(config.SPEC_REPO), f"specification repo with conformance/verify.py ({config.SPEC_REPO or 'not found'})", "set DPDP_SPEC_REPO=/path/to/dpdp-interop-spec")
 row(bool(config.DX_NODE_REPO), f"DX Node repo with db/01_init.sql ({config.DX_NODE_REPO or 'not found'})", "set DX_NODE_REPO=/path/to/tsi-dx-node")
-for port in (8101, 8102, 8103, 8104, 8201, 8202, 8203, 8204):
+for port in (8101, 8102, 8103, 8104, 8201, 8202, 8203, 8204, 8301, 8302, 8303, 8304):
     s = socket.socket(); s.settimeout(0.5); busy = s.connect_ex(("127.0.0.1", port)) == 0; s.close()
     row(not busy, f"port {port} is free", "something is listening there. Stop it, or run './run-demo.sh clean' if it is an earlier run of this demo")
 print()

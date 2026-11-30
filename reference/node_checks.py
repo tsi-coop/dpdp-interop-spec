@@ -10,7 +10,7 @@ Results are PASS, FAIL, or KNOWN-GAP (a difference already recorded as a finding
 import base64, json, pathlib, sys, time, uuid
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE / "lib"))
-import provision as P, dx, registry
+import provision as P, dx, registry, dpdp_profile
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 N = P.NODES; STATE = P.STATE
@@ -19,6 +19,7 @@ C = {k: dx.Client(v["url"], v["api_key"], v["api_secret"]) for k, v in apps.item
 DC = json.loads((STATE / "data_contract.json").read_text())["contract_id"]
 PAY = {"guest_name": "Test Guest", "email": "guest@example.com", "phone": "9000000000"}
 ART = "pca_00000000-0000-4000-8000-000000000000"; TOK = "sub_0123456789abcdef"
+SYNC = {s["id"] for pack in dpdp_profile.PACKS.values() for s in pack if s["lane"] == "sync"}   # these go through execute_sync_request; the rest through initiate_transfer
 rows = []
 def record(rid, status, msg): rows.append((rid, status, msg)); print(f"{status:9} [{rid}] {msg}", flush=True)
 
@@ -44,6 +45,9 @@ def consent_request(extra=None):
 def service_outcome(role, service, owner, body):
     """Send a profile message and say how the node treated it: Refused at once, or the final state of the transfer (Delivered, Failed: reason)."""
     env = dx.envelope(service, body); name = f"{service}-{env['message_id'][:8]}.json"
+    if service in SYNC:
+        try: C[role].sync(service, owner, env); return "Delivered", None      # answered: the reply came back in the same call
+        except Exception as e: return "Refused", str(e)[:120]
     try: C[role].send(service, owner, env, name=name[:-5])
     except Exception as e: return "Refused", str(e)[:120]
     for _ in range(15):
@@ -53,7 +57,8 @@ def service_outcome(role, service, owner, body):
         if row and row["status"] in ("Delivered", "Failed"): return row["status"], row["error_message"]
     return "Pending", None
 def send(role, service, owner, body):
-    try: C[role].send(service, owner, dx.envelope(service, body)); return True, ""
+    try:
+        (C[role].sync if service in SYNC else C[role].send)(service, owner, dx.envelope(service, body)); return True, ""
     except Exception as e: return False, str(e)[:160]
 
 # ---- roles and channels
@@ -63,6 +68,21 @@ ok, why = send("df", "cm.consent.request", "nidhi-cm", consent_request())
 record("DIR-channels", "PASS" if not ok else "FAIL", "a fiduciary cannot call a Consent Manager that is not its own" + (f" ({why[:60]})" if not ok else ""))
 ok, why = send("dp", "cm.consent.request", "kaveri-cm", consent_request())
 record("DIR-channels", "PASS" if not ok else "FAIL", "a processor cannot call a Consent Manager at all" + (f" ({why[:60]})" if not ok else ""))
+
+# ---- the sync lane: a responder answers its node only
+import urllib.request, urllib.error
+resp = json.loads((STATE / "responders.json").read_text())["cmb"]["cm.consent.request"]
+def call_responder(headers, body):
+    req = urllib.request.Request(f"http://127.0.0.1:{P.APP_PORT['cmb'] + 100}/sync/cm.consent.request", data=body, headers={"Content-Type": "application/json", **headers})
+    try: return urllib.request.urlopen(req, timeout=10).status
+    except urllib.error.HTTPError as e: return e.code
+body = json.dumps(dx.envelope("cm.consent.request", consent_request())).encode(); ts = str(int(time.time() * 1000))
+import hashlib, hmac
+good = {"X-DX-Contract-Id": resp["contract_id"], "X-DX-Timestamp": ts, "X-DX-Signature": "v1=" + hmac.new(resp["secret"].encode(), f"v1\n{resp['contract_id']}\n{ts}\n{hashlib.sha256(body).hexdigest()}".encode(), hashlib.sha256).hexdigest()}
+unsigned, forged, altered = call_responder({}, body), call_responder({**good, "X-DX-Signature": "v1=" + "0" * 64}, body), call_responder(good, body + b" ")
+record("SYN-responder", "PASS" if (unsigned, forged, altered) == (401, 401, 401) else "FAIL", f"a sync responder refuses a call that is unsigned, forged or altered ({unsigned}, {forged}, {altered})")
+ok_, _ = send("df", "cm.consent.request", "kaveri-cm", consent_request())
+record("SYN-lane", "PASS" if ok_ else "FAIL", "a sync profile service is answered in the same call, through the node's responder hop")
 
 # ---- the data leg
 s, why = data_outcome({"payload": PAY}, "nc-no-ref.json")

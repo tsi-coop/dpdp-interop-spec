@@ -17,6 +17,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
 STATE = HERE / "state"
 ROLES = {"cma": ("nidhi-cm", 8201), "cmb": ("kaveri-cm", 8202), "df": ("deccan-hotel", 8203), "dp": ("hotel-crm", 8204)}
+SYNC_SERVICES = {"cm.consent.request", "relay.consent.request", "relay.erasure.directive", "fid.erasure.directive"}   # the profile's sync lane (dpdp_profile.py)
 NODE = {"cma": "nidhi-cm", "cmb": "kaveri-cm", "df": "deccan-hotel", "dp": "hotel-crm"}
 DOMAIN = {"cma": "nidhicm.example.in", "cmb": "kavericm.example.in", "df": "deccan.example.in", "dp": "crm.deccan.example.in"}
 CM_ID = {"cma": "IN-DPB-CM-0014", "cmb": "IN-DPB-CM-0029"}
@@ -60,18 +61,32 @@ def log(msg, **kw):
     with lock: LOG.append({"t": rfc(), "msg": msg, **kw}); print(f"[{role}] {msg}", flush=True)
 def send(service, to_node, body, artefacts=None, corr=None):
     r = C.send(service, to_node, dx.envelope(service, body, artefacts, corr)); log(f"-> {service} to {to_node}", transfer=r["transfer_id"][:8]); return r
+CTX = threading.local()   # the sync call being answered on this thread: who called, the trace id, the time budget
+def ssend(service, to_node, body, artefacts=None, corr=None):
+    """A sync call. Inside a responder it passes on the trace id and what is left of the time budget, so a nested call shares both."""
+    trace = getattr(CTX, "trace", None); left = None
+    if trace: left = max(200, int(CTX.deadline_ms - (time.time() - CTX.t0) * 1000))
+    reply = C.sync(service, to_node, dx.envelope(service, body, artefacts, corr), trace_id=trace, deadline_ms=left)
+    log(f"=> {service} to {to_node}: answered {reply['body'].get('status')}", trace=trace); return reply
+def reply_env(env, body, artefacts=None):
+    """A reply is an envelope too, tied to its request by the correlation id."""
+    return dx.envelope(env["service"], body, artefacts, env["correlation_id"])
+def node_for_cm(cm_id): return next(n["node_id"] for n in registry_nodes() if n.get("cm_id") == cm_id)
 
 # ---------------------------------------------------------------- Consent Manager A: the principal's CM
 if role == "cma":
     ST.update(principals={"rohan": "sub_" + uuid.uuid4().hex[:16]}, pending={}, artefacts={}, erasures={}, denials=[])
     NOTICE_OK = lambda n: not V.schema_errors("notice", n["document"]) and n["document"]["notice_id"] == n["notice_id"] and hashlib.sha256(jcs(n["document"])).hexdigest() == n["notice_sha256"]
     def on_consent_request(sender, env, arts):
-        b = env["body"]
-        if not NOTICE_OK(b["notice"]): return log("consent request refused: notice does not match its hash", request=b["request_id"])
+        b = env["body"]; sender = CTX.caller
+        if not NOTICE_OK(b["notice"]):
+            log("consent request refused: notice does not match its hash", request=b["request_id"]); return reply_env(env, {"request_id": b["request_id"], "status": "REFUSED"})
         alias, _, dom = b["handle"].rpartition("@")
-        if dom != DOMAIN["cma"] or alias not in ST["principals"]: return log("consent request for an unknown handle: no answer given (anti-enumeration)")
+        if dom != DOMAIN["cma"] or alias not in ST["principals"]:
+            log("consent request for an unknown handle: answered RECEIVED like any other, nothing kept (anti-enumeration)"); return reply_env(env, {"request_id": b["request_id"], "status": "RECEIVED"})
         ST["pending"][b["request_id"]] = {"req": b, "subject": ST["principals"][alias], "from_node": sender}
         log("consent request waiting for Rohan", request=b["request_id"], fiduciary=b["data_fiduciary"]["name"])
+        return reply_env(env, {"request_id": b["request_id"], "status": "RECEIVED"})
     def respond(b):
         pend = ST["pending"].pop(b["request_id"]); req, t = pend["req"], now(); grants = b.get("grants", {})
         if b.get("deny"):
@@ -103,12 +118,12 @@ if role == "cma":
               "withdrawn_event_jws": ej, "chain_head": {"seq": len(art["events"]), "hash": sha(ej)}}
         art["erasure_request"] = er; ST["erasures"][er["erasure_request_id"]] = art["artefact_id"]; art["erasure_status"] = "DIRECTIVE_SENT"
         body = {k: v for k, v in er.items() if k != "withdrawn_event_jws"}
-        send("relay.erasure.directive", art["cm_b_node"], body, [ej]); log("Rohan withdrew; signed WITHDRAWN and sent the erasure directive", artefact=art["artefact_id"])
-        return {"erasure_request_id": er["erasure_request_id"]}
-    def on_attestation(sender, env, arts):
-        rid = env["body"]["erasure_request_id"]; art = ST["artefacts"][ST["erasures"][rid]]; at = verified(arts[0], "dpdp-relay+jwt", "relay-attestation")
-        if at["hop"] != "ERASURE_DIRECTIVE" or at["erasure_request_id"] != rid or at["relayed_sha256"] != sha(art["erasure_request"]["withdrawn_event_jws"]): raise ValueError("attestation does not bind to the directive")
-        art["relay_attestations"].append(arts[0]); log("CM-B's relay attestation for the directive verified", erasure=rid[-8:])
+        log("Rohan withdrew; signed WITHDRAWN and sent the erasure directive", artefact=art["artefact_id"])
+        rep = ssend("relay.erasure.directive", art["cm_b_node"], body, [ej])      # sync: CM-B's attestation that the fiduciary accepted comes back in this call
+        rid = er["erasure_request_id"]; aj = rep["artefacts"][0]; at = verified(aj, "dpdp-relay+jwt", "relay-attestation")
+        if rep["body"]["status"] != "ACCEPTED" or at["hop"] != "ERASURE_DIRECTIVE" or at["erasure_request_id"] != rid or at["relayed_sha256"] != sha(ej): raise ValueError("attestation does not bind to the directive")
+        art["relay_attestations"].append(aj); log("CM-B's relay attestation for the directive verified", erasure=rid[-8:])
+        return {"erasure_request_id": rid}
     def on_receipt(sender, env, arts):
         rid = env["body"]["erasure_request_id"]; art = ST["artefacts"][ST["erasures"][rid]]; rj, aj = arts[0], arts[1]
         at = verified(aj, "dpdp-relay+jwt", "relay-attestation")
@@ -127,7 +142,7 @@ if role == "cma":
         ks = [k for h in sorted(iss) for k in jwks_for_iss("https://" + h)["keys"]]
         return {"jwks": {"keys": ks}, "pca_jws": art["pca_jws"], "events": art["events"], "erasure_request": art["erasure_request"], "withdrawal_request_jws": None,
                 "receipts": art["receipts"], "relay_attestations": art["relay_attestations"], "exported_at": rfc()}
-    HANDLERS = {"relay.consent.request": on_consent_request, "relay.attestation": on_attestation, "relay.erasure.receipt": on_receipt}
+    HANDLERS = {"relay.consent.request": on_consent_request, "relay.erasure.receipt": on_receipt}
     def state():
         return {"role": "Consent Manager A (the principal's own)", "node": MY_NODE, "holds": {"identity: alias to opaque subject token": ST["principals"],
                 "consent records": [{"artefact_id": k, "events": [peek(e)["type"] for e in v["events"]], "receipts": len(v["receipts"]), "erasure_status": v["erasure_status"]} for k, v in ST["artefacts"].items()],
@@ -141,10 +156,12 @@ if role == "cmb":
     ST.update(requests={}, artefacts={}, erasures={})
     def att(hop, **kw): return sign({"iss": ISS, "relay_cm_id": CM_ID["cmb"], "hop": hop, "outcome": "DISPATCHED", **kw}, "dpdp-relay+jwt")
     def on_consent_request(sender, env, arts):
-        b = env["body"]; alias, _, dom = b["handle"].rpartition("@"); n = b["notice"]
-        if V.schema_errors("notice", n["document"]) or hashlib.sha256(jcs(n["document"])).hexdigest() != n["notice_sha256"]: return log("refused: notice does not match its hash")
+        b = env["body"]; alias, _, dom = b["handle"].rpartition("@"); n = b["notice"]; sender = CTX.caller
+        if V.schema_errors("notice", n["document"]) or hashlib.sha256(jcs(n["document"])).hexdigest() != n["notice_sha256"]:
+            log("refused: notice does not match its hash"); return reply_env(env, {"request_id": b["request_id"], "status": "REFUSED"})
         cm_a = node_for_domain(dom); ST["requests"][b["request_id"]] = {"fiduciary": sender, "cm_a": cm_a}
-        send("relay.consent.request", cm_a, b, corr=env["correlation_id"]); log("relayed the request to the principal's CM, found through the registry", handle_domain=dom)
+        rep = ssend("relay.consent.request", cm_a, b, corr=env["correlation_id"]); log("relayed the request to the principal's CM, found through the registry", handle_domain=dom)
+        return reply_env(env, {"request_id": b["request_id"], "status": rep["body"]["status"]})
     def on_decision(sender, env, arts):
         b = env["body"]; rel = ST["requests"][b["request_id"]]; received = rfc()
         if b["denied"]:
@@ -158,10 +175,12 @@ if role == "cmb":
     def on_directive(sender, env, arts):
         b = env["body"]; rel = ST["artefacts"][b["artefact_id"]]; received = rfc(); ev = verified(arts[0], "dpdp-event+jwt", "consent-event")
         if ev["artefact_id"] != b["artefact_id"] or ev["type"] != "WITHDRAWN": raise ValueError("directive does not carry the WITHDRAWN event")
-        ST["erasures"][b["erasure_request_id"]] = {"artefact_id": b["artefact_id"], "cm_a": sender}
-        send("fid.erasure.directive", rel["fiduciary"], b, [arts[0]], corr=env["correlation_id"])
+        ST["erasures"][b["erasure_request_id"]] = {"artefact_id": b["artefact_id"], "cm_a": rel["cm_a"]}
+        rep = ssend("fid.erasure.directive", rel["fiduciary"], b, [arts[0]], corr=env["correlation_id"])      # sync: the fiduciary's "accepted" is what the attestation attests
+        if rep["body"]["status"] != "ACCEPTED": raise ValueError("the fiduciary did not accept the directive")
         a_ = att("ERASURE_DIRECTIVE", erasure_request_id=b["erasure_request_id"], artefact_id=b["artefact_id"], relayed_sha256=sha(arts[0]), received_from_origin_at=received, dispatched_at=rfc())
-        send("relay.attestation", sender, {"erasure_request_id": b["erasure_request_id"]}, [a_]); log("relayed the erasure directive to the fiduciary and returned its attestation")
+        log("relayed the erasure directive to the fiduciary, which accepted it; returned the signed attestation in the same call")
+        return reply_env(env, {"erasure_request_id": b["erasure_request_id"], "status": "ACCEPTED"}, [a_])
     def on_receipt(sender, env, arts):
         rid = env["body"]["erasure_request_id"]; rel = ST["erasures"][rid]; received = rfc(); rj = arts[0]; verified(rj, "dpdp-receipt+jwt", "erasure-receipt")
         a_ = att("RECEIPT_RETURN", erasure_request_id=rid, artefact_id=rel["artefact_id"], relayed_sha256=sha(rj), received_from_origin_at=received, dispatched_at=rfc())
@@ -186,7 +205,8 @@ if role == "df":
         ST["by_req"][rid] = cid
         body = {"request_id": rid, "handle": b["handle"], "data_fiduciary": {"fiduciary_id": "IN-FID-DECCAN-0001", "name": "Deccan Grand Hotels", "intermediary_cm_id": CM_ID["cmb"]},
                 "notice": NOTICE, "retention": {"max_retention_days_after_purpose_end": 30, "statutory_hold_categories": ["TAX_GST_INVOICE"]}, "purposes": PURPOSES}
-        send("cm.consent.request", "kaveri-cm", body); log("front desk asked its Consent Manager for consent; personal data stays here", customer=cid[-8:])
+        rep = ssend("cm.consent.request", "kaveri-cm", body); log("front desk asked its Consent Manager for consent; personal data stays here", customer=cid[-8:])
+        if rep["body"]["status"] != "RECEIVED": raise ValueError("the Consent Manager refused the request")
         return {"request_id": rid, "customer_id": cid}
     def on_delivery(sender, env, arts):
         b = env["body"]; cid = ST["by_req"][b["request_id"]]; c = ST["customers"][cid]
@@ -208,6 +228,7 @@ if role == "df":
         ST["erasures"][b["erasure_request_id"]] = {"er": b, "cid": cid, "directive_at": received, "purged": sorted({cats[k] for k in purged if k in cats}), "acks": {}, "chain": []}
         log("stopped processing and purged the guest's personal data; kept the invoice under legal hold", erasure=b["erasure_request_id"][-8:])
         send("proc.erasure.directive", "hotel-crm", {"erasure_request_id": b["erasure_request_id"], "artefact_id": b["artefact_id"], "opaque_subject_token": b["opaque_subject_token"]})
+        return reply_env(env, {"erasure_request_id": b["erasure_request_id"], "status": "ACCEPTED"})
     def on_ack(sender, env, arts):
         rid = env["body"]["erasure_request_id"]; e = ST["erasures"][rid]; ap = verified(arts[0], "dpdp-ack+jwt", "processor-ack")
         if ap["erasure_request_id"] != rid: raise ValueError("ack for another request")
@@ -246,35 +267,37 @@ if role == "dp":
     OPS = {}
 
 # ---------------------------------------------------------------- plumbing: poll the node, dispatch, serve the party view
-SEEN, LAST, DUPS = set(), {}, []
+SEEN, LAST, DUPS, REPLIES = set(), {}, [], {}
 def business_key(env, arts):
     """The business identifier a message acts on (UT-REL-12). Receipts, acknowledgements and attestations are keyed by the signed record itself, so a later, chained receipt is not mistaken for a duplicate."""
     b = env.get("body") or {}
-    if env["service"] in ("cm.erasure.receipt", "relay.erasure.receipt", "fid.processor.ack", "relay.attestation") and arts: return (env["service"], hashlib.sha256("".join(arts).encode()).hexdigest())
+    if env["service"] in ("cm.erasure.receipt", "relay.erasure.receipt", "fid.processor.ack") and arts: return (env["service"], hashlib.sha256("".join(arts).encode()).hexdigest())
     return (env["service"], b.get("erasure_request_id") or b.get("request_id") or env["message_id"])
 def dispatch(sender, env, replay=False):
     h = HANDLERS.get(env["service"])
-    if not h: log(f"no handler for {env['service']}"); return False
+    if not h: log(f"no handler for {env['service']}"); return False, None
     key = business_key(env, env.get("artefacts", []))
     with lock:
         if key in SEEN:
-            DUPS.append({"service": key[0], "key": key[1][-12:], "replay": replay}); log(f"duplicate {key[0]} ignored: its business id {key[1][-12:]} was already acted on (message {env['message_id'][:8]} is a second delivery)"); return True
+            DUPS.append({"service": key[0], "key": key[1][-12:], "replay": replay}); log(f"duplicate {key[0]} ignored: its business id {key[1][-12:]} was already acted on (message {env['message_id'][:8]} is a second delivery)")
+            return True, REPLIES.get(key)      # a sync caller that retries gets the answer it was given the first time
         SEEN.add(key)
     LAST[env["service"]] = (sender, env)
     log(f"<- {env['service']} from {sender}")
-    try: h(sender, env, env.get("artefacts", []))
+    try: result = h(sender, env, env.get("artefacts", []))
     except Exception: SEEN.discard(key); raise
-    return False
+    if result is not None: REPLIES[key] = result
+    return False, result
 def handle(arr):
     code, r = C.call("view_forensic_payload", transfer_id=arr["transfer_id"])
     if code != 200: raise RuntimeError(f"cannot read arrival {arr['arrival_seq']}: {r}")
     env = json.loads(r["payload"])
     if "dpdp_ref" in env and "service" not in env: return on_data(arr["sender_node_id"], env, [])
-    dispatch(arr["sender_node_id"], env)
+    CTX.caller = arr["sender_node_id"]; dispatch(arr["sender_node_id"], env)
 def replay(b):
     """Deliver a message this party already handled once more, under a new message id, as a sender that retried would."""
-    sender, env = LAST[b["service"]]; env2 = {**env, "message_id": str(uuid.uuid4())}
-    return {"service": b["service"], "ignored": dispatch(sender, env2, replay=True)}
+    sender, env = LAST[b["service"]]; env2 = {**env, "message_id": str(uuid.uuid4())}; CTX.caller = sender
+    return {"service": b["service"], "ignored": dispatch(sender, env2, replay=True)[0]}
 OPS["/ops/replay"] = replay
 def poll():
     while True:
@@ -285,6 +308,24 @@ def poll():
                 C.ack([arr["arrival_seq"]])
         except Exception as e: log(f"poll error: {e}")
         time.sleep(0.4)
+
+# The sync lane: the node forwards each call for a service this node hosts to /sync/<service> on this port. Every call is signed
+# with the service's responder secret (X-DX-Signature); anything unsigned or altered is refused.
+RESP = json.loads((STATE / "responders.json").read_text()).get(role, {})
+class Responder(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def _send(self, code, obj):
+        raw = json.dumps(obj).encode(); self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(raw))); self.end_headers(); self.wfile.write(raw)
+    def do_POST(self):
+        service = self.path.rpartition("/sync/")[2]; raw = self.rfile.read(int(self.headers.get("Content-Length") or 0)); r = RESP.get(service)
+        if not r or not dx.responder_verified(r["secret"], r["contract_id"], self.headers, raw): return self._send(401, {"error": "bad signature"})
+        try:
+            env = json.loads(raw); CTX.caller = self.headers.get("X-DX-Caller-Node-Id", ""); CTX.trace = self.headers.get("X-DX-Trace-Id"); CTX.t0 = time.time()
+            CTX.deadline_ms = int(self.headers.get("X-DX-Deadline-Ms") or 10000)
+            _, reply = dispatch(CTX.caller, env)
+            self._send(200, reply) if reply else self._send(500, {"error": "no reply"})
+        except Exception as e: log(f"ERROR answering {service}: {e}"); self._send(500, {"error": str(e)})
+        finally: CTX.trace = None
 
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -309,5 +350,6 @@ class H(BaseHTTPRequestHandler):
         except Exception as e: self._send(400, {"error": str(e)})
 
 threading.Thread(target=poll, daemon=True).start()
+if RESP: threading.Thread(target=ThreadingHTTPServer(("0.0.0.0", PORT + 100), Responder).serve_forever, daemon=True).start()
 log(f"application up for node {MY_NODE}; party view on http://localhost:{PORT}/state")
 ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

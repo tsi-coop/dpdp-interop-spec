@@ -6,7 +6,7 @@ then automatic search (folders next to this one, ~/opensource, ~).
 
   DPDP_SPEC_REPO   the dpdp-interop-spec checkout (for conformance/verify.py and the JSON Schemas)
   DX_NODE_REPO     the tsi-dx-node checkout (only its db/ folder is used here, to create each node's database)
-  DX_IMAGE         the DX Node image to run (default tsi-dx-node:v0.4-brand)
+  DX_IMAGE         the DX Node image to run (default tsi-dx-node:v0.4-sync)
 """
 import os, pathlib
 HERE = pathlib.Path(__file__).resolve().parent.parent
@@ -31,7 +31,7 @@ def _find(env, names, marker):
 SPEC_REPO = _find("DPDP_SPEC_REPO", ["dpdp-interop-spec"], "conformance/verify.py")
 if not SPEC_REPO and (HERE.parent.parent / "conformance" / "verify.py").exists(): SPEC_REPO = HERE.parent.parent   # this folder lives inside the spec repo
 DX_NODE_REPO = _find("DX_NODE_REPO", ["tsi-dx-node"], "db/01_init.sql")
-DX_IMAGE = os.environ.get("DX_IMAGE", "tsi-dx-node:v0.4-brand")
+DX_IMAGE = os.environ.get("DX_IMAGE", "tsi-dx-node:v0.4-sync")
 CONFORMANCE = (SPEC_REPO / "conformance") if SPEC_REPO else None
 SETTINGS = [("DPDP_SPEC_REPO", SPEC_REPO), ("DX_NODE_REPO", DX_NODE_REPO), ("DX_IMAGE", DX_IMAGE), ("settings file", (HERE / "demo.env") if (HERE / "demo.env").exists() else "none (using environment or automatic search)")]
 

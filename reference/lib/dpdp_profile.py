@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """The DPDP profile (version 1) for DX Node: the services each role hosts, with closed JSON Schemas.
 
-Written from the specification's message flows (spec 5.1, 6.1 to 6.4). Every service is on the async lane, because a
-sync profile service needs a responder URL that the node does not let an application set on a profile contract
-(finding F1 in README.md). Bodies carry plain fields only; every signed artefact travels in `artefacts[]`.
+Written from the specification's message flows (spec 5.1, 6.1 to 6.4). Four services are on the sync lane, as the design says:
+the consent request (the hotel needs an instant "received, pending") and the erasure directive (the relaying Consent Manager's
+attestation that the fiduciary accepted it comes back in the same call). The rest are async. A sync service has no responder in
+the profile: each node sets its own (provision.py, `set_profile_responder`). Bodies carry plain fields only; every signed
+artefact travels in `artefacts[]`.
 """
 import json, pathlib
 
@@ -35,9 +37,15 @@ def envelope_schema(sid, body):
                 "artefacts": {"type": "array", "items": S}, "body": body},
                req=["dpdp", "service", "message_id", "correlation_id", "sent_at", "artefacts", "body"])
 
-def svc(sid, caller, rule, schema):
-    return {"id": sid, "caller_roles": [caller], "relationship": rule, "lane": "async", "request_schema": envelope_schema(sid, schema),
-            "retry": RETRY, "ordering": "NONE", "idempotency_key": "message_id"}
+RECEIVED = obj({"request_id": S, "status": {"type": "string", "enum": ["RECEIVED", "REFUSED"]}})
+ACCEPTED = obj({"erasure_request_id": S, "status": {"type": "string", "enum": ["ACCEPTED"]}})
+SYNC_TIMEOUT_MS = 10000
+
+def svc(sid, caller, rule, schema, reply=None):
+    """An async service, or a sync one when `reply` (the body schema of the reply envelope) is given."""
+    base = {"id": sid, "caller_roles": [caller], "relationship": rule, "lane": "async", "request_schema": envelope_schema(sid, schema)}
+    if reply is None: return {**base, "retry": RETRY, "ordering": "NONE", "idempotency_key": "message_id"}
+    return {**base, "lane": "sync", "response_schema": envelope_schema(sid, reply), "timeout_ms": SYNC_TIMEOUT_MS, "ordering": "NONE", "idempotency_key": "message_id"}
 
 DF_TO_OWN_CM = "caller.intermediary_cm_id == owner.cm_id"
 ANY_CM = "any registered CM"
@@ -47,17 +55,16 @@ DF_TO_DP = "owner in caller.declared_processors"
 
 PACKS = {
     "CM": [
-        svc("cm.consent.request", "DF", DF_TO_OWN_CM, CONSENT_REQUEST),       # the fiduciary asks its own CM (CM-B)
+        svc("cm.consent.request", "DF", DF_TO_OWN_CM, CONSENT_REQUEST, RECEIVED),  # sync: the fiduciary asks its own CM (CM-B)
         svc("cm.erasure.receipt", "DF", DF_TO_OWN_CM, BY_ERASURE),            # the fiduciary's signed receipt, to CM-B
-        svc("relay.consent.request", "CM", ANY_CM, CONSENT_REQUEST),          # CM-B to CM-A
+        svc("relay.consent.request", "CM", ANY_CM, CONSENT_REQUEST, RECEIVED),     # sync: CM-B to CM-A
         svc("relay.consent.decision", "CM", ANY_CM, DECISION),                # CM-A to CM-B: PCA + event, or a denial
-        svc("relay.erasure.directive", "CM", ANY_CM, DIRECTIVE),              # CM-A to CM-B
-        svc("relay.attestation", "CM", ANY_CM, BY_ERASURE),                   # CM-B to CM-A: its signed statement for the directive hop
+        svc("relay.erasure.directive", "CM", ANY_CM, DIRECTIVE, ACCEPTED),          # sync: CM-A to CM-B; the reply carries CM-B's relay attestation
         svc("relay.erasure.receipt", "CM", ANY_CM, BY_ERASURE),               # CM-B to CM-A: the receipt, with CM-B's statement
     ],
     "DF": [
         svc("fid.consent.delivery", "CM", CM_TO_OWN_DF, DECISION),            # CM-B to the fiduciary: PCA + event + relay attestation
-        svc("fid.erasure.directive", "CM", CM_TO_OWN_DF, DIRECTIVE),
+        svc("fid.erasure.directive", "CM", CM_TO_OWN_DF, DIRECTIVE, ACCEPTED),   # sync: CM-B to the fiduciary
         svc("fid.processor.ack", "DP", DP_TO_DF, BY_ERASURE),                 # the processor's signed acknowledgement
     ],
     "DP": [

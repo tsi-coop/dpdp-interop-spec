@@ -51,7 +51,7 @@ The demos run on localhost over plain HTTP, and no implementation is claimed to 
 
 ```bash
 python3 simulator/serve.py        # then open http://127.0.0.1:8700
-python3 simulator/run.py --all    # headless, all 43 scenarios (about 2.5 minutes)
+python3 simulator/run.py --all    # headless, all 44 scenarios (about 2.5 minutes)
 ```
 
 **Four real nodes** (needs the DX Node image). It provisions two Consent Managers, a fiduciary and a processor, runs one principal's consent and withdrawal, and ends with the offline verifier and a tamper test. Start with [`reference/EVALUATOR-GUIDE.md`](reference/EVALUATOR-GUIDE.md).
@@ -85,7 +85,7 @@ This project is fully open-source, under two licences split by what a file is fo
 
 * **Text and figures** (`spec/`, `docs/`, this README) are [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/). Full text: [`LICENSE-SPEC`](LICENSE-SPEC).
 * **Anything a machine reads or runs** (`schemas/`, `openapi/`, `examples/`, `conformance/`, `simulator/`, `tools/`, `reference/`) is [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0). Full text: [`LICENSE`](LICENSE).
-* `docs/sources/` holds copies of the Act and the Rules. They are Government of India publications and are covered by neither licence.
+* `docs/sources/` lists where the official texts of the Act and the Rules are. They are Government of India publications and are covered by neither licence.
 * TSI DX Node, which `reference/` runs, is licensed separately in its own repository. Neither licence grants any right to the names "TSI", "TSI Coop" or "TSI DX Node".
 
 ### Contributing Back to the Main Project

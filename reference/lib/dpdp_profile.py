@@ -32,7 +32,7 @@ PROC_DIRECTIVE = obj({"erasure_request_id": S, "artefact_id": S, "opaque_subject
 RETRY = {"attempts": 5, "schedule_seconds": [5, 15, 60, 240]}
 
 def envelope_schema(sid, body):
-    """The node validates a whole profile message against request_schema (finding F2, settled: the schema describes the envelope, as in schemas/message-envelope.schema.json), so this wraps the body schema."""
+    """The node validates a whole profile message against request_schema (the schema describes the envelope, as in schemas/message-envelope.schema.json), so this wraps the body schema."""
     return obj({"dpdp": S, "service": {"type": "string", "const": sid}, "message_id": S, "correlation_id": S, "sent_at": S,
                 "artefacts": {"type": "array", "items": S}, "body": body},
                req=["dpdp", "service", "message_id", "correlation_id", "sent_at", "artefacts", "body"])
@@ -51,7 +51,7 @@ DF_TO_OWN_CM = "caller.intermediary_cm_id == owner.cm_id"
 ANY_CM = "any registered CM"
 CM_TO_OWN_DF = "owner.intermediary_cm_id == caller.cm_id"
 DP_TO_DF = "caller in owner.declared_processors"
-DF_TO_DP = "owner in caller.declared_processors"
+DF_TO_DP = "any registered DP"
 
 PACKS = {
     "CM": [

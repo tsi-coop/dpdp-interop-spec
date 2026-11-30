@@ -22,7 +22,8 @@
         "ERR_PII_IN_PAYLOAD",
         "ERR_INVALID_REQUEST",
         "ERR_EXTENSION_UNSUPPORTED",
-        "ERR_BASIS_MISSING"
+        "ERR_BASIS_MISSING",
+        "ERR_ROLE_NOT_PERMITTED"
       ]
     },
     "message": {

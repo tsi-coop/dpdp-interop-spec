@@ -67,6 +67,10 @@ Cross-platform consent exchange follows a **federated** model: independent Conse
 6. **[DIR-006]** **Registry snapshot.** A registry snapshot is a compact JWS (`typ` `dpdp-registry+jwt`) whose payload conforms to `registry-snapshot.schema.json` (`iss`, `iat`, `entries[]` of `cm_id`, `domain`, `status`), served as `{"snapshot_jws": "..."}` by the registry's `GET /registry`. The signer is the registry operator (the DPBI, or a body it delegates to **[LEGAL-REVIEW]**). Verifiers MUST pin the operator's JWKS out of band, MUST verify the snapshot under Section 4.3, and MUST reject a snapshot whose `iat` is older than 24 hours.
 7. **[DIR-007]** **Resolution by `cm_id`.** A CM that must reach another CM known only by `cm_id` (for example `CM-A` resolving `data_fiduciary.intermediary_cm_id`) MUST look the `cm_id` up in a verified registry snapshot, then perform steps 2-4 of DIR-001 for the `domain` found and confirm the entry's `cm_id` matches.
 
+8. **[DIR-009]** **Node entries.** A registry snapshot for a role-locked network also carries `nodes[]` (`registry-snapshot.schema.json`): one entry for every participant, whatever its role. An entry has `node_id`, `role` (`CM`, `DF` or `DP`), `fqdn`, `status`, `transport_public_key` (an EC P-256 JWK), `artefact_jwks` and `profile_versions`. A CM entry also has `cm_id` and `domain`. A DF entry also has `intermediary_cm_id`, and MAY have `declared_processors`. No other role carries these fields. `node_id` MUST be unique in the snapshot, and so MUST `cm_id` and `domain`. An `intermediary_cm_id` MUST name a CM node, and each declared processor MUST name a DP node. Every CM node MUST have a matching `entries[]` item (the same `cm_id`, `domain`, `status` and `successor_cm_id`). A verifier MUST refuse a snapshot that breaks any of these as a whole, and keep using the last good one until it expires.
+9. **[DIR-010]** **Validity.** A snapshot that has `nodes[]` also has `valid_until`, `seq` and `environment` (`test` or `production`). `valid_until` MUST be later than `iat` and at most 24 hours after it. `seq` MUST be an integer of at least 1, and a verifier MUST refuse a snapshot whose `seq` is not greater than the one it holds. A node MUST refuse a snapshot whose `environment` is not its own mode. After `valid_until`, with no newer good snapshot, a node MUST refuse every peer call (fail closed).
+10. **[DIR-011]** **Test keys.** In a `test` snapshot every artefact key id MUST start with `test-`. In a `production` snapshot none may. A node in test mode accepts synthetic keys only.
+
 ### 3.3 Data-Blind Control Plane Rule
 This section reflects the data-blind platform expectation for Consent Managers; the exact Rules provision is **[LEGAL-REVIEW]**:
 * **[BLD-001]** **No Personal Data in Transit:** Cross-CM payloads MUST carry only opaque correlation tokens (`opaque_subject_token`), purpose codes, notice SHA-256 hashes, and artefact identifiers.
@@ -98,6 +102,22 @@ A fiduciary re-points its `intermediary_cm_id` through the registry, and its cop
 5. **[DL-005]** A reply from the receiver is governed like a request: it carries the same basis reference, and the contract author declares its personal data.
 6. **[DL-006]** A batch of records carries one basis reference for the batch or one per record, and every record is bound to a `subject_ref`. Per-record and batch exchange use the same contract model.
 7. **[DL-007]** The Data Fiduciary stays accountable for its processors. A signed acknowledgement and a receipt are evidence, not a transfer of liability **[LEGAL-REVIEW]**.
+
+### 3.7 Roles and the Role Lock
+
+**What.** Every node has one role, and the role decides who it may call. A node works this out from the verified registry alone. The rules below are the whole set.
+
+1. **[ROL-001]** A node has exactly one role (`CM`, `DF` or `DP`). It is set when the node is first set up and MUST NOT change. The registry entry's `role` is authoritative: a node whose registry entry is missing, or lists a different role, MUST NOT route.
+2. **[ROL-002]** A CM MAY call any other CM that is registered.
+3. **[ROL-003]** A CM MAY call a fiduciary only when the fiduciary's `intermediary_cm_id` is that CM's `cm_id`.
+4. **[ROL-004]** A fiduciary MAY call a CM only when it is the CM named by the fiduciary's own `intermediary_cm_id`. A fiduciary MUST NOT call any other CM.
+5. **[ROL-005]** A fiduciary MAY call any registered processor.
+6. **[ROL-006]** A processor MAY call a fiduciary only when that fiduciary lists the processor in `declared_processors`.
+7. **[ROL-007]** A fiduciary MUST NOT call another fiduciary, except under a live share artefact. The sharing pack's own checks and error code apply to such a message (SHR-002).
+8. **[ROL-008]** Every call that ROL-002 to ROL-007 do not allow MUST be refused. In particular a CM never calls a processor, and a processor never calls a CM.
+9. **[ROL-009]** A node MUST enforce ROL-002 to ROL-008 when it sends and again when it receives, using the registry entries of both ends. The sender's own claim of its role is never used.
+10. **[ROL-010]** A CM node MUST NOT create, host or accept a data contract, and the schema of every service it hosts MUST be closed (`additionalProperties: false` at every level), so that it cannot carry personal data (DL-001).
+11. **[ROL-011]** A call refused under ROL-002 to ROL-008 MUST return `ERR_ROLE_NOT_PERMITTED` (HTTP 403).
 
 ---
 

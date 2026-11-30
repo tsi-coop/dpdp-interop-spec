@@ -36,7 +36,10 @@ def start(procs, rundir, trace_url=None, pull=(), variant=None):
     def run(script, *args):
         name = next(k for k, v in P.items() if str(v) == args[args.index("--port") + 1])
         procs.append(subprocess.Popen([sys.executable, os.path.join(HERE, "ref", script), *args], env=dict(base, DPDP_ACTOR=name)))
-    run("registry.py", "--port", str(P["registry"]), "--entry", "IN-DPB-CM-0014:nidhicm.example.in:ACTIVE", "--entry", "IN-DPB-CM-0029:kavericm.example.in:ACTIVE", "--entry", "IN-DPB-CM-0031:tapticm.example.in:ACTIVE")
+    run("registry.py", "--port", str(P["registry"]), "--entry", "IN-DPB-CM-0014:nidhicm.example.in:ACTIVE", "--entry", "IN-DPB-CM-0029:kavericm.example.in:ACTIVE", "--entry", "IN-DPB-CM-0031:tapticm.example.in:ACTIVE",
+        "--node", "nidhi:CM:cm_id=IN-DPB-CM-0014", "--node", "kaveri:CM:cm_id=IN-DPB-CM-0029", "--node", "tapti:CM:cm_id=IN-DPB-CM-0031",
+        "--node", "deccan:DF:intermediary_cm_id=IN-DPB-CM-0029,declared_processors=crm+sms", "--node", "eastern:DF:intermediary_cm_id=IN-DPB-CM-0031",
+        "--node", "crm:DP", "--node", "sms:DP")
     for _ in range(50):
         if os.path.exists(os.path.join(rundir, "registry-jwks.json")): break
         time.sleep(0.1)

@@ -20,7 +20,7 @@ The network is made of nodes. Each node is a Consent Manager, a data fiduciary o
 
 The specification has a **Core** that every implementation supports. Five optional packs add rights and grievances, guardians and nominees, renewal and moving between Consent Managers, sharing between fiduciaries, and uses that do not rest on consent. On the wire a pack is named and versioned as `name/major`, for example `lifecycle/1`. The contract is plain REST with JSON Schemas for every message. TSI DX Node carries the same messages on role-locked nodes with two delivery lanes. Any implementation that passes the test vectors takes part.
 
-Much of it runs today: 122 requirements, 33 schemas, an offline verifier with test vectors, a Simulator with 43 asserted scenarios, and a four-node demo on DX Node.
+Much of it runs today: 136 requirements, 33 schemas, an offline verifier with test vectors, a Simulator with 44 asserted scenarios, and a four-node demo on DX Node.
 
 Read this once, in order. It tells the design through one person's consent and leaves the detail to the specification. It ends with how to run it. Names and values in the figures are examples.
 
@@ -69,6 +69,21 @@ Every node has exactly one role.
 * **Consent Manager (CM).** A registered Consent Manager. For its own principals it acts as **CM-A**: it holds their identity, handles and consent records, issues the consent artefacts and events, and orchestrates withdrawal and erasure. For the fiduciaries that connect to it, it acts as **CM-B**, a relay between Consent Managers. It does not hold, read or carry personal data content (First Schedule Part B item 2), or a data contract.
 * **Data Fiduciary (DF).** The fiduciary and its consent management system. It shows notices, asks its own Consent Manager for consent, stores the artefacts, decides and processes, sends data to its processors, fans out erasure and issues receipts. It calls only its own Consent Manager, and does not act as one.
 * **Data Processor (DP).** It receives data and directives from the fiduciaries that use it, deletes on instruction and returns signed acknowledgements. It does not call a Consent Manager.
+
+### Who may call whom
+
+The role decides who may call whom. Each node works it out from the registry alone and refuses any other call, at the caller and again at the receiver (ROL-001 to ROL-011 in the specification). The registry entries it reads are defined in DIR-009 to DIR-011.
+
+| Caller | May call | Only when |
+|---|---|---|
+| CM | Another CM | Both are registered |
+| CM | A fiduciary | The fiduciary names that CM as its own (`intermediary_cm_id`) |
+| DF | A CM | It is the fiduciary's own CM. A fiduciary calls no other |
+| DF | A processor | The processor is registered. Any registered processor will do |
+| DP | A fiduciary | The fiduciary lists the processor in its `declared_processors` |
+| DF | Another fiduciary | A live share artefact covers the call (the sharing pack) |
+
+Nothing else is allowed. A CM never calls a processor, and a processor never calls a CM. Whether a processor may receive a particular fiduciary's data is a matter for the data contract that the processor writes and the fiduciary accepts.
 
 Three more parties are not node roles. The **registry operator** maintains the signed snapshot, onboards and signs entries and publishes status changes. It is a stand-in for the Board's list, and it is not in the message path. The **principal** gives, changes and withdraws consent through a Consent Manager, or directly to a fiduciary. The **observer**, the Simulator and Verifier, reads evidence and plays missing parties in test mode, with synthetic data only.
 

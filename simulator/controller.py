@@ -33,7 +33,8 @@ RULES = [   # (method, path regex, requirement ids): the rules a message exercis
 ERR_RULES = {"ERR_REPLAY_DETECTED": ["SEC-002", "SIG-004"], "ERR_PII_IN_PAYLOAD": ["BLD-001", "BLD-002", "PRI-002"], "ERR_NOTICE_HASH_MISMATCH": ["NTC-001", "NTC-002"],
              "ERR_BASIS_MISSING": ["DL-003"], "ERR_EXTENSION_UNSUPPORTED": ["EXT-002", "EXT-001"], "ERR_CM_NOT_REGISTERED": ["DIR-005", "DIR-002", "CON-005"],
              "ERR_INVALID_JWS_SIGNATURE": ["SIG-001", "SIG-002", "SIG-003"], "ERR_EVENT_CHAIN_BROKEN": ["EVT-001", "RCP-003"], "ERR_INVALID_HANDLE_FORMAT": ["DIR-001"],
-             "ERR_PROCESSOR_UNREACHABLE": ["FAN-003"], "ERR_ARTEFACT_EXPIRED": ["SIG-004"], "ERR_INVALID_REQUEST": []}
+             "ERR_PROCESSOR_UNREACHABLE": ["FAN-003"], "ERR_ARTEFACT_EXPIRED": ["SIG-004"], "ERR_ROLE_NOT_PERMITTED": ["ROL-008", "ROL-009", "ROL-011"],
+             "ERR_INVALID_REQUEST": []}
 ERR_TEXT = {"ERR_REPLAY_DETECTED": "A duplicate X-Request-ID or a stale or future X-Timestamp. Receivers refuse these so a captured request cannot be sent again.",
             "ERR_PII_IN_PAYLOAD": "A Consent Manager payload carried something that looks like personal data. CM payloads carry only opaque tokens, codes and hashes.",
             "ERR_NOTICE_HASH_MISMATCH": "The notice document does not match its hash: what the principal was shown is not what the request commits to.",
@@ -43,6 +44,7 @@ ERR_TEXT = {"ERR_REPLAY_DETECTED": "A duplicate X-Request-ID or a stale or futur
             "ERR_INVALID_JWS_SIGNATURE": "A signed record did not verify: altered after signing, signed by another key, or not from the party it claims.",
             "ERR_EVENT_CHAIN_BROKEN": "An event or receipt does not chain from the previous one: a gap, a reordering or a record after a final one.",
             "ERR_INVALID_HANDLE_FORMAT": "The handle is not alias@cm_domain in the permitted characters.", "ERR_PROCESSOR_UNREACHABLE": "A processor could not be reached; the fiduciary retries and escalates.",
+            "ERR_ROLE_NOT_PERMITTED": "The caller's role may not call that node (for example a Consent Manager calling a processor). It is refused at both ends, from the registry alone.",
             "ERR_INVALID_REQUEST": "The request is malformed, not permitted here, or fails a rule that has no more specific code."}
 PRESETS_DIR = os.path.join(ROOT, "examples")
 

@@ -1,0 +1,7 @@
+{
+ "kind": "cm_contract",
+ "node_role": "DF",
+ "action": "create_data_contract",
+ "outcome": "ALLOWED",
+ "_description": "ROL-010 applies to a CM only."
+}

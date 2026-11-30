@@ -90,6 +90,287 @@
           }
         ]
       }
+    },
+    "valid_until": {
+      "description": "When the snapshot stops being valid. Later than iat and at most 24 hours after it (DIR-010). Required with nodes.",
+      "$ref": "common.schema.json#/$defs/numericDate"
+    },
+    "seq": {
+      "description": "Snapshot sequence number. Increases with every snapshot (DIR-010). Required with nodes.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "environment": {
+      "description": "The environment the snapshot is for (DIR-010). A node refuses a snapshot for the other environment. Required with nodes.",
+      "enum": [
+        "test",
+        "production"
+      ]
+    },
+    "nodes": {
+      "description": "Every participant: Consent Managers, fiduciaries and processors (DIR-009). Each CM node has a matching entries item.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "node_id",
+          "role",
+          "fqdn",
+          "status",
+          "transport_public_key",
+          "artefact_jwks",
+          "profile_versions"
+        ],
+        "properties": {
+          "node_id": {
+            "description": "The node's id, unique in the snapshot.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "role": {
+            "description": "The node's one role, fixed (ROL-001).",
+            "enum": [
+              "CM",
+              "DF",
+              "DP"
+            ]
+          },
+          "fqdn": {
+            "description": "Where peers reach the node (host and optional port).",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 260
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "RETIRING",
+              "SUSPENDED",
+              "REVOKED",
+              "RETIRED"
+            ]
+          },
+          "transport_public_key": {
+            "description": "The node's identity key for peer messages: an EC P-256 JWK.",
+            "$ref": "#/$defs/ecJwk"
+          },
+          "artefact_jwks": {
+            "description": "The key set the party's application signs its records with (SEC-004).",
+            "$ref": "jwks.schema.json"
+          },
+          "profile_versions": {
+            "description": "The profile versions the node supports.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 32
+            }
+          },
+          "cm_id": {
+            "description": "CM only.",
+            "$ref": "common.schema.json#/$defs/cmId"
+          },
+          "domain": {
+            "description": "CM only: the domain of its handles.",
+            "$ref": "common.schema.json#/$defs/dnsName"
+          },
+          "intermediary_cm_id": {
+            "description": "DF only: the cm_id of the fiduciary's own Consent Manager (ROL-004).",
+            "$ref": "common.schema.json#/$defs/cmId"
+          },
+          "declared_processors": {
+            "description": "DF only: the node_ids of processors the fiduciary declares (ROL-006).",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "successor_cm_id": {
+            "description": "CM only. As in entries (CON-005). Not allowed on an ACTIVE node.",
+            "$ref": "common.schema.json#/$defs/cmId"
+          },
+          "jwks_uri": {
+            "description": "CM only. As in entries (CON-002). Required when status is RETIRED.",
+            "$ref": "common.schema.json#/$defs/httpsUrl"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "role": {
+                  "const": "CM"
+                }
+              },
+              "required": [
+                "role"
+              ]
+            },
+            "then": {
+              "required": [
+                "cm_id",
+                "domain"
+              ]
+            },
+            "else": {
+              "allOf": [
+                {
+                  "not": {
+                    "required": [
+                      "cm_id"
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "required": [
+                      "domain"
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "required": [
+                      "successor_cm_id"
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "required": [
+                      "jwks_uri"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "role": {
+                  "const": "DF"
+                }
+              },
+              "required": [
+                "role"
+              ]
+            },
+            "then": {
+              "required": [
+                "intermediary_cm_id"
+              ]
+            },
+            "else": {
+              "allOf": [
+                {
+                  "not": {
+                    "required": [
+                      "intermediary_cm_id"
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "required": [
+                      "declared_processors"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "RETIRED"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "if": {
+                "properties": {
+                  "role": {
+                    "const": "CM"
+                  }
+                },
+                "required": [
+                  "role"
+                ]
+              },
+              "then": {
+                "required": [
+                  "jwks_uri"
+                ]
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "ACTIVE"
+                }
+              },
+              "required": [
+                "status"
+              ]
+            },
+            "then": {
+              "not": {
+                "required": [
+                  "successor_cm_id"
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dependentRequired": {
+    "nodes": [
+      "valid_until",
+      "seq",
+      "environment"
+    ]
+  },
+  "$defs": {
+    "ecJwk": {
+      "type": "object",
+      "required": [
+        "kty",
+        "crv",
+        "x",
+        "y"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kty": {
+          "const": "EC"
+        },
+        "crv": {
+          "const": "P-256"
+        },
+        "x": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "y": {
+          "type": "string",
+          "maxLength": 64
+        }
+      }
     }
   }
 }

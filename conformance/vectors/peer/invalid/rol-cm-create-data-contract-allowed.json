@@ -1,0 +1,10 @@
+{
+ "kind": "cm_contract",
+ "node_role": "CM",
+ "action": "create_data_contract",
+ "outcome": "ALLOWED",
+ "_description": "A CM was allowed to create a data contract.",
+ "expect_fail": [
+  "ROL-010"
+ ]
+}

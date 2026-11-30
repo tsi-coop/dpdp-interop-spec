@@ -1,0 +1,7 @@
+{
+ "kind": "cm_contract",
+ "node_role": "CM",
+ "action": "accept_data_contract",
+ "outcome": "ERR_ROLE_NOT_PERMITTED",
+ "_description": "ROL-010: a CM may not accept a data contract."
+}

@@ -264,6 +264,70 @@ write_peer("jti-replay-refused", {"kind": "jti_replay", "seen": [JT], "token": J
 write_peer("jti-other-issuer-accepted", {"kind": "jti_replay", "seen": [JT], "token": dict(JT, iss="https://kavericm.example.in"), "outcome": "ACCEPTED"}, desc="The same jti from a different issuer is not a replay: the rule is per issuer.")
 write_peer("jti-replay-accepted", {"kind": "jti_replay", "seen": [JT], "token": JT, "outcome": "ACCEPTED"}, ["SIG-004"], "An implementation accepted a jti it had already seen for that issuer.")
 
+# ---- the role lock (ROL-001 to ROL-011) and registry node entries (DIR-009 to DIR-011) ----
+def N(node_id, role, **kw): return dict(node_id=node_id, role=role, **kw)
+ROLES = [N("nidhi-cm", "CM", cm_id="IN-DPB-CM-0014"), N("kaveri-cm", "CM", cm_id="IN-DPB-CM-0029"),
+         N("deccan-hotel", "DF", intermediary_cm_id="IN-DPB-CM-0029", declared_processors=["hotel-crm"]),
+         N("eastern-travel", "DF", intermediary_cm_id="IN-DPB-CM-0014", declared_processors=[]),
+         N("hotel-crm", "DP"), N("sms-gateway", "DP")]
+def RC(caller, callee, outcome, **kw): return dict({"kind": "role_call", "nodes": ROLES, "caller": caller, "callee": callee, "outcome": outcome}, **kw)
+OK, NO = "ALLOWED", "ERR_ROLE_NOT_PERMITTED"
+write_peer("rol-cm-to-cm-allowed", RC("nidhi-cm", "kaveri-cm", OK), desc="ROL-002: a CM may call any other registered CM.")
+write_peer("rol-cm-to-own-fiduciary-allowed", RC("kaveri-cm", "deccan-hotel", OK), desc="ROL-003: a CM may call a fiduciary that names it as its own CM.")
+write_peer("rol-cm-to-other-fiduciary-refused", RC("nidhi-cm", "deccan-hotel", NO), desc="ROL-003: a CM may not call a fiduciary whose own CM it is not.")
+write_peer("rol-fiduciary-to-own-cm-allowed", RC("deccan-hotel", "kaveri-cm", OK), desc="ROL-004: a fiduciary may call its own CM.")
+write_peer("rol-fiduciary-to-other-cm-refused", RC("deccan-hotel", "nidhi-cm", NO), desc="ROL-004: a fiduciary may not call any other CM.")
+write_peer("rol-fiduciary-to-any-processor-allowed", RC("deccan-hotel", "sms-gateway", OK), desc="ROL-005: a fiduciary may call any registered processor, declared or not.")
+write_peer("rol-processor-to-declaring-fiduciary-allowed", RC("hotel-crm", "deccan-hotel", OK), desc="ROL-006: a processor may call a fiduciary that declares it.")
+write_peer("rol-processor-to-other-fiduciary-refused", RC("hotel-crm", "eastern-travel", NO), desc="ROL-006: a processor may not call a fiduciary that does not declare it.")
+write_peer("rol-fiduciary-to-fiduciary-without-share-refused", RC("deccan-hotel", "eastern-travel", NO), desc="ROL-007: a fiduciary may not call another fiduciary without a live share artefact.")
+write_peer("rol-fiduciary-to-fiduciary-live-share-allowed", RC("deccan-hotel", "eastern-travel", OK, live_share=True), desc="ROL-007: under a live share artefact the call may go ahead (the sharing pack's own checks then apply).")
+write_peer("rol-cm-to-processor-refused", RC("kaveri-cm", "hotel-crm", NO), desc="ROL-008: a CM never calls a processor.")
+write_peer("rol-processor-to-cm-refused", RC("hotel-crm", "kaveri-cm", NO), desc="ROL-008: a processor never calls a CM.")
+write_peer("rol-claimed-role-ignored", {"kind": "role_claim", "nodes": ROLES, "caller": "hotel-crm", "claimed_role": "CM", "callee": "nidhi-cm", "outcome": NO}, desc="ROL-009: a processor that says it is a CM is judged on the registry's role and refused.")
+write_peer("rol-role-fixed-routes", {"kind": "role_fixed", "nodes": ROLES, "node": "deccan-hotel", "configured_role": "DF", "outcome": "ROUTES"}, desc="ROL-001: a node whose configured role matches its registry entry routes.")
+write_peer("rol-role-fixed-mismatch-refused", {"kind": "role_fixed", "nodes": ROLES, "node": "deccan-hotel", "configured_role": "CM", "outcome": "REFUSED"}, desc="ROL-001: a node whose registry entry lists another role does not route.")
+CLOSED = {"type": "object", "additionalProperties": False, "properties": {"request_id": {"type": "string"}}}
+OPEN = {"type": "object", "properties": {"request_id": {"type": "string"}}}
+write_peer("rol-cm-create-data-contract-refused", {"kind": "cm_contract", "node_role": "CM", "action": "create_data_contract", "outcome": NO}, desc="ROL-010: a CM may not create a data contract.")
+write_peer("rol-cm-accept-data-contract-refused", {"kind": "cm_contract", "node_role": "CM", "action": "accept_data_contract", "outcome": NO}, desc="ROL-010: a CM may not accept a data contract.")
+write_peer("rol-cm-closed-service-allowed", {"kind": "cm_contract", "node_role": "CM", "action": "host_service", "service_schema": CLOSED, "outcome": OK}, desc="ROL-010: a CM may host a service whose schema is closed.")
+write_peer("rol-cm-open-service-refused", {"kind": "cm_contract", "node_role": "CM", "action": "host_service", "service_schema": OPEN, "outcome": NO}, desc="ROL-010: a CM may not host a service whose schema is open.")
+write_peer("rol-fiduciary-create-data-contract-allowed", {"kind": "cm_contract", "node_role": "DF", "action": "create_data_contract", "outcome": OK}, desc="ROL-010 applies to a CM only.")
+for name, c, d in (("cm-to-processor", RC("kaveri-cm", "hotel-crm", OK), "ROL-008"), ("fiduciary-to-other-cm", RC("deccan-hotel", "nidhi-cm", OK), "ROL-004"),
+                   ("processor-to-other-fiduciary", RC("hotel-crm", "eastern-travel", OK), "ROL-006"), ("cm-to-other-fiduciary", RC("nidhi-cm", "deccan-hotel", OK), "ROL-003"),
+                   ("fiduciary-to-fiduciary-without-share", RC("deccan-hotel", "eastern-travel", OK), "ROL-007"), ("fiduciary-to-any-processor-refused", RC("deccan-hotel", "sms-gateway", NO), "ROL-005")):
+    write_peer("rol-" + name + "-wrong", c, [d], "An implementation gave the wrong answer: " + d + " says otherwise.")
+write_peer("rol-claimed-role-trusted", {"kind": "role_claim", "nodes": ROLES, "caller": "hotel-crm", "claimed_role": "CM", "callee": "nidhi-cm", "outcome": OK}, ["ROL-009"], "An implementation believed the caller's own claim of its role.")
+write_peer("rol-role-fixed-mismatch-routes", {"kind": "role_fixed", "nodes": ROLES, "node": "deccan-hotel", "configured_role": "CM", "outcome": "ROUTES"}, ["ROL-001"], "A node routed although its registry entry lists a different role.")
+write_peer("rol-cm-create-data-contract-allowed", {"kind": "cm_contract", "node_role": "CM", "action": "create_data_contract", "outcome": OK}, ["ROL-010"], "A CM was allowed to create a data contract.")
+write_peer("rol-cm-open-service-allowed", {"kind": "cm_contract", "node_role": "CM", "action": "host_service", "service_schema": OPEN, "outcome": OK}, ["ROL-010"], "A CM was allowed to host a service with an open schema.")
+
+SNAP = load("registry-snapshot__nodes.json")
+def SS(snap, outcome, refused_by=None, mode="test", held=None, now=None):
+    c = {"kind": "registry_snapshot", "snapshot": snap, "held_seq": held, "mode": mode, "now": now if now is not None else snap["iat"] + 3600, "outcome": outcome}
+    if refused_by: c["refused_by"] = refused_by
+    return c
+def mod(**kw):
+    import copy; s = copy.deepcopy(SNAP); s.update(kw); return s
+def mod_nodes(fn):
+    import copy; s = copy.deepcopy(SNAP); fn(s["nodes"]); return s
+write_peer("dir-snapshot-accepted", SS(SNAP, "ACCEPTED"), desc="A well-formed snapshot of the right environment, in its validity window, with a higher seq, is accepted.")
+write_peer("dir-snapshot-seq-not-higher-refused", SS(SNAP, "REFUSED", "DIR-010", held=SNAP["seq"]), desc="DIR-010: a snapshot whose seq is not greater than the one held is refused.")
+write_peer("dir-snapshot-expired-refused", SS(SNAP, "REFUSED", "DIR-010", now=SNAP["valid_until"] + 1), desc="DIR-010: after valid_until a snapshot is refused (fail closed).")
+write_peer("dir-snapshot-validity-too-long-refused", SS(mod(valid_until=SNAP["iat"] + 86401), "REFUSED", "DIR-010"), desc="DIR-010: valid_until more than 24 hours after iat is refused.")
+write_peer("dir-snapshot-wrong-environment-refused", SS(SNAP, "REFUSED", "DIR-010", mode="production"), desc="DIR-010: a node refuses a snapshot for the other environment.")
+write_peer("dir-snapshot-test-key-in-production-refused", SS(mod(environment="production"), "REFUSED", "DIR-011", mode="production"), desc="DIR-011: a key id starting test- in a production snapshot is refused.")
+write_peer("dir-snapshot-duplicate-node-refused", SS(mod_nodes(lambda n: n[3].update(node_id=n[2]["node_id"])), "REFUSED", "DIR-009"), desc="DIR-009: a duplicate node_id is refused.")
+write_peer("dir-snapshot-unknown-intermediary-refused", SS(mod_nodes(lambda n: n[2].update(intermediary_cm_id="IN-DPB-CM-9999")), "REFUSED", "DIR-009"), desc="DIR-009: an intermediary_cm_id that names no CM is refused.")
+write_peer("dir-snapshot-declared-non-processor-refused", SS(mod_nodes(lambda n: n[2].update(declared_processors=["nidhi-cm"])), "REFUSED", "DIR-009"), desc="DIR-009: a declared processor that is not a DP node is refused.")
+def _drop_entry(): import copy; s = copy.deepcopy(SNAP); s["entries"] = s["entries"][:1]; return s
+write_peer("dir-snapshot-cm-without-entry-refused", SS(_drop_entry(), "REFUSED", "DIR-009"), desc="DIR-009: a CM node with no matching entries item is refused.")
+for name, snap, rule, kw in (("seq-not-higher", SNAP, "DIR-010", {"held": SNAP["seq"]}), ("expired", SNAP, "DIR-010", {"now": SNAP["valid_until"] + 1}),
+                             ("wrong-environment", SNAP, "DIR-010", {"mode": "production"}), ("test-key-in-production", mod(environment="production"), "DIR-011", {"mode": "production"}),
+                             ("duplicate-node", mod_nodes(lambda n: n[3].update(node_id=n[2]["node_id"])), "DIR-009", {})):
+    write_peer("dir-snapshot-" + name + "-accepted", SS(snap, "ACCEPTED", **kw), [rule], "A verifier accepted a snapshot that " + rule + " requires it to refuse.")
+
 # ---- DG1: withdrawal at the fiduciary's portal (WFD-001..006) ----
 WR = load("withdrawal-request.json"); EVP = load("consent-event__withdrawn-via-portal.json")
 def portal(wr_over=None, details_over=None, rc_over=None, drop_wr=False, drop_att=False, second_event=False, event_iat=None):

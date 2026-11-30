@@ -21,6 +21,15 @@ A case is a JSON object with a "kind":
                 The case states when a publisher stopped publishing a retiring key; the rule is at least 24 hours after its replacement is in use.
   jti_replay    SIG-004: {"seen": [{"iss", "jti"}], "token": {"iss", "jti"}, "outcome": "ACCEPTED"|"ERR_REPLAY_DETECTED"}
                 A jti already seen for that iss is refused; the same jti from another issuer is not a replay.
+  role_call     ROL-002 to ROL-008: {"nodes": [registry nodes[] entries], "caller": node_id, "callee": node_id, "live_share": bool (optional),
+                "outcome": "ALLOWED"|"ERR_ROLE_NOT_PERMITTED"}. The role comes from the registry entry, never from the caller.
+  role_claim    ROL-009: {"nodes": [...], "caller": node_id, "claimed_role": "CM"|"DF"|"DP", "callee": node_id, "outcome": ...}
+                A caller's claim of another role is ignored: the registry's role decides.
+  role_fixed    ROL-001: {"nodes": [...], "node": node_id, "configured_role": "CM"|"DF"|"DP", "outcome": "ROUTES"|"REFUSED"}
+  cm_contract   ROL-010: {"node_role": "CM"|"DF"|"DP", "action": "create_data_contract"|"accept_data_contract"|"host_service", "service_schema": {...} (host_service),
+                "outcome": "ALLOWED"|"ERR_ROLE_NOT_PERMITTED"}
+  registry_snapshot  DIR-009 to DIR-011: {"snapshot": {payload}, "held_seq": int|null, "mode": "test"|"production", "now": NumericDate,
+                "outcome": "ACCEPTED"|"REFUSED", "refused_by": "DIR-009"|"DIR-010"|"DIR-011" (when refused)}
 Each result names the requirement it exercises. Used by conformance/run.py; also importable.
 """
 import hashlib
@@ -72,6 +81,60 @@ def reference_share_message(case):
     ok = ref["basis"]["artefact_id"] == pca["artefact_id"] and case["sender"] == share["source"]["fiduciary_id"] and case["receiver"] == pca["data_fiduciary"]["fiduciary_id"] \
         and ref["subject_ref"]["id"] == pca["principal"]["opaque_subject_token"] and ref["purpose_code"] in granted
     return "ACCEPTED" if ok else "ERR_INVALID_REQUEST"
+
+def _node(nodes, node_id): return next((n for n in nodes if n["node_id"] == node_id), None)
+
+def reference_role_call(nodes, caller_id, callee_id, role=None, live_share=False):
+    """ROL-002 to ROL-009: may the caller call the callee? Returns (requirement id, outcome). Roles come from the registry entries."""
+    c, d = _node(nodes, caller_id), _node(nodes, callee_id)
+    if c is None or d is None: return "ROL-001", "ERR_ROLE_NOT_PERMITTED"
+    cr, dr = (role or c["role"]), d["role"]
+    if cr != c["role"]: return "ROL-009", "ERR_ROLE_NOT_PERMITTED"      # a claim that disagrees with the registry is ignored, so the call is judged on the registry's role
+    pair = (cr, dr)
+    if pair == ("CM", "CM"): return "ROL-002", "ALLOWED"
+    if pair == ("CM", "DF"): return "ROL-003", "ALLOWED" if d.get("intermediary_cm_id") == c.get("cm_id") else "ERR_ROLE_NOT_PERMITTED"
+    if pair == ("DF", "CM"): return "ROL-004", "ALLOWED" if c.get("intermediary_cm_id") == d.get("cm_id") else "ERR_ROLE_NOT_PERMITTED"
+    if pair == ("DF", "DP"): return "ROL-005", "ALLOWED"
+    if pair == ("DP", "DF"): return "ROL-006", "ALLOWED" if caller_id in d.get("declared_processors", []) else "ERR_ROLE_NOT_PERMITTED"
+    if pair == ("DF", "DF"): return "ROL-007", "ALLOWED" if live_share else "ERR_ROLE_NOT_PERMITTED"
+    return "ROL-008", "ERR_ROLE_NOT_PERMITTED"
+
+def _closed(schema):
+    """ROL-010: every object level of a service schema is closed (additionalProperties: false)."""
+    if isinstance(schema, dict):
+        if schema.get("type") == "object" or "properties" in schema:
+            if schema.get("additionalProperties") is not False: return False
+        return all(_closed(v) for v in schema.values())
+    if isinstance(schema, list): return all(_closed(v) for v in schema)
+    return True
+
+def reference_cm_contract(case):
+    if case["node_role"] != "CM": return "ALLOWED"
+    if case["action"] in ("create_data_contract", "accept_data_contract"): return "ERR_ROLE_NOT_PERMITTED"
+    return "ALLOWED" if _closed(case.get("service_schema", {})) else "ERR_ROLE_NOT_PERMITTED"
+
+def reference_snapshot(case):
+    """DIR-009 to DIR-011: would a verifier accept this snapshot? Returns (outcome, rule). The signature is checked elsewhere (DIR-006)."""
+    from verify import schema_errors
+    p, mode, now = case["snapshot"], case["mode"], case["now"]
+    if schema_errors("registry-snapshot", p) or "nodes" not in p: return "REFUSED", "DIR-009"
+    ids = [n["node_id"] for n in p["nodes"]]; cms = [n for n in p["nodes"] if n["role"] == "CM"]
+    by = {n["node_id"]: n for n in p["nodes"]}; cm_ids = {n["cm_id"] for n in cms}
+    entries = {e["cm_id"]: e for e in p["entries"]}
+    if len(ids) != len(set(ids)) or len(cm_ids) != len(cms) or len({n["domain"] for n in cms}) != len(cms): return "REFUSED", "DIR-009"
+    for n in p["nodes"]:
+        if n["role"] == "DF" and n["intermediary_cm_id"] not in cm_ids: return "REFUSED", "DIR-009"
+        if any(by.get(x, {}).get("role") != "DP" for x in n.get("declared_processors", [])): return "REFUSED", "DIR-009"
+    for n in cms:
+        e = entries.get(n["cm_id"])
+        if e is None or any(e.get(k) != n.get(k) for k in ("domain", "status", "successor_cm_id")): return "REFUSED", "DIR-009"
+    if not (p["iat"] < p["valid_until"] <= p["iat"] + 86400) or now > p["valid_until"] or p["iat"] > now: return "REFUSED", "DIR-010"
+    if case.get("held_seq") is not None and p["seq"] <= case["held_seq"]: return "REFUSED", "DIR-010"
+    if p["environment"] != mode: return "REFUSED", "DIR-010"
+    for n in p["nodes"]:
+        for k in n["artefact_jwks"]["keys"]:
+            if k["kid"].startswith("test-") != (p["environment"] == "test"): return "REFUSED", "DIR-011"
+    return "ACCEPTED", None
 
 def verify_peer(case):
     rows, k = [], case["kind"]
@@ -169,6 +232,21 @@ def verify_peer(case):
     elif k == "resolution":
         want = reference_resolution(case["registry"], case["cm_id"], case["op"])
         add("CON-005" if case["op"] == "route" else "CON-002", case["outcome"] == want, f"{case['op']} {case['cm_id']}: implementation gave {case['outcome']}, the rule gives {want}")
+    elif k == "role_call":
+        rid, want = reference_role_call(case["nodes"], case["caller"], case["callee"], live_share=case.get("live_share", False))
+        add(rid, case["outcome"] == want, f"{case['caller']} calling {case['callee']}: the implementation gave {case['outcome']}, the rule gives {want}")
+    elif k == "role_claim":
+        c = _node(case["nodes"], case["caller"]); rid, want = reference_role_call(case["nodes"], case["caller"], case["callee"], role=c["role"])   # the registry's role, not the claim
+        add("ROL-009", case["outcome"] == want, f"{case['caller']} claims to be {case['claimed_role']} but the registry says {c['role']}: the implementation gave {case['outcome']}, the rule gives {want}")
+    elif k == "role_fixed":
+        n = _node(case["nodes"], case["node"]); want = "ROUTES" if n is not None and n["role"] == case["configured_role"] else "REFUSED"
+        add("ROL-001", case["outcome"] == want, f"{case['node']} is set up as {case['configured_role']}: the implementation gave {case['outcome']}, the rule gives {want}")
+    elif k == "cm_contract":
+        want = reference_cm_contract(case)
+        add("ROL-010", case["outcome"] == want, f"a {case['node_role']} node asked to {case['action']}: the implementation gave {case['outcome']}, the rule gives {want}")
+    elif k == "registry_snapshot":
+        want, rule = reference_snapshot(case)
+        add(rule or "DIR-009", case["outcome"] == want and (want == "ACCEPTED" or case.get("refused_by") == rule), f"the verifier gave {case['outcome']}, the rule gives {want}" + (f" ({rule})" if rule else ""))
     else:
         raise ValueError(f"unknown kind {k}")
     return rows

@@ -324,7 +324,7 @@ components:
         application/json:
           schema: { $ref: ../schemas/error.schema.json }
     Error:
-      description: Protocol error (closed code set)
+      description: Protocol error (closed code set). A call the role lock refuses is 403 ERR_ROLE_NOT_PERMITTED (ROL-011).
       content:
         application/json:
           schema: { $ref: ../schemas/error.schema.json }

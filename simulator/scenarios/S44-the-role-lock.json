@@ -1,0 +1,217 @@
+{
+ "id": "S44",
+ "title": "The role lock",
+ "goal": "Make a node call one it has no right to call, and see the receiver refuse it from the registry's roles alone; then see the calls that are allowed go through.",
+ "tags": [
+  "Attack",
+  "Basics"
+ ],
+ "tier": "core",
+ "requirements": [
+  "ROL-003",
+  "ROL-004",
+  "ROL-005",
+  "ROL-006",
+  "ROL-008",
+  "ROL-009",
+  "ROL-011",
+  "DIR-009"
+ ],
+ "cast": {
+  "principal": "rohan",
+  "cm_a": "nidhi",
+  "cm_b": "kaveri",
+  "fiduciary": "deccan",
+  "processors": [
+   "crm",
+   "sms"
+  ]
+ },
+ "steps": [
+  {
+   "id": "refuse",
+   "title": "Six calls that the role lock must refuse",
+   "narrate": "Each call goes from one party to another that it may not call. The receiver does not trust what the caller says about itself. It looks the caller up in the registry, finds its role, and decides.",
+   "notice": "Every refusal is ERR_ROLE_NOT_PERMITTED (HTTP 403). Nothing about the request itself is read first.",
+   "do": [
+    {
+     "act": "http",
+     "actor": "deccan",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://nidhicm.example.in/dpdp/v1/consent/request",
+      "method": "POST",
+      "body": {}
+     },
+     "refuse": "ERR_ROLE_NOT_PERMITTED",
+     "msg": "a fiduciary calling a Consent Manager that is not its own is refused",
+     "req": [
+      "ROL-004",
+      "ROL-009",
+      "ROL-011"
+     ],
+     "label": "Hotel: call Nidhi directly (its own CM is Kaveri)"
+    },
+    {
+     "act": "http",
+     "actor": "crm",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://kavericm.example.in/dpdp/v1/consent/request",
+      "method": "POST",
+      "body": {}
+     },
+     "refuse": "ERR_ROLE_NOT_PERMITTED",
+     "msg": "a processor calling a Consent Manager is refused",
+     "req": [
+      "ROL-008",
+      "ROL-011"
+     ],
+     "label": "CRM: call Kaveri"
+    },
+    {
+     "act": "http",
+     "actor": "kaveri",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://crm.deccanhotels.example.in/erasure",
+      "method": "POST",
+      "body": {}
+     },
+     "refuse": "ERR_ROLE_NOT_PERMITTED",
+     "msg": "a Consent Manager calling a processor is refused",
+     "req": [
+      "ROL-008",
+      "ROL-011"
+     ],
+     "label": "Kaveri: call the CRM"
+    },
+    {
+     "act": "http",
+     "actor": "nidhi",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://deccanhotels.example.in/dpdp/v1/consent/artefact",
+      "method": "POST",
+      "body": {}
+     },
+     "refuse": "ERR_ROLE_NOT_PERMITTED",
+     "msg": "a Consent Manager calling a fiduciary that is not its own is refused",
+     "req": [
+      "ROL-003",
+      "ROL-011"
+     ],
+     "label": "Nidhi: call the hotel (its own CM is Kaveri)"
+    },
+    {
+     "act": "http",
+     "actor": "crm",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://eastern.example.in/processor/erasure/pending",
+      "method": "GET",
+      "body": {}
+     },
+     "refuse": "ERR_ROLE_NOT_PERMITTED",
+     "msg": "a processor calling a fiduciary that does not declare it is refused",
+     "req": [
+      "ROL-006",
+      "ROL-011"
+     ],
+     "label": "CRM: call Eastern Travel, which does not declare it"
+    },
+    {
+     "act": "http",
+     "actor": "sms",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://nidhicm.example.in/dpdp/v1/erasure/request",
+      "method": "POST",
+      "body": {}
+     },
+     "refuse": "ERR_ROLE_NOT_PERMITTED",
+     "msg": "a second processor is refused as well",
+     "req": [
+      "ROL-008",
+      "ROL-011"
+     ],
+     "label": "SMS gateway: call Nidhi"
+    }
+   ],
+   "expect": []
+  },
+  {
+   "id": "allowed",
+   "title": "The calls that are allowed",
+   "narrate": "Now the other side. A fiduciary may call its own Consent Manager, and any registered processor, declared by it or not. The role lock must let these through. They may still fail for other reasons, but not this one.",
+   "notice": "Eastern Travel never declared the CRM, and it may still call it. The CRM may not call Eastern Travel back.",
+   "do": [
+    {
+     "act": "http",
+     "actor": "deccan",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://kavericm.example.in/dpdp/v1/consent/request",
+      "method": "POST",
+      "body": {}
+     },
+     "as": "own_cm",
+     "label": "Hotel: call its own Consent Manager, with an empty body"
+    },
+    {
+     "act": "http",
+     "actor": "eastern",
+     "method": "POST",
+     "path": "/admin/call",
+     "body": {
+      "url": "https://crm.deccanhotels.example.in/erasure",
+      "method": "POST",
+      "body": {}
+     },
+     "as": "any_dp",
+     "label": "Eastern Travel: call a processor it never declared"
+    },
+    {
+     "act": "checkin",
+     "as": "c1",
+     "handle": "rohan@nidhicm.example.in",
+     "person": "rohan",
+     "cm": "nidhi"
+    }
+   ],
+   "expect": [
+    {
+     "msg": "a fiduciary's call to its own Consent Manager passes the role lock (it is then refused for its empty body, not its role)",
+     "check": "own_cm.status != 403 and own_cm.body.error != 'ERR_ROLE_NOT_PERMITTED'",
+     "req": [
+      "ROL-004"
+     ]
+    },
+    {
+     "msg": "a fiduciary's call to a processor it never declared passes the role lock",
+     "check": "any_dp.status != 403 and any_dp.body.error != 'ERR_ROLE_NOT_PERMITTED'",
+     "req": [
+      "ROL-005"
+     ]
+    },
+    {
+     "msg": "a real consent flow, which crosses every allowed pair, still completes",
+     "check": "bool(c1.aid)",
+     "req": [
+      "ROL-002",
+      "ROL-003",
+      "ROL-004",
+      "ROL-005"
+     ]
+    }
+   ]
+  }
+ ]
+}

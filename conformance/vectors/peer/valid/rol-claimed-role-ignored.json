@@ -1,0 +1,42 @@
+{
+ "kind": "role_claim",
+ "nodes": [
+  {
+   "node_id": "nidhi-cm",
+   "role": "CM",
+   "cm_id": "IN-DPB-CM-0014"
+  },
+  {
+   "node_id": "kaveri-cm",
+   "role": "CM",
+   "cm_id": "IN-DPB-CM-0029"
+  },
+  {
+   "node_id": "deccan-hotel",
+   "role": "DF",
+   "intermediary_cm_id": "IN-DPB-CM-0029",
+   "declared_processors": [
+    "hotel-crm"
+   ]
+  },
+  {
+   "node_id": "eastern-travel",
+   "role": "DF",
+   "intermediary_cm_id": "IN-DPB-CM-0014",
+   "declared_processors": []
+  },
+  {
+   "node_id": "hotel-crm",
+   "role": "DP"
+  },
+  {
+   "node_id": "sms-gateway",
+   "role": "DP"
+  }
+ ],
+ "caller": "hotel-crm",
+ "claimed_role": "CM",
+ "callee": "nidhi-cm",
+ "outcome": "ERR_ROLE_NOT_PERMITTED",
+ "_description": "ROL-009: a processor that says it is a CM is judged on the registry's role and refused."
+}

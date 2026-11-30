@@ -1,0 +1,18 @@
+{
+ "kind": "cm_contract",
+ "node_role": "CM",
+ "action": "host_service",
+ "service_schema": {
+  "type": "object",
+  "properties": {
+   "request_id": {
+    "type": "string"
+   }
+  }
+ },
+ "outcome": "ALLOWED",
+ "_description": "A CM was allowed to host a service with an open schema.",
+ "expect_fail": [
+  "ROL-010"
+ ]
+}

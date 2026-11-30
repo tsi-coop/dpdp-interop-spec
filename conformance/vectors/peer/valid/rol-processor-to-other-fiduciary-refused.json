@@ -1,0 +1,41 @@
+{
+ "kind": "role_call",
+ "nodes": [
+  {
+   "node_id": "nidhi-cm",
+   "role": "CM",
+   "cm_id": "IN-DPB-CM-0014"
+  },
+  {
+   "node_id": "kaveri-cm",
+   "role": "CM",
+   "cm_id": "IN-DPB-CM-0029"
+  },
+  {
+   "node_id": "deccan-hotel",
+   "role": "DF",
+   "intermediary_cm_id": "IN-DPB-CM-0029",
+   "declared_processors": [
+    "hotel-crm"
+   ]
+  },
+  {
+   "node_id": "eastern-travel",
+   "role": "DF",
+   "intermediary_cm_id": "IN-DPB-CM-0014",
+   "declared_processors": []
+  },
+  {
+   "node_id": "hotel-crm",
+   "role": "DP"
+  },
+  {
+   "node_id": "sms-gateway",
+   "role": "DP"
+  }
+ ],
+ "caller": "hotel-crm",
+ "callee": "eastern-travel",
+ "outcome": "ERR_ROLE_NOT_PERMITTED",
+ "_description": "ROL-006: a processor may not call a fiduciary that does not declare it."
+}

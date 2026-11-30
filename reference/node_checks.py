@@ -63,11 +63,11 @@ def send(role, service, owner, body):
 
 # ---- roles and channels
 code, r = N["cma"].admin("contracts", "create_contract", name="x", description="x", interaction_type="async", schema_definition={"type": "object"}, pii_fields=[], retention_policy_days=1, metadata={"format": "json"})
-record("ROL-role-lock", "PASS" if code == 403 and "ERR_ROLE_NOT_PERMITTED" in str(r) else "FAIL", f"a Consent Manager node cannot create a data contract ({code}: {str(r.get('message') if isinstance(r, dict) else r)[:70]})")
+record("ROL-010", "PASS" if code == 403 and "ERR_ROLE_NOT_PERMITTED" in str(r) else "FAIL", f"a Consent Manager node cannot create a data contract ({code}: {str(r.get('message') if isinstance(r, dict) else r)[:70]})")
 ok, why = send("df", "cm.consent.request", "nidhi-cm", consent_request())
-record("DIR-channels", "PASS" if not ok else "FAIL", "a fiduciary cannot call a Consent Manager that is not its own" + (f" ({why[:60]})" if not ok else ""))
+record("ROL-004", "PASS" if not ok else "FAIL", "a fiduciary cannot call a Consent Manager that is not its own" + (f" ({why[:60]})" if not ok else ""))
 ok, why = send("dp", "cm.consent.request", "kaveri-cm", consent_request())
-record("DIR-channels", "PASS" if not ok else "FAIL", "a processor cannot call a Consent Manager at all" + (f" ({why[:60]})" if not ok else ""))
+record("ROL-008", "PASS" if not ok else "FAIL", "a processor cannot call a Consent Manager at all" + (f" ({why[:60]})" if not ok else ""))
 
 # ---- the sync lane: a responder answers its node only
 import urllib.request, urllib.error

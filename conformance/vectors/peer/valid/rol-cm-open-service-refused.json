@@ -1,0 +1,15 @@
+{
+ "kind": "cm_contract",
+ "node_role": "CM",
+ "action": "host_service",
+ "service_schema": {
+  "type": "object",
+  "properties": {
+   "request_id": {
+    "type": "string"
+   }
+  }
+ },
+ "outcome": "ERR_ROLE_NOT_PERMITTED",
+ "_description": "ROL-010: a CM may not host a service whose schema is open."
+}

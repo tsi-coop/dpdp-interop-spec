@@ -487,6 +487,62 @@
     "SHR-005": {
       "schema": "share-notice",
       "test": "examples/share-notice.json; examples/invalid/share-notice__*.json; vectors invalid/shr-notice-wrong-source, shr-notice-wrong-artefact, shr-notice-category-not-consented; demo"
+    },
+    "DIR-009": {
+      "schema": "registry-snapshot (nodes[]: role, cm_id, domain, intermediary_cm_id, declared_processors)",
+      "test": "examples/registry-snapshot__nodes.json; invalid: processor-with-intermediary, fiduciary-without-intermediary, unknown-role; the demo registry validates against the schema; DX Node UT-REG-01 to 09; conformance/vectors/peer dir-snapshot-* (duplicate node, unknown intermediary, declared non-processor, CM without entry)"
+    },
+    "DIR-010": {
+      "schema": "registry-snapshot (valid_until, seq, environment; nodes requires all three)",
+      "test": "examples/invalid/registry-snapshot__nodes-without-seq.json; DX Node UT-REG-03, 04, 05 (validity, sequence, environment); conformance/vectors/peer dir-snapshot-* (seq, expiry, validity, environment)"
+    },
+    "DIR-011": {
+      "schema": "",
+      "test": "DX Node UT-KEY-01 and the test-key checks in UT-REG; the demo registry uses test- key ids; conformance/vectors/peer dir-snapshot-test-key-in-production-refused"
+    },
+    "ROL-001": {
+      "schema": "registry-snapshot (role enum)",
+      "test": "demo provisioning (each node's role is fixed at setup); DX Node UT-ROL-01, 02, 03; conformance/vectors/peer rol-role-fixed-*"
+    },
+    "ROL-002": {
+      "schema": "",
+      "test": "demo flow (CM-A and CM-B exchange); DX Node UT-ROL-09; conformance/vectors/peer rol-cm-to-cm-allowed"
+    },
+    "ROL-003": {
+      "schema": "",
+      "test": "demo flow (CM-B calls its own fiduciary); DX Node UT-ROL-09; conformance/vectors/peer rol-cm-to-*-fiduciary-*; Simulator S44"
+    },
+    "ROL-004": {
+      "schema": "",
+      "test": "node_checks ROL-004 (a fiduciary cannot call a Consent Manager that is not its own); DX Node UT-ROL-04; conformance/vectors/peer rol-fiduciary-to-*-cm-*; Simulator S44"
+    },
+    "ROL-005": {
+      "schema": "",
+      "test": "demo flow (the hotel calls its processor); DX Node UT-ROL-09; conformance/vectors/peer rol-fiduciary-to-any-processor-*; Simulator S44"
+    },
+    "ROL-006": {
+      "schema": "",
+      "test": "demo flow (the processor acknowledges to the fiduciary); DX Node UT-ROL-09; conformance/vectors/peer rol-processor-to-*-fiduciary-*; Simulator S44"
+    },
+    "ROL-007": {
+      "schema": "",
+      "test": "DX Node UT-ROL-10 (no share artefact in phase 1); conformance/vectors/peer rol-fiduciary-to-fiduciary-*"
+    },
+    "ROL-008": {
+      "schema": "",
+      "test": "node_checks ROL-008 (a processor cannot call a Consent Manager); DX Node UT-ROL-05 to 07; conformance/vectors/peer rol-cm-to-processor-refused, rol-processor-to-cm-refused; Simulator S44"
+    },
+    "ROL-009": {
+      "schema": "",
+      "test": "DX Node UT-ROL-08 (the receiver refuses on its own when the caller skips its check); conformance/vectors/peer rol-claimed-role-*; Simulator S44 (the receiver decides from the registry)"
+    },
+    "ROL-010": {
+      "schema": "",
+      "test": "node_checks ROL-010 (a Consent Manager cannot create a data contract); DX Node UT-ROL-11; conformance/vectors/peer rol-cm-*-contract-*, rol-cm-*-service-*"
+    },
+    "ROL-011": {
+      "schema": "error (ERR_ROLE_NOT_PERMITTED)",
+      "test": "node_checks ROL-004, ROL-008, ROL-010 (the refusals carry ERR_ROLE_NOT_PERMITTED); error.schema; conformance/vectors/peer Simulator S44 (every refusal is 403 ERR_ROLE_NOT_PERMITTED)"
     }
   }
 }

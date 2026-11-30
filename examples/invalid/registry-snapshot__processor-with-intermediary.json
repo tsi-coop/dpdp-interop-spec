@@ -1,0 +1,138 @@
+{
+  "iss": "https://registry.dpdp.example",
+  "iat": 1795165200,
+  "entries": [
+    {
+      "cm_id": "IN-DPB-CM-0014",
+      "domain": "nidhicm.example.in",
+      "status": "ACTIVE"
+    },
+    {
+      "cm_id": "IN-DPB-CM-0029",
+      "domain": "kavericm.example.in",
+      "status": "ACTIVE"
+    }
+  ],
+  "valid_until": 1795251600,
+  "seq": 1,
+  "environment": "test",
+  "nodes": [
+    {
+      "node_id": "nidhi-cm",
+      "role": "CM",
+      "fqdn": "nodes.nidhicm.example.in:443",
+      "status": "ACTIVE",
+      "transport_public_key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "impjuouagohv4W6ogxim1CWSwlSX4J1Yfd-UY-E-2X8",
+        "y": "fg0bASFh5-RzMQ_lA7GiHg50cfbm70i01Nt19XIYh9Q"
+      },
+      "artefact_jwks": {
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "kid": "nidhi-2026-11",
+            "alg": "EdDSA",
+            "use": "sig",
+            "x": "5oqmI0Z_jDjAlgCD_K2U_AqeZlbLfMaq14rj6FOzlr0"
+          }
+        ]
+      },
+      "profile_versions": [
+        "1"
+      ],
+      "cm_id": "IN-DPB-CM-0014",
+      "domain": "nidhicm.example.in"
+    },
+    {
+      "node_id": "kaveri-cm",
+      "role": "CM",
+      "fqdn": "nodes.kavericm.example.in:443",
+      "status": "ACTIVE",
+      "transport_public_key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "xhnfxdZvnhIsk6gRP-Aee2Zwqk8jaX2NdcYU3eCZOSU",
+        "y": "jQDs5otKu2NHOTkgGmp8cYlaV-d0ur9J9LZTPV_VxNU"
+      },
+      "artefact_jwks": {
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "kid": "nidhi-2026-11",
+            "alg": "EdDSA",
+            "use": "sig",
+            "x": "5oqmI0Z_jDjAlgCD_K2U_AqeZlbLfMaq14rj6FOzlr0"
+          }
+        ]
+      },
+      "profile_versions": [
+        "1"
+      ],
+      "cm_id": "IN-DPB-CM-0029",
+      "domain": "kavericm.example.in"
+    },
+    {
+      "node_id": "deccan-hotel",
+      "role": "DF",
+      "fqdn": "nodes.deccan.example.in:443",
+      "status": "ACTIVE",
+      "transport_public_key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "gf5vFKExM7kTZicghQ16mvkNvK7dKOcFBiVfK6h4hIw",
+        "y": "ZYaPm9XSjCroLlCeUXQK1TkVTq2CeNyImZya4NhY94E"
+      },
+      "artefact_jwks": {
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "kid": "deccan-2026-11",
+            "alg": "EdDSA",
+            "use": "sig",
+            "x": "1hbBcMd1G9_8vfL8P6sd-M67Mc2HVCNaJlqBvHNkRx8"
+          }
+        ]
+      },
+      "profile_versions": [
+        "1"
+      ],
+      "intermediary_cm_id": "IN-DPB-CM-0029",
+      "declared_processors": [
+        "hotel-crm"
+      ]
+    },
+    {
+      "node_id": "hotel-crm",
+      "role": "DP",
+      "fqdn": "nodes.crm.deccan.example.in:443",
+      "status": "ACTIVE",
+      "transport_public_key": {
+        "kty": "EC",
+        "crv": "P-256",
+        "x": "Sei0-TavVuJ1M9IIRoMR5RsZ6xd3qdjrjJKdyBn6D18",
+        "y": "Uqz7yt5Sv-4mrcp4aY4h1eNZhHJD8RylmuG1lVEqpiw"
+      },
+      "artefact_jwks": {
+        "keys": [
+          {
+            "kty": "OKP",
+            "crv": "Ed25519",
+            "kid": "crm-2026-11",
+            "alg": "EdDSA",
+            "use": "sig",
+            "x": "oYhW2wu0OELaf0QuWamfOVFJON1Z1S0l61UwufbNnCE"
+          }
+        ]
+      },
+      "profile_versions": [
+        "1"
+      ],
+      "intermediary_cm_id": "IN-DPB-CM-0029"
+    }
+  ]
+}

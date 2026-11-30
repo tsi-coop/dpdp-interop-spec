@@ -16,7 +16,7 @@ Conforming implementations SHOULD use the following standard enumerations:
   * `IN_IT_ACT_1961_SEC_44AA` (Income tax books of account)
   * `IN_PMLA_2002_SEC_12` (Anti-money laundering / KYC retention)
   * `MIN_RETENTION_LOGS` (Mandatory minimum retention of personal data, traffic data and logs, Rules 6(1)(e) and 8(3); see RET-001)
-* **Standard Error Codes:** `ERR_CM_NOT_REGISTERED`, `ERR_INVALID_JWS_SIGNATURE`, `ERR_NOTICE_HASH_MISMATCH`, `ERR_ARTEFACT_EXPIRED`, `ERR_REPLAY_DETECTED`, `ERR_INVALID_HANDLE_FORMAT`, `ERR_EVENT_CHAIN_BROKEN`, `ERR_PROCESSOR_UNREACHABLE`, `ERR_PII_IN_PAYLOAD`, `ERR_BASIS_MISSING` (a data-leg message has no basis reference, or a purpose outside the receiver's data contract, DL-003), `ERR_EXTENSION_UNSUPPORTED` (a message names an extension pack the receiver does not support; HTTP 501, EXT-002), `ERR_INVALID_REQUEST` (any other malformed or schema-invalid request)
+* **Standard Error Codes:** `ERR_CM_NOT_REGISTERED`, `ERR_INVALID_JWS_SIGNATURE`, `ERR_NOTICE_HASH_MISMATCH`, `ERR_ARTEFACT_EXPIRED`, `ERR_REPLAY_DETECTED`, `ERR_INVALID_HANDLE_FORMAT`, `ERR_EVENT_CHAIN_BROKEN`, `ERR_PROCESSOR_UNREACHABLE`, `ERR_PII_IN_PAYLOAD`, `ERR_BASIS_MISSING` (a data-leg message has no basis reference, or a purpose outside the receiver's data contract, DL-003), `ERR_EXTENSION_UNSUPPORTED` (a message names an extension pack the receiver does not support; HTTP 501, EXT-002), `ERR_ROLE_NOT_PERMITTED` (the caller's role may not call that node; HTTP 403, ROL-011), `ERR_INVALID_REQUEST` (any other malformed or schema-invalid request)
 
 ---
 

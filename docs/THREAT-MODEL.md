@@ -1,6 +1,6 @@
 # Threat model (v0.1, Core)
 
-> **Status: engineering analysis, not externally reviewed.** It covers the Core defined in [`CORE-EXTENSION-SPLIT.md`](CORE-EXTENSION-SPLIT.md) and is the source of requirements SEC-004 to SEC-006, EVT-002 and RLY-005, which are in the specification (spec 7, 4 and 6.5), the conformance vectors and the demo. It is not a certification.
+> **Status: engineering analysis, not externally reviewed.** It covers the Core defined in [`advanced/CORE-EXTENSION-SPLIT.md`](advanced/CORE-EXTENSION-SPLIT.md) and is the source of requirements SEC-004 to SEC-006, EVT-002 and RLY-005, which are in the specification (spec 7, 4 and 6.5), the conformance vectors and the demo. It is not a certification.
 
 ## 1. Scope and method
 

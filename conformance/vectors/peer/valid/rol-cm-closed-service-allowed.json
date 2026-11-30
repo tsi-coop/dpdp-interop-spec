@@ -1,0 +1,16 @@
+{
+ "kind": "cm_contract",
+ "node_role": "CM",
+ "action": "host_service",
+ "service_schema": {
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+   "request_id": {
+    "type": "string"
+   }
+  }
+ },
+ "outcome": "ALLOWED",
+ "_description": "ROL-010: a CM may host a service whose schema is closed."
+}

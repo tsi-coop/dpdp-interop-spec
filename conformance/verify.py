@@ -19,7 +19,10 @@ transport (SEC-*), key rotation overlap (SIG-005). Fiduciary/processor keys must
 import argparse, base64, glob, hashlib, json, os, sys
 from datetime import datetime, timezone
 from urllib.parse import urlparse
-from jsonschema import Draft202012Validator, FormatChecker
+try:
+    from jsonschema import Draft202012Validator, FormatChecker
+except ImportError:
+    sys.exit("This needs jsonschema 4.0 or later (this machine has an older one). In a virtual environment: pip install jsonschema cryptography. See the Install it section of the main README.")
 try:   # jsonschema 4.18+: the `referencing` library resolves cross-file $refs; older versions use RefResolver
     from referencing import Registry, Resource
 except ImportError:

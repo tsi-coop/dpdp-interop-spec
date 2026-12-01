@@ -48,6 +48,15 @@ sudo usermod -aG docker $USER      # lets you run docker without sudo
 
 You need Python 3.9 or later (Ubuntu 24.04 has it). The libraries run the verifier and the Simulator. Docker runs the four nodes, and the JDK and Maven build the node image once. Docker is installed on its own line because installing Ubuntu's `docker.io` on top of Docker's own packages (`containerd.io`) fails with a conflict. Elsewhere: `pip install jsonschema cryptography` (version 4 or later of `jsonschema`), and see the official install pages for [Docker](https://docs.docker.com/engine/install/), JDK 17 and Maven.
 
+**On an older system (for example Ubuntu 22.04)** the packaged `jsonschema` is too old, and `python3 conformance/run.py` stops with `cannot import name 'Draft202012Validator'`. Use a virtual environment instead of the two `python3-` packages:
+
+```bash
+sudo apt install python3-venv python3-pip
+python3 -m venv ~/dpdp-interop-spec-eval/.venv
+source ~/dpdp-interop-spec-eval/.venv/bin/activate      # run this in every new terminal, before the commands below
+pip install jsonschema cryptography
+```
+
 **2. Download the demo pack.** Make one folder for your evaluation and clone both repositories into it. This is the only place you need `git clone`. Every block below begins with a `cd` that starts from `~/dpdp-interop-spec-eval` and ends back in it, so you can paste them in any order.
 
 ```bash
@@ -65,7 +74,7 @@ Check signed records offline, with no server.
 ```bash
 cd ~/dpdp-interop-spec-eval/dpdp-interop-spec
 python3 conformance/run.py                                 # all test vectors; ends with RESULT, by Core and by pack
-python3 conformance/verify.py <bundle.json>                # verify your own artefacts; exit code 0 only if all pass
+python3 conformance/verify.py conformance/vectors/valid/direct-consent-live.json     # verify one bundle; exit code 0 only if it passes. Use your own bundle the same way
 python3 tools/validate.py                                  # check examples against the schemas
 cd ~/dpdp-interop-spec-eval
 ```

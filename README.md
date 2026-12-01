@@ -2,31 +2,44 @@
 
 Repository: <https://github.com/tsi-coop/dpdp-interop-spec>
 
-> An open protocol and reference implementation for Consent Managers, Data Fiduciaries and Data Processors under India's DPDP Act and Rules. A draft, not yet legally reviewed.
+> An open protocol and reference implementation for how Consent Managers, Data Fiduciaries and Data Processors work together under India's DPDP Act and Rules. A draft, not yet legally reviewed.
 
 ---
 
 ## The problem
 
-The DPDP Rules require Consent Managers to interoperate. They leave the technical protocol open. There is no agreed standard for how two Consent Managers exchange consent. Also, there is none for how a withdrawal reaches every system that holds a person's data, with proof that it did. Left unsolved, every business must integrate with every Consent Manager, one by one. And there is no reliable way to prove deletion from end to end.
+DPDP Consent Managers register with the Data Protection Board. The DPDP Rules 2025 require their systems to talk to each other.
 
-See it drawn: [Visualising DPDP Consent Manager Interoperability](https://techadvisory.substack.com/p/visualizing-dpdp-consent-manager).
+There is currently no standard that defines how consent can be exchanged between two parties. Also, no standard exists for triggering erasure across systems that hold a person's data. With this unresolved, every organisation (data fiduciary) needs to integrate with every consent manager. And there is no easy way to prove end-to-end erasure.
+
+We drew the idea first: [Visualising DPDP Consent Manager Interoperability](https://techadvisory.substack.com/p/visualizing-dpdp-consent-manager). This repository moves from diagrams to working code.
 
 ## Our proposal
 
-A network where independent parties talk directly to each other, without a central hub in the middle.
+Build a federated network where consent managers, data fiduciaries and data processors communicate directly, without a central hub in the middle.
 
-* Each participant runs a **node** with one fixed role: Consent Manager, fiduciary or processor.
-* A signed **registry** says who is who, so a new participant needs one registration and no pairwise set-up.
+* Each participant runs a **node** with one fixed role: Consent Manager, Data Fiduciary or Data Processor. A node is software that sends, receives or forwards messages.
+* A signed **registry** identifies each participant, so a new participant needs one registration. No pairwise setup is needed between participants.
 * Consent Managers carry signed consent and evidence, **not personal data**.
 * Data moves only between a fiduciary and its processors, each message tied to the consent that allows it.
 * Every record is signed, and anyone can check it offline.
 
-The specification is a **Core** that every participant implements, plus five optional **extension packs**.
+The specification defines the network, and any party may build a node to it. It is a **Core** that every participant implements, plus five optional **extension packs**. A reference implementation, TSI DX Node, shows that the specification works. It also gives other builders something to test against.
+
+## How it works
+
+Rohan checks in at a hotel.
+
+1. **The desk asks for a consent handle along with the notice.** A consent handle is like an email address for his Consent Manager.
+2. **The hotel asks.** The request goes to its Consent Manager, which finds Rohan via the registry.
+3. **Rohan decides.** Yes to check-in verification and no to marketing.
+4. **His choice becomes a signed record**, like a stamped receipt. Each Consent Manager it passes through adds a signed note: "I passed this on." They carry paperwork and not the underlying data.
+5. **He withdraws.** The hotel stops, deletes, and tells its processors to do the same. Each signs "deleted". The hotel signs a receipt of what was erased and what the law makes it keep, and it goes back to Rohan's Consent Manager.
+
+The icing on the cake: anyone with the records and the public keys can check them offline.
 
 **Read:**
 
-* [Overview](docs/OVERVIEW.md): how it works, in plain words, with no technical background needed.
 * Whitepaper ([read](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.pdf)): the problem and the idea, for policy, legal and partner readers.
 * System design ([read](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.pdf)): how it works, for technical leads.
 * [Simulator & Verifier specification](docs/SIMULATOR-VERIFIER-SPEC.md): what the Simulator and the offline verifier do and do not cover.
@@ -90,7 +103,7 @@ Example signatures use a public demo key and are for testing only.
 
 ## Run it
 
-The demos run on localhost over plain HTTP, and no implementation is claimed to conform yet.
+The demos run on localhost over plain HTTP, and the reference node does not yet enforce mutual TLS. No implementation is claimed to conform yet.
 
 ### Simulator (Python only)
 
@@ -175,7 +188,7 @@ This project is fully open-source, under two licences split by what a file is fo
 
 ### Contributing Back to the Main Project
 
-If you have a correction, a schema or taxonomy change, a statutory citation from a qualified practitioner, or a new implementation you would like listed, we would love to review it. To keep the specification stable, direct commits to the `main` branch are restricted.
+This is a draft, and we want your help. If you have a technical correction, a schema refinement, a citation from a qualified practitioner, or a new implementation you would like listed, we will be happy to review it. To keep the specification stable, direct commits to the `main` branch are restricted.
 
 * **Email the repository owner:** send a brief summary of your change and a link to your branch to **admin@tsicoop.org**.
 

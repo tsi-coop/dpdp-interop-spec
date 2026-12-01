@@ -19,7 +19,11 @@ transport (SEC-*), key rotation overlap (SIG-005). Fiduciary/processor keys must
 import argparse, base64, glob, hashlib, json, os, sys
 from datetime import datetime, timezone
 from urllib.parse import urlparse
-from jsonschema import Draft202012Validator, FormatChecker, RefResolver
+from jsonschema import Draft202012Validator, FormatChecker
+try:   # jsonschema 4.18+: the `referencing` library resolves cross-file $refs; older versions use RefResolver
+    from referencing import Registry, Resource
+except ImportError:
+    from jsonschema import RefResolver; Registry = None
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import ec, ed25519
@@ -35,7 +39,11 @@ for _p in glob.glob(os.path.join(ROOT, "schemas", "*.schema.json")):
 
 def schema_errors(name, obj):
     s = _schemas[name]
-    v = Draft202012Validator(s, resolver=RefResolver(s["$id"], s, store=_store), format_checker=FormatChecker())
+    if Registry:
+        reg = Registry().with_resources((i, Resource.from_contents(d)) for i, d in _store.items())
+        v = Draft202012Validator(s, registry=reg, format_checker=FormatChecker())
+    else:
+        v = Draft202012Validator(s, resolver=RefResolver(s["$id"], s, store=_store), format_checker=FormatChecker())
     return [e.message for e in v.iter_errors(obj)]
 
 def b64d(s): return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))

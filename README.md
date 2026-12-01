@@ -33,13 +33,18 @@ The specification is a **Core** that every participant implements, plus five opt
 
 ## Verify it
 
-Check signed records offline, with no server:
+Check signed records offline, with no server. You need Python 3.9 or later and two libraries.
 
 ```bash
-python3 conformance/run.py                      # test vectors, reported by Core and by pack
-python3 conformance/verify.py <bundle.json>     # verify your own artefacts
-python3 tools/validate.py                       # check examples against the schemas (needs jsonschema, cryptography)
+sudo apt install python3-jsonschema python3-cryptography   # Debian or Ubuntu; elsewhere: pip install jsonschema cryptography
+python3 conformance/run.py                                 # all test vectors; ends with RESULT, by Core and by pack
+python3 conformance/verify.py <bundle.json>                # verify your own artefacts; exit code 0 only if all pass
+python3 tools/validate.py                                  # check examples against the schemas
 ```
+
+A passing run ends with `RESULT core: PASS (...)`. Any line starting `FAIL` names the requirement ID that broke.
+
+Pip refusing to install (`externally-managed-environment`), virtual environments, the bundle format, peer cases and adding vectors are covered in [`conformance/README.md`](conformance/README.md).
 
 Example signatures use a public demo key and are for testing only.
 

@@ -3,3 +3,4 @@ __pycache__/
 
 # internal working notes: delete before going live
 prep/
+.venv/

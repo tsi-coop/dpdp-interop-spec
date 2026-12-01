@@ -6,7 +6,11 @@ Valid examples:   examples/<schema>[__variant].json   must PASS.
 Invalid examples: examples/invalid/<schema>__<why>.json must FAIL.
 """
 import base64, glob, hashlib, json, os, sys
-from jsonschema import Draft202012Validator, FormatChecker, RefResolver
+from jsonschema import Draft202012Validator, FormatChecker
+try:   # jsonschema 4.18+: the `referencing` library resolves cross-file $refs; older versions use RefResolver
+    from referencing import Registry, Resource
+except ImportError:
+    from jsonschema import RefResolver; Registry = None
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from cryptography.exceptions import InvalidSignature
 
@@ -22,6 +26,9 @@ fmt = FormatChecker()
 
 def validator(name):
     s = schemas[name]
+    if Registry:
+        reg = Registry().with_resources((i, Resource.from_contents(d)) for i, d in store.items())
+        return Draft202012Validator(s, registry=reg, format_checker=fmt)
     return Draft202012Validator(s, resolver=RefResolver(s["$id"], s, store=store), format_checker=fmt)
 
 fails = 0

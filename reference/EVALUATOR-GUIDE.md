@@ -39,7 +39,7 @@ It does not show that data was physically erased, that any party met a legal dut
 |---|---|
 | Linux or macOS | Written and tested on Linux (Ubuntu 24.04). Other Linux distributions should work. macOS with Docker Desktop should work but has not been tested. If you try it on a Mac, please report what you find in an issue. |
 | Docker with Compose v2 | `docker compose version` must work, and your user must be able to run `docker`. |
-| Python 3.9 or newer | With `pip install cryptography jsonschema`. |
+| Python 3.9 or newer | With `jsonschema` and `cryptography`: `sudo apt install python3-jsonschema python3-cryptography`, or `pip install` them (on Debian or Ubuntu, in a virtual environment; see `../conformance/README.md`). |
 | About 1 GB of free memory | Measured: roughly 200 MB per node and 40 MB per database. |
 | Ports 8101 to 8104, 8201 to 8204 and 8301 to 8304 free | Consoles, application views, and each application's sync responder (on the host; the node containers reach it as `host.docker.internal`). The preflight checks them. |
 | The `dpdp-interop-spec` repository | The demo uses its `conformance/verify.py` and JSON Schemas. |
@@ -55,6 +55,7 @@ The demo uses white-label console names (Nidhi Node and so on) and runs the cons
 ```bash
 cd /path/to/tsi-dx-node
 grep -c set_profile_responder src/org/tsicoop/dxnode/api/admin/DataContract.java     # must print 1 or more
+echo "Building, please wait (about 30 seconds)..."
 mvn -q clean package -DskipTests
 docker build -t tsi-dx-node:v0.4-sync .
 ```
@@ -201,7 +202,7 @@ Check for yourself that the consent record has Rohan's opaque token and the hote
 
 | Symptom | Likely cause and fix |
 |---|---|
-| Preflight: `port 81xx is free` fails | Another process, or an earlier run. `./run-demo.sh clean`, or stop the other process. |
+| Preflight: `port 81xx is free` fails | Usually an earlier run of this demo is still up (`docker ps` shows `dpdp-demo-*`). Run `./run-demo.sh clean`, then the preflight again. If it still fails, another process holds the port: `ss -ltnp \| grep :8101`. |
 | Preflight: image not found | Build it (section 3), or set `DX_IMAGE` to an image you have. |
 | `Cannot find: DPDP_SPEC_REPO` or `DX_NODE_REPO` | Set them in `demo.env` or the environment. |
 | Console still says "TSI DX Node", or provisioning stops at `set_profile_responder` | The image is older than the build this demo needs. Rebuild from a newer commit. |

@@ -31,15 +31,36 @@ The specification is a **Core** that every participant implements, plus five opt
 * [Specification](spec/00-front.md): the rules. Every MUST has a permanent ID, such as `SIG-003`, mapped to schemas and tests in [`TRACEABILITY.md`](spec/TRACEABILITY.md).
 * [FAQ](docs/advanced/faq.md): short answers, including the edge cases, for policy, engineering, implementation and DPO teams.
 
-## Verify it
+## Install it
 
-Check signed records offline, with no server. You need Python 3.9 or later and two libraries.
+Two steps: install the Python libraries, then download the demo pack. You need Python 3.9 or later. The four-node demo also needs Docker with Compose v2, JDK 17 and Maven.
+
+**1. Install the libraries.**
 
 ```bash
-sudo apt install python3-jsonschema python3-cryptography   # Debian or Ubuntu; elsewhere: pip install jsonschema cryptography
+sudo apt install python3-jsonschema python3-cryptography            # Debian or Ubuntu; elsewhere: pip install jsonschema cryptography
+```
+
+**2. Download the demo pack.** Make one folder for your evaluation and clone both repositories into it. This is the only place you need `git clone`. Every block below begins with a `cd` that starts from `~/dpdp-interop-spec-eval` and ends back in it, so you can paste them in any order.
+
+```bash
+mkdir -p ~/dpdp-interop-spec-eval && cd ~/dpdp-interop-spec-eval     # any folder name works; the blocks below assume this one
+git clone https://github.com/tsi-coop/dpdp-interop-spec.git
+git clone https://github.com/tsi-coop/tsi-dx-node.git               # only needed for the four-node demo
+```
+
+To update later, run `git pull` in each repository.
+
+## Verify it
+
+Check signed records offline, with no server.
+
+```bash
+cd ~/dpdp-interop-spec-eval/dpdp-interop-spec
 python3 conformance/run.py                                 # all test vectors; ends with RESULT, by Core and by pack
 python3 conformance/verify.py <bundle.json>                # verify your own artefacts; exit code 0 only if all pass
 python3 tools/validate.py                                  # check examples against the schemas
+cd ~/dpdp-interop-spec-eval
 ```
 
 A passing run ends with `RESULT core: PASS (...)`. Any line starting `FAIL` names the requirement ID that broke.
@@ -52,18 +73,58 @@ Example signatures use a public demo key and are for testing only.
 
 The demos run on localhost over plain HTTP, and no implementation is claimed to conform yet.
 
-**Simulator** (Python only). It plays every party and draws each message. Start with scenario S01, standard consent and withdrawal.
+### Simulator (Python only)
+
+It plays every party and draws each message. Start with scenario S01, standard consent and withdrawal.
 
 ```bash
-python3 simulator/serve.py        # then open http://127.0.0.1:8700
-python3 simulator/run.py --all    # headless, all 44 scenarios (about 2.5 minutes)
+cd ~/dpdp-interop-spec-eval/dpdp-interop-spec
+python3 simulator/serve.py        # starts the Simulator; leave it running
 ```
 
-**Four real nodes** (needs the DX Node image). It provisions two Consent Managers, a fiduciary and a processor, runs one principal's consent and withdrawal, and ends with the offline verifier and a tamper test. Start with [`reference/EVALUATOR-GUIDE.md`](reference/EVALUATOR-GUIDE.md).
+Open **http://127.0.0.1:8700** in a browser. Press Ctrl-C in the terminal to stop it, then go back:
 
 ```bash
-cd reference && python3 preflight.py && ./run-demo.sh      # about 2 minutes
+cd ~/dpdp-interop-spec-eval
 ```
+
+To run all 44 scenarios headless instead (about 2.5 minutes):
+
+```bash
+cd ~/dpdp-interop-spec-eval/dpdp-interop-spec && python3 simulator/run.py --all; cd ~/dpdp-interop-spec-eval
+```
+
+### Four real nodes (needs Docker)
+
+It provisions two Consent Managers, a fiduciary and a processor, runs one principal's consent and withdrawal, and ends with the offline verifier and a tamper test.
+
+```bash
+cd ~/dpdp-interop-spec-eval
+(cd tsi-dx-node && echo "Building, please wait..." && mvn -q clean package -DskipTests && docker build -t tsi-dx-node:v0.4-sync .)   # once: build the node image
+cd dpdp-interop-spec/reference
+python3 preflight.py && ./run-demo.sh                       # about 2 minutes; clears any earlier run first
+cd ~/dpdp-interop-spec-eval
+```
+
+It ends with `RESULT: PASS` for the real records and `RESULT: FAIL RLY-002,SIG-002` for an edited copy. Both are expected. The nodes keep running so you can look around:
+
+| What | URL | Sign in |
+|---|---|---|
+| Nidhi Node (Rohan's Consent Manager) | http://localhost:8101 | `admin@nidhicm.example.in` |
+| Kaveri Node (the hotel's Consent Manager) | http://localhost:8102 | `admin@kavericm.example.in` |
+| Deccan Node (the fiduciary) | http://localhost:8103 | `admin@deccan.example.in` |
+| CRM Node (the processor) | http://localhost:8104 | `admin@crm.deccan.example.in` |
+| Party views: what each application holds | http://localhost:8201/state to http://localhost:8204/state | none |
+
+The password for all four consoles is `Passw0rd!x`. These are test credentials for the local demo.
+
+When you are done, remove everything:
+
+```bash
+cd ~/dpdp-interop-spec-eval/dpdp-interop-spec/reference && ./run-demo.sh clean; cd ~/dpdp-interop-spec-eval
+```
+
+If the preflight reports a port in use, an earlier run is still up: run the clean command above and try again. The steps, settings and troubleshooting are in [`reference/README.md`](reference/README.md), and the full walk-through is [`reference/EVALUATOR-GUIDE.md`](reference/EVALUATOR-GUIDE.md).
 
 ## What is here
 

@@ -21,14 +21,65 @@ Console password for all four: `Passw0rd!x`. Each console shows its own name thr
 
 ## Run it
 
-**Evaluators: start with [EVALUATOR-GUIDE.md](EVALUATOR-GUIDE.md).** It covers requirements, building the node image, setting the paths, a one-command run, how to look around, and how to verify the evidence yourself.
+**Evaluators: the full walk-through is [EVALUATOR-GUIDE.md](EVALUATOR-GUIDE.md).** This is the short version.
+
+**You need:** Linux (tested on Ubuntu 24.04), Docker with Compose v2 (your user must be able to run `docker`), Python 3.9 or later with `jsonschema` and `cryptography`, about 1 GB of free memory, and ports 8101 to 8104, 8201 to 8204 and 8301 to 8304 free. To build the node image you also need JDK 17 and Maven.
+
+### 1. Get the two repositories
+
+Put them side by side, so the demo finds them without any settings. Each line fetches a repository if it is not there and updates it if it is. Run these from the folder that holds, or will hold, both (if you are inside this repository, `cd ..` first).
 
 ```bash
-cp demo.env.example demo.env    # set DPDP_SPEC_REPO, DX_NODE_REPO and DX_IMAGE if they are not found automatically
-python3 preflight.py            # checks the machine and prints the settings in use
-./run-demo.sh                   # four nodes, Rohan's journey, duplicate-delivery check, offline verification, tamper test (about 2 minutes)
-./run-demo.sh clean             # remove everything
+if [ -d tsi-dx-node ]; then git -C tsi-dx-node pull; else git clone https://github.com/tsi-coop/tsi-dx-node.git; fi
+if [ -d dpdp-interop-spec ]; then git -C dpdp-interop-spec pull; else git clone https://github.com/tsi-coop/dpdp-interop-spec.git; fi
 ```
+
+### 2. Build the DX Node image
+
+The demo needs a DX Node build with `set_profile_responder` (0.4 branch, 30 Nov 2026 or later). Build it once; it is reused on every run.
+
+```bash
+cd tsi-dx-node
+grep -c set_profile_responder src/org/tsicoop/dxnode/api/admin/DataContract.java     # must print 1 or more
+echo "Building, please wait (about 30 seconds)..."
+mvn -q clean package -DskipTests
+docker build -t tsi-dx-node:v0.4-sync .
+cd ..
+```
+
+The first build downloads Maven dependencies and the Jetty and Postgres images, so it needs internet access.
+
+### 3. Install the Python libraries
+
+```bash
+sudo apt install python3-jsonschema python3-cryptography      # Debian or Ubuntu
+```
+
+Elsewhere, `pip install jsonschema cryptography`. If pip says `externally-managed-environment`, see [`../conformance/README.md`](../conformance/README.md) for the virtual-environment steps.
+
+### 4. Run
+
+```bash
+cd dpdp-interop-spec/reference
+python3 preflight.py        # checks the machine and prints the settings in use; every line should say "ok"
+./run-demo.sh               # four nodes, Rohan's journey, duplicate-delivery check, offline verification, tamper test (about 2 minutes)
+```
+
+If the repositories are not side by side, or you built the image under another tag, set the paths first:
+
+```bash
+cp demo.env.example demo.env    # then set DPDP_SPEC_REPO, DX_NODE_REPO and DX_IMAGE
+```
+
+A good run ends with `RESULT: PASS` for the real records and `RESULT: FAIL RLY-002,SIG-002` for the edited copy. Both are expected. The nodes keep running so you can open the consoles (below).
+
+### 5. Clean up
+
+```bash
+./run-demo.sh clean             # stops the applications and nodes, deletes their volumes and state/
+```
+
+**If the preflight says a port is in use** (`port 8101 is free ... FAIL`), an earlier run is still up. Run `./run-demo.sh clean` and then the preflight again. If it still fails, something else is using the port; find it with `ss -ltnp | grep :8101`.
 
 Each stage also runs alone (`python3 provision.py registry`, `python3 flow.py withdraw`, and so on). The four applications' party views are at http://localhost:8201 to 8204 `/state`.
 

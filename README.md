@@ -33,20 +33,27 @@ The specification is a **Core** that every participant implements, plus five opt
 
 ## Install it
 
-Two steps: install the Python libraries, then download the demo pack. You need Python 3.9 or later. The four-node demo also needs Docker with Compose v2, JDK 17 and Maven.
+To try everything (the offline verifier, the Simulator and the four real nodes), do two things: install the requirements, then download the demo pack. The commands are for Ubuntu 24.04. Other systems need the same tools from their own installers.
 
-**1. Install the libraries.**
+**1. Install the requirements.**
 
 ```bash
-sudo apt install python3-jsonschema python3-cryptography            # Debian or Ubuntu; elsewhere: pip install jsonschema cryptography
+sudo apt update
+sudo apt install python3-jsonschema python3-cryptography openjdk-17-jdk maven
+docker compose version >/dev/null 2>&1 || sudo apt install docker.io docker-compose-v2     # installs Docker only if you do not have it already
+sudo usermod -aG docker $USER      # lets you run docker without sudo
 ```
+
+**Then log out and log back in** (or run `newgrp docker` in the terminal you will use). Until you do, the demo fails with "permission denied" on docker.
+
+You need Python 3.9 or later (Ubuntu 24.04 has it). The libraries run the verifier and the Simulator. Docker runs the four nodes, and the JDK and Maven build the node image once. Docker is installed on its own line because installing Ubuntu's `docker.io` on top of Docker's own packages (`containerd.io`) fails with a conflict. Elsewhere: `pip install jsonschema cryptography` (version 4 or later of `jsonschema`), and see the official install pages for [Docker](https://docs.docker.com/engine/install/), JDK 17 and Maven.
 
 **2. Download the demo pack.** Make one folder for your evaluation and clone both repositories into it. This is the only place you need `git clone`. Every block below begins with a `cd` that starts from `~/dpdp-interop-spec-eval` and ends back in it, so you can paste them in any order.
 
 ```bash
 mkdir -p ~/dpdp-interop-spec-eval && cd ~/dpdp-interop-spec-eval     # any folder name works; the blocks below assume this one
 git clone https://github.com/tsi-coop/dpdp-interop-spec.git
-git clone https://github.com/tsi-coop/tsi-dx-node.git               # only needed for the four-node demo
+git clone https://github.com/tsi-coop/tsi-dx-node.git
 ```
 
 To update later, run `git pull` in each repository.

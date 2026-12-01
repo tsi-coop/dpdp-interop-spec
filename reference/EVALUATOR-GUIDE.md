@@ -35,44 +35,74 @@ It does not show that data was physically erased, that any party met a legal dut
 
 ## 3. What you need
 
+This matches the Install it section of the [main README](../README.md). The commands are for Ubuntu 24.04. Every block begins with a `cd` that starts from `~/dpdp-interop-spec-eval` and ends back in it, so you can paste them in any order. Any folder name works if you adjust the blocks.
+
 | Need | Notes |
 |---|---|
-| Linux or macOS | Written and tested on Linux (Ubuntu 24.04). Other Linux distributions should work. macOS with Docker Desktop should work but has not been tested. If you try it on a Mac, please report what you find in an issue. |
+| Linux or macOS | Written and tested on Linux (Ubuntu 24.04). Other Linux distributions should work with their own installers. macOS with Docker Desktop should work but has not been tested. If you try it on a Mac, please report what you find in an issue. |
 | Docker with Compose v2 | `docker compose version` must work, and your user must be able to run `docker`. |
-| Python 3.9 or newer | With `jsonschema` and `cryptography`: `sudo apt install python3-jsonschema python3-cryptography`, or `pip install` them (on Debian or Ubuntu, in a virtual environment; see `../conformance/README.md`). |
+| Python 3.9 or newer | With `jsonschema` (version 4 or later) and `cryptography`. |
+| JDK 17 and Maven | Used once, to build the node image. |
 | About 1 GB of free memory | Measured: roughly 200 MB per node and 40 MB per database. |
-| Ports 8101 to 8104, 8201 to 8204 and 8301 to 8304 free | Consoles, application views, and each application's sync responder (on the host; the node containers reach it as `host.docker.internal`). The preflight checks them. |
+| Ports 8101 to 8104, 8201 to 8204 and 8301 to 8304 free | Consoles, application views, and each application's sync responder (on the host; the node containers reach it as `host.docker.internal`). An earlier run of this demo is cleared for you; the preflight only fails if another program holds a port. |
 | The `dpdp-interop-spec` repository | The demo uses its `conformance/verify.py` and JSON Schemas. |
 | The `tsi-dx-node` repository, a build with `set_profile_responder` (0.4 branch, 30 Nov 2026 or later) | Its `db/` folder creates each node's database, and you build the node image from it. |
-| JDK 17 and Maven | Only to build the node image (step below). |
 
 Internet access is needed the first time, to pull `postgres:15-alpine` and any Maven dependencies.
 
-### Build the DX Node image
-
-The demo uses white-label console names (Nidhi Node and so on) and runs the consent request and erasure directive on the sync lane. That needs a build with `set_profile_responder` (30 Nov 2026 or later).
+### Install the requirements
 
 ```bash
-cd /path/to/tsi-dx-node
+sudo apt update
+sudo apt install python3-jsonschema python3-cryptography openjdk-17-jdk maven
+docker compose version >/dev/null 2>&1 || sudo apt install docker.io docker-compose-v2     # installs Docker only if you do not have it already
+sudo usermod -aG docker $USER      # lets you run docker without sudo
+```
+
+**Then log out and log back in** (or run `newgrp docker` in the terminal you will use). Until you do, the demo fails with "permission denied" on docker.
+
+Docker is on its own line because installing Ubuntu's `docker.io` on top of Docker's own packages (`containerd.io`) fails with a conflict. Elsewhere: `pip install jsonschema cryptography`, and see the official install pages for [Docker](https://docs.docker.com/engine/install/), JDK 17 and Maven. If pip says `externally-managed-environment`, see [`../conformance/README.md`](../conformance/README.md) for the virtual-environment steps.
+
+### Download the demo pack
+
+Put both repositories side by side, so the demo finds them without any settings.
+
+```bash
+mkdir -p ~/dpdp-interop-spec-eval && cd ~/dpdp-interop-spec-eval
+git clone https://github.com/tsi-coop/dpdp-interop-spec.git
+git clone https://github.com/tsi-coop/tsi-dx-node.git
+```
+
+To update later, run `git pull` in each repository.
+
+### Build the DX Node image
+
+The demo uses white-label console names (Nidhi Node and so on) and runs the consent request and erasure directive on the sync lane. That needs a build with `set_profile_responder` (30 Nov 2026 or later). Build it once; it is reused on every run.
+
+```bash
+cd ~/dpdp-interop-spec-eval/tsi-dx-node
 grep -c set_profile_responder src/org/tsicoop/dxnode/api/admin/DataContract.java     # must print 1 or more
 echo "Building, please wait (about 30 seconds)..."
 mvn -q clean package -DskipTests
 docker build -t tsi-dx-node:v0.4-sync .
+cd ~/dpdp-interop-spec-eval
 ```
 
 If you build under another tag, set `DX_IMAGE` (next section).
 
 ### Tell the demo where things are
 
-The demo finds the spec checkout automatically (this folder sits inside it). It finds the `tsi-dx-node` repository if it sits next to the spec checkout, in `~/opensource` or in `~`. Otherwise set the paths in a settings file:
+With the two repositories side by side, as above, the demo finds both automatically. It also looks in `~/opensource` and in `~`. If yours are elsewhere, set the paths in a settings file:
 
 ```bash
+cd ~/dpdp-interop-spec-eval/dpdp-interop-spec/reference
 cp demo.env.example demo.env
 # edit demo.env
+cd ~/dpdp-interop-spec-eval
 ```
 
 ```
-DPDP_SPEC_REPO=~/src/dpdp-interop-spec
+DPDP_SPEC_REPO=~/src/dpdp-interop-spec     # example paths; use your own
 DX_NODE_REPO=~/src/tsi-dx-node
 DX_IMAGE=tsi-dx-node:v0.4-sync
 ```
@@ -82,11 +112,12 @@ Environment variables of the same names override the file. `python3 preflight.py
 ## 4. Quick start
 
 ```bash
-python3 preflight.py        # optional: checks the machine and prints the settings in use
-./run-demo.sh               # provisions four nodes, runs the journey, checks duplicates are ignored, verifies, runs the tamper test and the node checks
+cd ~/dpdp-interop-spec-eval/dpdp-interop-spec/reference
+./run-demo.sh               # clears any earlier run, checks the machine, provisions four nodes, runs the journey, checks duplicates are ignored, verifies, runs the tamper test and the node checks
+cd ~/dpdp-interop-spec-eval
 ```
 
-`./run-demo.sh` runs the preflight itself and stops if something is missing. It takes about 2 minutes. It ends with:
+`./run-demo.sh` clears any earlier run of this demo, then runs the preflight itself and stops if something is missing. You can run `python3 preflight.py` alone first to check the machine and see the settings. It takes about 2 minutes. It ends with:
 
 ```
 RESULT: PASS                         <- the real records verify
@@ -98,11 +129,13 @@ RESULT: FAIL RLY-002,SIG-002         <- the edited copy is rejected, as it shoul
 
 The first `RESULT: PASS` shows 59 passing checks in our run. Both results are expected. A pass on the real records and a fail on the edited copy together are the point.
 
-To remove everything afterwards: `./run-demo.sh clean`.
+To remove everything afterwards: `cd ~/dpdp-interop-spec-eval/dpdp-interop-spec/reference && ./run-demo.sh clean; cd ~/dpdp-interop-spec-eval`.
 
 ## 5. Run it stage by stage
 
 If you would rather watch each step, run the stages yourself. Each can run alone and prints what it did.
+
+Run them from `~/dpdp-interop-spec-eval/dpdp-interop-spec/reference`, and `cd ~/dpdp-interop-spec-eval` when you are done.
 
 ```bash
 python3 provision.py up         # four nodes, each with its own database
@@ -154,12 +187,16 @@ curl -s localhost:8204/state | python3 -m json.tool   # CRM: hashed email, maske
 
 ## 7. Verify it yourself
 
+Paths such as `state/` and `apps/` in this section and the next are relative to `~/dpdp-interop-spec-eval/dpdp-interop-spec/reference`.
+
 ### 7.1 Run the verifier on the evidence
 
 `flow.py verify` writes the evidence to `state/bundle.json`. You can run the specification's verifier on it directly:
 
 ```bash
-python3 /path/to/dpdp-interop-spec/conformance/verify.py state/bundle.json
+cd ~/dpdp-interop-spec-eval/dpdp-interop-spec/reference
+python3 ../conformance/verify.py state/bundle.json
+cd ~/dpdp-interop-spec-eval
 ```
 
 It prints one line per check (signature, canonical form, event chain, relay statements, receipt, processor acknowledgement) and ends with `RESULT: PASS`. It uses the keys bundled in the file. No node is contacted. You can switch the demo off first and it still passes.
@@ -203,6 +240,7 @@ Check for yourself that the consent record has Rohan's opaque token and the hote
 | Symptom | Likely cause and fix |
 |---|---|
 | Preflight: `port 81xx is free` fails | Another program (not this demo) is using the port. `./run-demo.sh` clears an earlier run of this demo by itself, so a failure here means something else holds it: `ss -ltnp \| grep :8101`. Stop that program and run again. |
+| `permission denied` on docker, or preflight: docker daemon not reachable | Your user is not in the `docker` group yet, or you have not logged out and back in since adding it. Log out and in, or run `newgrp docker`. |
 | Preflight: image not found | Build it (section 3), or set `DX_IMAGE` to an image you have. |
 | `Cannot find: DPDP_SPEC_REPO` or `DX_NODE_REPO` | Set them in `demo.env` or the environment. |
 | Console still says "TSI DX Node", or provisioning stops at `set_profile_responder` | The image is older than the build this demo needs. Rebuild from a newer commit. |
@@ -211,7 +249,7 @@ Check for yourself that the consent record has Rohan's opaque token and the hote
 | A `flow.py` step fails or times out after you skipped one | The steps depend on each other. Run them in the order in section 5. |
 | Everything is stuck after an interrupted run | `./run-demo.sh clean` removes the containers, volumes and `state/`. |
 
-Application logs are in `state/logs/`. Each line shows which party did what, so you can follow one message across the four.
+Paths in the table are relative to `~/dpdp-interop-spec-eval/dpdp-interop-spec/reference`. Application logs are in `state/logs/`. Each line shows which party did what, so you can follow one message across the four.
 
 ## 10. What is simplified or open
 

@@ -61,8 +61,7 @@ Elsewhere, `pip install jsonschema cryptography`. If pip says `externally-manage
 
 ```bash
 cd dpdp-interop-spec/reference
-python3 preflight.py        # checks the machine and prints the settings in use; every line should say "ok"
-./run-demo.sh               # four nodes, Rohan's journey, duplicate-delivery check, offline verification, tamper test (about 2 minutes)
+./run-demo.sh               # clears any earlier run, checks the machine (the same checks as preflight.py), then runs the demo: four nodes, Rohan's journey, duplicate-delivery check, offline verification, tamper test (about 2 minutes)
 ```
 
 If the repositories are not side by side, or you built the image under another tag, set the paths first:

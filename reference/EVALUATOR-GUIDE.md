@@ -82,7 +82,7 @@ Environment variables of the same names override the file. `python3 preflight.py
 ## 4. Quick start
 
 ```bash
-python3 preflight.py        # checks the machine and prints the settings in use
+python3 preflight.py        # optional: checks the machine and prints the settings in use
 ./run-demo.sh               # provisions four nodes, runs the journey, checks duplicates are ignored, verifies, runs the tamper test and the node checks
 ```
 
@@ -202,7 +202,7 @@ Check for yourself that the consent record has Rohan's opaque token and the hote
 
 | Symptom | Likely cause and fix |
 |---|---|
-| Preflight: `port 81xx is free` fails | Usually an earlier run of this demo is still up (`docker ps` shows `dpdp-demo-*`). Run `./run-demo.sh clean`, then the preflight again. If it still fails, another process holds the port: `ss -ltnp \| grep :8101`. |
+| Preflight: `port 81xx is free` fails | Another program (not this demo) is using the port. `./run-demo.sh` clears an earlier run of this demo by itself, so a failure here means something else holds it: `ss -ltnp \| grep :8101`. Stop that program and run again. |
 | Preflight: image not found | Build it (section 3), or set `DX_IMAGE` to an image you have. |
 | `Cannot find: DPDP_SPEC_REPO` or `DX_NODE_REPO` | Set them in `demo.env` or the environment. |
 | Console still says "TSI DX Node", or provisioning stops at `set_profile_responder` | The image is older than the build this demo needs. Rebuild from a newer commit. |

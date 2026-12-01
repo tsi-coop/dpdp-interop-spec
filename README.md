@@ -102,7 +102,7 @@ It provisions two Consent Managers, a fiduciary and a processor, runs one princi
 cd ~/dpdp-interop-spec-eval
 (cd tsi-dx-node && echo "Building, please wait..." && mvn -q clean package -DskipTests && docker build -t tsi-dx-node:v0.4-sync .)   # once: build the node image
 cd dpdp-interop-spec/reference
-python3 preflight.py && ./run-demo.sh                       # about 2 minutes; clears any earlier run first
+./run-demo.sh                                               # clears any earlier run, checks your machine, then runs the demo (about 2 minutes)
 cd ~/dpdp-interop-spec-eval
 ```
 

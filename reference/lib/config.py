@@ -23,13 +23,15 @@ _load_env_file()
 
 def _find(env, names, marker):
     v = os.environ.get(env)
-    cands = [pathlib.Path(v).expanduser()] if v else [p / n for p in (HERE.parent, HERE.parent / "opensource", pathlib.Path.home() / "opensource", pathlib.Path.home()) for n in names]
+    # search: next to the spec checkout this folder lives in (the evaluator's own folder), then ~/opensource, then ~
+    cands = [pathlib.Path(v).expanduser()] if v else [p / n for p in (HERE.parent, HERE.parent.parent, pathlib.Path.home() / "opensource", pathlib.Path.home()) for n in names]
     for c in cands:
         if (c / marker).exists(): return c.resolve()
     return None
 
-SPEC_REPO = _find("DPDP_SPEC_REPO", ["dpdp-interop-spec"], "conformance/verify.py")
-if not SPEC_REPO and (HERE.parent.parent / "conformance" / "verify.py").exists(): SPEC_REPO = HERE.parent.parent   # this folder lives inside the spec repo
+SPEC_REPO = pathlib.Path(os.environ["DPDP_SPEC_REPO"]).expanduser().resolve() if os.environ.get("DPDP_SPEC_REPO") else None
+if not SPEC_REPO and (HERE / "conformance" / "verify.py").exists(): SPEC_REPO = HERE   # this folder lives inside the spec repo: use that checkout
+if not SPEC_REPO: SPEC_REPO = _find("DPDP_SPEC_REPO", ["dpdp-interop-spec"], "conformance/verify.py")
 DX_NODE_REPO = _find("DX_NODE_REPO", ["tsi-dx-node"], "db/01_init.sql")
 DX_IMAGE = os.environ.get("DX_IMAGE", "tsi-dx-node:v0.4-sync")
 CONFORMANCE = (SPEC_REPO / "conformance") if SPEC_REPO else None

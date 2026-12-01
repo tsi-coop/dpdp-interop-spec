@@ -28,7 +28,8 @@ row(bool(config.SPEC_REPO), f"specification repo with conformance/verify.py ({co
 row(bool(config.DX_NODE_REPO), f"DX Node repo with db/01_init.sql ({config.DX_NODE_REPO or 'not found'})", "set DX_NODE_REPO=/path/to/tsi-dx-node")
 # An earlier run of this demo holds these ports. That is not a problem: ./run-demo.sh clears it before it starts.
 r = run("docker", "ps", "-aq", "--filter", "name=dpdp-demo-")
-earlier = bool(r and r.stdout.strip()) or bool(list((pathlib.Path(__file__).resolve().parent / "state" / "logs").glob("*.pid")))
+pg = run("pgrep", "-f", "dpdp_app.py --role")
+earlier = bool(r and r.stdout.strip()) or bool(list((pathlib.Path(__file__).resolve().parent / "state" / "logs").glob("*.pid"))) or bool(pg and pg.stdout.strip())
 for port in (8101, 8102, 8103, 8104, 8201, 8202, 8203, 8204, 8301, 8302, 8303, 8304):
     s = socket.socket(); s.settimeout(0.5); busy = s.connect_ex(("127.0.0.1", port)) == 0; s.close()
     if busy and earlier: print(f"  ok   port {port} is held by an earlier run of this demo (./run-demo.sh clears it)")

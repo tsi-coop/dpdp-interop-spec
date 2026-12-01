@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 [ -f demo.env ] || echo "(no demo.env: using environment variables or automatic search; copy demo.env.example to set the DX Node and spec paths)"
 if [ "${1:-}" = "clean" ]; then apps/stop.sh || true; python3 provision.py reset; exit 0; fi
 # An earlier run of this demo leaves its containers (dpdp-demo-*) holding ports 8101 to 8104. Remove them first. Only this demo's own resources are touched.
-if [ -n "$(docker ps -aq --filter name=dpdp-demo- 2>/dev/null)" ] || ls state/logs/*.pid >/dev/null 2>&1; then
+if [ -n "$(docker ps -aq --filter name=dpdp-demo- 2>/dev/null)" ] || ls state/logs/*.pid >/dev/null 2>&1 || pgrep -f "dpdp_app.py --role" >/dev/null; then
   echo "An earlier run of this demo is still up. Cleaning it up first, please wait..."
   apps/stop.sh || true; python3 provision.py reset
 fi

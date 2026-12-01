@@ -38,7 +38,7 @@ Rohan checks in at a hotel.
 
 The icing on the cake: anyone with the records and the public keys can check them offline.
 
-**Read:**
+## Read more
 
 * Whitepaper ([read](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.pdf)): the problem and the idea, for policy, legal and partner readers.
 * System design ([read](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.pdf)): how it works, for technical leads.

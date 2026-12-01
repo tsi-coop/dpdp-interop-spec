@@ -260,7 +260,7 @@ These do not change the result above, but you should know them.
 - **A draft profile.** `lib/dpdp_profile.py` is a first, unpublished profile written for this demo.
 - **Test setup.** Test mode, plain HTTP between nodes, a test registry signer, throwaway keys, synthetic data.
 - **One happy path.** The demo runs one consent, one withdrawal and one receipt. It does not exercise failures, extension packs or a second Consent Manager per principal. The specification's simulator and conformance vectors cover those.
-- **Known gaps** in the node are listed in the README (F3, F5, F6, F7 and F8).
+- **Known gaps** in the node are listed in the README (F3 and F5 to F11, including that mutual TLS is not enforced yet).
 
 ## 11. Files
 

@@ -99,4 +99,8 @@ Each stage also runs alone (`python3 provision.py registry`, `python3 flow.py wi
 - **F8. A changed registry file is not reloaded by the poll.** With `TSI_DX_NODE_REGISTRY_POLL_SECONDS=5` a new `registry.jws` was not picked up within 20 seconds. Calling `refresh_registry` on each node does it, and a suspended Consent Manager then fails with `ERR_CM_SUSPENDED` as DIR-005 requires. `node_checks.py` calls it.
 - **F6. Nodes do not sign artefacts.** As the architecture notes say, the node has no signing API; the application holds the key that the registry lists. That is how this demo works, and it means the application key and the node's registry entry must be kept in step.
 
-None of these blocks the demo. Each is a node enhancement that the demo works around.
+- **F9. Mutual TLS is not enforced.** SEC-001 requires it. The node's HTTPS connector does not require client certificates in this release (planned, C13), and this demo runs over plain HTTP. Peers are authenticated by the per-message signature and the registry key, so the demo shows signed behaviour and not transport security. Until C13, put a node behind a TLS terminator and restrict its peer port to partners.
+- **F10. The outbound TLS client fails open.** If its TLS setup fails, the node's client trusts any certificate. Pinning to the registry's certificates is planned (C13).
+- **F11. Keys are not encrypted at rest.** The node's identity keys and the demo applications' artefact keys are stored as plain PEM. Encryption at rest is planned (C13). The demo uses throwaway test keys.
+
+None of these blocks the demo. F3 to F8 are node enhancements that the demo works around. F9 to F11 are security items planned for the node, which is why the demo is test mode only and not for real data.

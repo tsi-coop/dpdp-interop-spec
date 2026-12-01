@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 try:
     from jsonschema import Draft202012Validator, FormatChecker
 except ImportError:
-    sys.exit("This needs jsonschema 4.0 or later (this machine has an older one). In a virtual environment: pip install jsonschema cryptography. See the Install it section of the main README.")
+    sys.exit("This needs jsonschema 4.0 or later, and this machine has an older one. Fix (once): sudo apt install python3-venv python3-pip && python3 -m venv ~/dpdp-interop-spec-eval/.venv && source ~/dpdp-interop-spec-eval/.venv/bin/activate && pip install jsonschema cryptography. In a new terminal, run only the source line first. See Install it in the main README.")
 try:   # jsonschema 4.18+: the `referencing` library resolves cross-file $refs; older versions use RefResolver
     from referencing import Registry, Resource
 except ImportError:

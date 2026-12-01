@@ -1,6 +1,6 @@
 # Core and extension packs (v0.1)
 
-> **Status: decision record. The split is implemented:** the Core is spec 3 to 8, the five packs are spec 10 to 14, each requirement carries its tier in `spec/requirements.json`, and the Simulator and Verifier report results by tier. Companion: [`THREAT-MODEL.md`](THREAT-MODEL.md).
+> **Status: decision record. The split is implemented:** the Core is spec 3 to 8, the five packs are spec 10 to 14, each requirement carries its tier in `spec/requirements.json`, and the Simulator and Verifier report results by tier. Companion: [`THREAT-MODEL.md`](../THREAT-MODEL.md).
 
 ## Principle
 

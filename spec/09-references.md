@@ -14,7 +14,7 @@
 * **Tech Advisory Series** (TechAdvisory Newsletter, S. Ayyaswami): *Visualising DPDP Consent Manager Interoperability* (`https://techadvisory.substack.com/p/visualizing-dpdp-consent-manager`, 20 Nov 2026; the source of the 14-step consent and erasure flow used in the intro video), *Portable Consent Artefacts* (`https://techadvisory.substack.com/p/dpdpa-solving-consent-fatigue-via`) and *Standardised Erasure Protocols* (`https://techadvisory.substack.com/p/the-need-for-standardized-erasure`).
 
 ### 9.3 Secondary Sources (non-normative, not legal authority)
-Commentary on Consent Manager registration. These are vendor, law-firm and trade-press pieces: they cite almost no rule numbers and were **not** checked against the Act or Rules text. Nothing in this specification relies on them. See [CM-REGISTRATION-NOTES](../CM-REGISTRATION-NOTES.md) for what was taken from each and how it maps to this spec.
+Commentary on Consent Manager registration. These are vendor, law-firm and trade-press pieces: they cite almost no rule numbers and were **not** checked against the Act or Rules text. Nothing in this specification relies on them.
 
 * **[ONETRUST-CM-2026]** H. Chambers, *"Understanding Consent Manager registration and CMP requirements under India's DPDPA"*, OneTrust blog, 18 Nov 2026. `https://www.onetrust.com/blog/understanding-consent-manager-registration-and-cmp-requirements-under-indias-dpdpa/` (read 2026-11-23)
 * **[AKP-CM-FAQ]** AK & Partners, *"Consent Managers are India's next big opportunity: the FAQ you need"*. `https://www.akandpartners.in/post/consent-managers-are-india-s-next-big-opportunity-here-s-the-faq-you-need` (read 2026-11-23; page shows no calendar date)

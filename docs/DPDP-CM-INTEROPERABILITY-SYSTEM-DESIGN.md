@@ -123,7 +123,7 @@ Out of scope throughout: executing a right (finding or correcting the data), ide
 
 ### Guarantees
 
-* **Content-blind.** A Consent Manager holds identity, handles and consent records, as we read the Rules, acting as a fiduciary for those records. It does not hold personal data content. Role lock and a no-PII guard enforce it, and a test asserts it.
+* **Content-blind.** A Consent Manager holds identity, handles and consent records, as we read the Rules, acting as a fiduciary for those records. It does not hold personal data content. The role lock enforces it. The specification also requires a no-PII guard, and the Simulator checks for it.
 * **Evidence stands alone.** Every record is signed, timestamped and verifiable offline. Retention is seven years, as we read the Rules.
 * **Honest.** A receipt says "complete" only when every processor has confirmed and no hold exists. A down peer becomes a visible, retried, escalated state, not silent loss.
 * **Replay-safe.** Signed messages, a freshness window, nonces or sequences, and idempotent handlers.
@@ -151,7 +151,7 @@ The split matters. The node does not judge consent. It checks that a message is 
 
 ### The registry and trust
 
-Before Rohan does anything, Nidhi, Kaveri, the hotel and the CRM provider each join. A **registry operator** verifies the entity and its role, and adds an entry: a role, the node's keys and a status. The registry is published as a signed **snapshot**. Every node fetches it, checks the signature, and caches it. The snapshot is short-lived, well under a day, and a node keeps the last good one if a refresh fails.
+Before Rohan does anything, Nidhi, Kaveri, the hotel and the CRM provider each join. A **registry operator** verifies the entity and its role, and adds an entry: a role, the node's keys and a status. The registry is published as a signed **snapshot**. Every node fetches it, checks the signature, and caches it. The snapshot is short-lived, well under a day, and a node keeps the last good one if a refresh fails, until its validity ends (at most 24 hours after signing, DIR-010). After that the node refuses peer calls until it has a fresh one.
 
 The registry is not in the message path. It only says who is who. A node checks a peer's status **at the moment of each call**. So when the Board suspends a Consent Manager, peers refuse it as soon as they refresh. Trust does not rest on an old answer.
 
@@ -177,7 +177,7 @@ Each node has **one role**, chosen at set-up and fixed. The registry records it,
 * A **fiduciary** calls its own Consent Manager, its processors, and no other fiduciary, except under a live sharing consent.
 * A **processor** calls no Consent Manager at all.
 
-A guard on every Consent Manager channel also rejects payloads that look like personal data. So the promise that a Consent Manager is content-blind rests on structure, not on good behaviour.
+The specification also requires a guard on every Consent Manager channel that rejects payloads that look like personal data. The reference node does not enforce that guard yet. The promise that a Consent Manager is content-blind rests first on structure, not on good behaviour: the role lock, closed schemas and no free text.
 
 ### Sync and async
 
@@ -247,7 +247,7 @@ The main threats and what answers them:
 
 * **A node pretends to be another.** Registry-bound keys, signed messages, and a certificate that names exactly one registry entry.
 * **A forged or replayed record.** Signed artefacts with time limits, verified chains, a freshness window, and a nonce or sequence.
-* **A rogue Consent Manager carrying data.** Role lock and the no-PII guard.
+* **A rogue Consent Manager carrying data.** Role lock, closed schemas and no free text. The no-PII guard is a backstop.
 * **A suspended party still trusted.** Status checked at request time, and a short snapshot life.
 * **A compromised signing key.** The key stays listed as compromised. An artefact it signed counts only if a relay attestation under another key places it before the compromise.
 * **Correlating a person across parties.** One token per principal and fiduciary, and the handle stays on the Consent Manager channel.
@@ -259,7 +259,7 @@ Three things back the design.
 
 **Vectors.** Valid and invalid signed bundles check the artefacts offline, with no server. A second set checks the rules between peers: certificate binding, extension handling, routing to a successor, and data-leg refusals.
 
-**Scenarios.** The Simulator runs the whole network, with every party as a real process. Each scenario is a story with asserted outcomes. The same scenario can run on simulated parties or on real nodes, and the two traces are compared. The set includes the failures that matter: a Consent Manager that tries to create a data contract, a fiduciary that calls the wrong Consent Manager, a suspended peer, a withdrawal at both ends at once, a relay that cannot deliver.
+**Scenarios.** The Simulator runs the whole network, with every party as a real process. Each scenario is a story with asserted outcomes. The four-node demo runs the same story on real nodes, and the offline verifier checks the records from both. The set includes the failures that matter: a Consent Manager that tries to create a data contract, a fiduciary that calls the wrong Consent Manager, a suspended peer, a withdrawal at both ends at once, a relay that cannot deliver.
 
 **Reports.** Each check ends PASS, FAIL, NOT-TESTABLE-EXTERNALLY or NOT-COVERED-YET. There is no overall "compliant" score. A claim is made by tier: Core, and each pack the implementation supports. A pass says nothing about whether data was actually erased, and it is not a certification.
 
@@ -274,7 +274,7 @@ The design should survive its authors. Four choices serve that.
 * **Stewardship in the open.** The specification will be maintained by TSI Coop, a Section 8 non-profit company.
 * **A withdrawal clause.** When the Board publishes official standards, this profile is withdrawn in their favour.
 
-What a node must do to take part is short: verify and cache the registry; enforce the role at four points; load the profile and derive channels; sign and verify artefacts with the shared library; deliver to the application with retries and a circuit breaker; authenticate the hop to the application; encrypt keys at rest; and export an audit stream. These are the build items for DX Node, and the checklist for anyone building natively.
+What a node must do to take part is short: verify and cache the registry; enforce the role at four points; load the profile and derive channels; sign and verify artefacts with the shared library; deliver to the application with retries and a circuit breaker; authenticate the hop to the application; encrypt keys at rest; enforce mutual TLS and bind each certificate to its registry entry (SEC-001, SEC-006); and export an audit stream. These are the checklist for anyone building natively and the build items for DX Node. The reference node does not enforce mutual TLS yet.
 
 Everything is published as one package so that an implementer can build and test: the specification and its requirement register, the OpenAPI descriptions, the JSON Schemas, examples, the offline verifier with its vectors, the reference demo and the Simulator.
 

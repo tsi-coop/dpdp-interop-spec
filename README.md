@@ -16,7 +16,7 @@ We drew the idea first: [Visualising DPDP Consent Manager Interoperability](http
 
 ## Our proposal
 
-Build a federated network where consent managers, data fiduciaries and data processors communicate directly, without a central hub in the middle.
+Build a federated network where consent managers, data fiduciaries and data processors communicate directly, with no hub in the message path.
 
 * Each participant runs a **node** with one fixed role: Consent Manager, Data Fiduciary or Data Processor. A node is software that sends, receives or forwards messages.
 * A signed **registry** identifies each participant, so a new participant needs one registration. No pairwise setup is needed between participants.

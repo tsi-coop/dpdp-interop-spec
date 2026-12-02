@@ -365,7 +365,7 @@ def fig_phases():
 
 def fig_testworld():
     s = SVG(1240, 560)
-    s.title("One scenario, two worlds, one comparison")
+    s.title("The same story on simulated parties and on real nodes")
     # builder
     s.rect(40, 110, 340, 250, r=16, fill="#fff", stroke=C["nidhi"], sw=2.4)
     s.rect(40, 110, 340, 40, r=16, fill=C["nidhi"]); s.rect(40, 134, 340, 16, r=0, fill=C["nidhi"])
@@ -380,21 +380,21 @@ def fig_testworld():
     s.pill(0, 332, "real · self-hosted · test keys", "#e9f7f3", color=C["deccan"], size=11, h=22, x=880)
     # scenario in middle
     s.rect(470, 130, 300, 90, r=14, fill="#fff8e8", stroke=C["consent"], sw=2.2)
-    s.text(620, 164, "Scenario file", size=15, weight="bold", fill=C["consent"], anchor="middle")
-    s.text(620, 188, "steps · data · faults · expected results", size=11.5, fill="#444", anchor="middle")
+    s.text(620, 164, "The same story", size=15, weight="bold", fill=C["consent"], anchor="middle")
+    s.text(620, 188, "consent · withdrawal · erasure", size=11.5, fill="#444", anchor="middle")
     s.text(620, 206, "requirement IDs", size=11.5, fill="#444", anchor="middle")
     s.arrow(470, 175, 384, 200, C["consent"], 2.6, head=10)
     s.arrow(770, 175, 856, 200, C["consent"], 2.6, head=10)
     # traces
     s.rect(470, 290, 300, 70, r=14, fill="#fff", stroke="#3a4350", sw=2.2)
-    s.text(620, 322, "Trace comparison", size=15, weight="bold", anchor="middle")
-    s.text(620, 344, "same steps, same artefacts, same outcome?", size=11.5, fill="#444", anchor="middle")
+    s.text(620, 322, "Offline verifier", size=15, weight="bold", anchor="middle")
+    s.text(620, 344, "checks the signed records from both", size=11.5, fill="#444", anchor="middle")
     s.arrow(384, 330, 466, 326, C["nidhi"], 2.6, head=10)
     s.arrow(856, 330, 774, 326, C["deccan"], 2.6, head=10)
     # verifier
     s.rect(40, 410, 1160, 100, r=16, fill="#f4f6f8", stroke="#9aa3ad", sw=1.8, dash="7 5")
     s.text(60, 440, "Verifier", size=15, weight="bold", fill="#3a4350")
-    s.text(60, 464, "conformance vectors check every signed artefact offline; behaviour scenarios drive a system under test; a per-requirement report", size=12.5, fill="#444")
+    s.text(60, 464, "conformance vectors check every signed artefact offline, and a per-requirement report follows", size=12.5, fill="#444")
     s.text(60, 486, "PASS · FAIL · NOT TESTABLE EXTERNALLY · NOT COVERED YET. No total score, no \"compliant\" verdict: a pass is not a certification.", size=12.5, fill="#444")
     s.arrow(620, 362, 620, 408, "#9aa3ad", 2, head=9, dash="5 4")
     s.save(P("fig-testworld.svg"))

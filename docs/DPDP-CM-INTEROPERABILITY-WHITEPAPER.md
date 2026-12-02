@@ -18,7 +18,7 @@
 
 Why does Consent Manager interoperability matter? Think about what happens when a Data Principal withdraws consent. The withdrawal only means something if it reaches every system that holds their data. Not just the one where they made the choice. The fiduciary then needs a way to show, later, that it did. A single Consent Manager on its own falls short here. A choice it records does not reach parties it is not connected to. And a flag in a database shows what was recorded, not what happened next. Interoperability fills the gap. Consent Managers pass the change along in a shared format. Signed records show who agreed to what, and when. They also show that each party acted on a withdrawal.
 
-This paper describes one way to make that work. It is a federated network. Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly. There is no hub in the middle. Each participant runs a node that can play only its own role. A signed registry tells the nodes whom to trust. A self-hosted Simulator & Verifier lets anyone watch the flows and check that real systems behave as agreed.
+This paper describes one way to make that work. It is a federated network. Consent Managers, Data Fiduciaries and Data Processors exchange consent, erasure evidence and personal data directly. There is no hub in the message path. Each participant runs a node that can play only its own role. A signed registry tells the nodes whom to trust. A self-hosted Simulator & Verifier lets anyone watch the flows and check that real systems behave as agreed.
 
 The DPDP Rules 2025 provide for registered Consent Managers. They expect their platforms to be interoperable. They leave the technical protocol open. There is no agreed standard for how two Consent Managers exchange consent. Also, there is none for how personal data, and a later erasure, would travel between a fiduciary and its processors **[LEGAL-REVIEW]**. This paper and the specification behind it try to fill that gap.
 
@@ -30,7 +30,7 @@ The network is defined by the open specification, and anyone may build to it. **
 
 1. **One network, three roles.** Every participant runs a node with exactly one role: Consent Manager, Data Fiduciary or Data Processor. The role is fixed at set-up and confirmed by the registry.
 2. **Channels from a registry, not handshakes.** A signed registry lists each node, its role, its keys and its status. Each node works out from it whom it may talk to. Adding a participant needs no work from anyone else. The registry is run by an organisation nominated by the Data Protection Board. It reflects the Board's decisions to register, suspend or cancel a Consent Manager.
-3. **Consent and data on separate planes.** Consent Managers carry consent, not personal data. Fiduciaries and processors carry data. Each data message points to the consent that allows it, using an opaque reference. Erasure travels back with signed proof.
+3. **Consent and data on separate planes.** Consent Managers carry consent, not personal data. Fiduciaries and processors carry data. Each data message points to the consent that allows it, using an opaque reference. Erasure travels back with signed evidence.
 4. **A way to find out whether it works.** A self-hosted Simulator & Verifier plays the parties so that anyone can watch the flows, and checks real systems against the same scenarios. It does not certify legal compliance.
 
 **What each role does.** A Consent Manager registers once, signs each consent and every change to it, relays and attests what passes through it, and stays content-blind. A fiduciary shows a notice with a withdrawal link, keeps an opaque reference to the consent, ties every data message to it, stops when consent ends, and then erases, fans out to its processors and signs a receipt. A processor serves a data contract and, when an erasure instruction arrives, stops, deletes and returns a signed acknowledgement.
@@ -67,15 +67,15 @@ Consider an example. A Data Principal, Rohan, stays at a hotel. The hotel asks f
 
 Five things make this hard.
 
-1. **Several Consent Managers will exist.** Rohan uses one. The hotel connects to another. The Rules require interoperable platforms. But there is no agreed standard for how two different Consent Managers exchange consent **[LEGAL-REVIEW]**.
+1. **Several Consent Managers will exist.** Rohan uses one. The hotel connects to another. The Rules expect interoperable platforms. But there is no agreed standard for how two different Consent Managers exchange consent **[LEGAL-REVIEW]**.
 2. **Integration effort multiplies.** Without a shared protocol, each fiduciary may have to integrate with every Consent Manager. Each pair must also onboard by hand. Take 50 fiduciaries and 6 Consent Managers. That is 50 × 6 = 300 separate onboardings. Every new Consent Manager adds 50 more. This is costly. It also locks people in to a vendor.
-3. **Withdrawal is hard to prove.** After a withdrawal, the hotel must stop processing and delete data. The exception is what the law requires it to keep, such as tax invoices. Its processors hold copies too. A standard way to prove that the whole chain took place does not yet exist.
+3. **Withdrawal is hard to show.** After a withdrawal, the hotel must stop processing and delete data. The exception is what the law requires it to keep, such as tax invoices. Its processors hold copies too. A standard way to show, with evidence, that the whole chain took place does not yet exist.
 4. **Data and consent drift apart.** Each later movement of data is not tied to the consent behind it. A withdrawal has no way to reach the systems that hold the data.
 5. **A shared data format is not enough.** Two systems can both send valid messages and still disagree on what to do. An example is a processor that is unreachable, or a Consent Manager that is suspended.
 
 ## 4. The idea
 
-There is no central hub. Each participant runs its own node. Nodes find and trust each other through a signed registry. They then exchange messages directly. Consent flows on one plane. Data and erasure flow on another.
+There is no hub in the message path. Each participant runs its own node. Nodes find and trust each other through a signed registry. They then exchange messages directly. Consent flows on one plane. Data and erasure flow on another.
 
 ![The network at a glance](diagrams/fig-architecture.svg)
 
@@ -101,7 +101,7 @@ A new Consent Manager or processor joins with no change at any other participant
 
 *Figure 4. From pairwise handshakes (every fiduciary × every Consent Manager) to registering once: the registry plus role rules derive the channels.*
 
-**One role per node.** The role is chosen at set-up. It is not changed afterwards. It is also written in the registry. A peer trusts the registry's word on a node's role, not the node's own claim. This changes what content-blindness means. It stops being a rule people follow. It becomes something the node enforces. A Consent Manager node does not create, host or accept a data contract. Every contract it touches carries a guard against personal data in payloads.
+**One role per node.** The role is chosen at set-up. It is not changed afterwards. It is also written in the registry. A peer trusts the registry's word on a node's role, not the node's own claim. This changes what content-blindness means. It stops being a rule people follow. It becomes something the node enforces. A Consent Manager node does not create, host or accept a data contract. The specification also requires a guard against personal data in its payloads.
 
 ![Role lock](diagrams/fig-rolelock.svg)
 
@@ -188,7 +188,7 @@ The items below are extension packs. Each is a separate part of the specificatio
 | **When** | Each record carries its signer's issue time, checked against a five-minute allowance. CM-B's relay attestation adds a second party's receive and forward times. These are signed claims, not a trusted clock. |
 | **Anyone can verify offline** | A bundle holds the consent, events, receipts and the signers' public keys. The offline verifier checks it with no server. The demo shows it catching a tampered chain. |
 | **Withdrawal reaches the data** | The directive reaches the fiduciary and each processor. Each processor returns a signed acknowledgement. The receipt says "incomplete" until all have confirmed, and does not say "completed in full" early. |
-| **A Consent Manager does not carry personal data** | The role lock is checked at four points: contract creation, invitation, send and receive. Every CM contract has a personal-data guard. A negative test shows a CM node refused when it tries to create a data contract. |
+| **A Consent Manager does not carry personal data** | The role lock is checked at four points: contract creation, invitation, send and receive. The specification requires a personal-data guard on every CM channel. A negative test shows a CM node refused when it tries to create a data contract. |
 | **Channels without handshakes** | A node's allowed callers come from its registry entry and the role rules. A suspended entry loses its channels at the next request. |
 | **Data moves only under a consent reference** | Every data message carries an artefact id, a subject token and a purpose. The receiving node refuses a message with none, and a purpose outside its contract. |
 
@@ -202,18 +202,18 @@ The network is defined by the specification, and any party may build a node to i
 
 Plain HTTPS and JSON define a message format. They leave every participant to build its own signature checking, replay protection, role enforcement, personal-data guards and audit. DX Node is an open-source node that provides these behind a single endpoint. A participant can place it in front of an existing system. It is held to the same conformance tests as any other node.
 
-It brings the trust layer in one place. It reads the registry and re-checks status on every request. It enforces the role at four points. It builds each service channel from the profile and the registry. It retries async delivery and suppresses duplicates. It protects each partner link with a circuit breaker, and authenticates the hop to the application. The specification requires mutual TLS between participants. It keeps an audit stream, and its test mode accepts synthetic keys only. The participant's own application holds the signing keys for its records. A shared artefact library signs and verifies them.
+It brings the trust layer in one place. It reads the registry and re-checks status on every request. It enforces the role at four points. It builds each service channel from the profile and the registry. It retries async delivery and suppresses duplicates. It protects each partner link with a circuit breaker, and authenticates the hop to the application. It keeps an audit stream, and its test mode accepts synthetic keys only. The specification requires mutual TLS between participants. The reference node does not enforce it yet, so the demo runs in test mode only. The participant's own application holds the signing keys for its records. A shared artefact library signs and verifies them.
 
-**Neutrality.** The specification must not depend on DX Node. The node-to-node protocol is published as a document with test vectors, so that other nodes can be built to it. The Simulator's Python actors are a second implementation.
+**Neutrality.** The specification must not depend on DX Node. The node-to-node protocol is published as a document with test vectors, so that other nodes can be built to it. DX Node is the one implementation so far. The Simulator's Python actors play the other parties for testing.
 
 ## 7. Seeing it work: the Simulator & Verifier
 
 ![Simulated and real worlds](diagrams/fig-testworld.svg)
 
-*Figure 8. One scenario file runs on simulated actors and on real nodes; the traces are compared.*
+*Figure 8. The Simulator plays every party. The four-node demo runs the same story on real nodes. The offline verifier checks the records from both.*
 
 * **Simulator mode** is for anyone who wants to *see*, and for those who build. Reference actors play the principal, the Consent Managers, the fiduciary and the processors. They can also play only the parties missing around a system under test. Every arrow is a real signed message. A stakeholder can step through a scenario. They can open any message to see its headers, the decoded record and the rule that applied. They can edit the data and inject a fault. A "what does each party hold" view shows content-blindness directly.
-* **Verifier mode** checks a real system against the same scenarios. It produces a report with one line per requirement.
+* **Verifier mode** checks the signed records from a real system with the offline verifier. It produces a report with one line per requirement.
 * **Safeguards.** The tool is self-hosted. It refuses to start without a clearly marked test trust root. It uses synthetic data only. Reports state what they do not cover. Requirements about internal state, such as physical purge, are reported as "not testable externally".
 
 The scenarios cover standard and granular consent, a denied required purpose, erasure with legal hold, an unreachable processor, a tampered record, a replay, a suspended Consent Manager, withdrawal at the fiduciary, expiry, a Consent Manager that exits, and each extension pack.
@@ -257,8 +257,9 @@ Each party keeps the system it already runs and adds a small layer between that 
 ## 9. Positioning, legal and governance
 
 * **Not a compliance tool.** Part A, item 9 of the First Schedule requires a Consent Manager's interoperable platform to be **independently certified** against standards that the Board publishes. These tools do not provide that. At most they help a participant prepare. The approved wording is: "Passed Simulator & Verifier version X against specification version Y."
-* **The specification is authoritative.** A tool or a node may disagree with the specification. Then the code is in error. A product built around a specification could become the standard by habit. So the node-to-node protocol is published with test vectors. Scenarios are plain files. A second implementation exists. Conformance, not the code, decides compatibility.
+* **The specification is authoritative.** A tool or a node may disagree with the specification. Then the code is in error. A product built around a specification could become the standard by habit. So the node-to-node protocol is published with test vectors. Scenarios are plain files. DX Node is the one implementation so far. Conformance, not the code, decides compatibility.
 * **Vendor neutrality.** The specification, not any one node, defines compatibility. An open licence is necessary but not enough. TSI Coop, a Section 8 non-profit company, will maintain the specification. The design assumes that an organisation nominated by the Data Protection Board runs the registry and signs the snapshot. Then the registry reflects the Board's registration, suspension and cancellation decisions. The authors of the code do not decide who is trusted **[LEGAL-REVIEW]**.
+* **The registry is the one shared trust anchor.** It carries public keys and status. It is never in the message path, so it cannot read or change a record. A node keeps working on its last good snapshot until that snapshot's validity ends, at most 24 hours after it was signed. After that it refuses peer calls until it gets a fresh one.
 * **Single-CM operation is the normal case.** The Rules describe one Consent Manager with fiduciaries on it. The network supports that simply. The two-CM path is an extension.
 * **Open legal questions.** Is the relay role a form of sub-contracting? Do commercial ties between a CM and a fiduciary create a conflict of interest? Is the data leg consistent with the Rules? May one organisation be both a CM and a fiduciary? What legal weight do signed receipts and relay statements carry? See Part B, items 6, 9 and 10. The tools test behaviour only. **[LEGAL-REVIEW]**
 * **Licences.** Specification: CC-BY-4.0. Schemas and code: Apache-2.0. DX Node is licensed separately in its own repository.

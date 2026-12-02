@@ -17,7 +17,7 @@ We assume an organisation the Board nominates runs the registry. It follows the 
 A Consent Manager holds identity, handles and consent records. It does not hold or carry the personal data a fiduciary keeps. The node enforces this. It is not left to good behaviour.
 
 **Could one or two Consent Managers take over the market?**
-The design has no central hub. The specification is open, and anyone can build a node. Records are portable, so a person can move to another Consent Manager. The design lowers the cost of switching. It cannot stop a market from concentrating.
+The design has no hub in the message path. The specification is open, and anyone can build a node. Records are portable, so a person can move to another Consent Manager. The design lowers the cost of switching. It cannot stop a market from concentrating.
 
 **Which legal questions are still open?**
 Whether the relay role counts as sub-contracting. Whether commercial ties between a Consent Manager and a fiduciary create a conflict of interest. Whether the data leg fits the Rules. Whether one organisation may be both. What legal weight signed receipts carry. The specification marks each as an open question.

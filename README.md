@@ -38,9 +38,10 @@ Rohan checks in at a hotel.
 
 The icing on the cake: anyone with the records and the public keys can check them offline.
 
+**Watch:** [The Big Picture](https://youtu.be/-TPHOimWYFY) (about 100 seconds) and [The Concept in Action](https://youtu.be/NoJVubLimtc) (about 3 minutes, Rohan's consent on the Simulator and four real nodes). Both are silent, with subtitles.
+
 ## Read more
 
-* Videos: [The Big Picture](https://youtu.be/-TPHOimWYFY), the problem and the idea in about 100 seconds. [The Concept in Action](https://youtu.be/NoJVubLimtc), one consent followed from start to finish on the Simulator and four real nodes. Both are silent, with subtitles.
 * Whitepaper ([read](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-WHITEPAPER.pdf)): the problem and the idea, for policy, legal and partner readers.
 * System design ([read](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.md), [PDF](docs/DPDP-CM-INTEROPERABILITY-SYSTEM-DESIGN.pdf)): how it works, for technical leads.
 * [Simulator & Verifier specification](docs/SIMULATOR-VERIFIER-SPEC.md): what the Simulator and the offline verifier do and do not cover.
